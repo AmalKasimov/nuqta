@@ -10,8 +10,12 @@ const DATA_FILES = [
 ];
 
 const config: NextConfig = {
-  transpilePackages: ["@nuqta/contracts", "@nuqta/db", "@nuqta/fixtures", "@nuqta/score", "@nuqta/measure", "@nuqta/places"],
+  transpilePackages: ["@nuqta/contracts", "@nuqta/db", "@nuqta/fixtures", "@nuqta/score", "@nuqta/measure", "@nuqta/places", "@nuqta/ui-kit"],
   outputFileTracingRoot: new URL("../..", import.meta.url).pathname,
+  async rewrites() {
+    // /_ds: папка с «_» в App Router приватная, поэтому страница лежит в app/ds.
+    return [{ source: "/_ds", destination: "/ds" }];
+  },
   outputFileTracingIncludes: { "/api/**": DATA_FILES },
 };
 export default config;

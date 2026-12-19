@@ -12,6 +12,7 @@ const COLOR =
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
+    if (name === "node_modules" || name === ".next") continue;
     if (statSync(p).isDirectory()) walk(p, out);
     else if (EXT.test(p)) out.push(p);
   }

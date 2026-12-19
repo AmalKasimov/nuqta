@@ -1,0 +1,48 @@
+{
+  "ui": {
+    "close": "Yopish",
+    "retry": "Qayta urinish",
+    "remove": "Olib tashlash",
+    "loading": "Yuklanmoqda"
+  },
+  "shell": {
+    "menu": "Menyu",
+    "avatar": "Profil",
+    "avatarLetter": "D",
+    "mode": {
+      "label": "Rejim",
+      "pick": "Joy tanlash",
+      "address": "Mening manzilim"
+    },
+    "composer": {
+      "label": "Xabar",
+      "placeholderPick": "Biznes va tumanni tasvirlang…",
+      "placeholderAddress": "Manzilni kiriting…",
+      "add": "Qoʻshish",
+      "mic": "Ovozli kiritish",
+      "send": "Yuborish"
+    },
+    "title": "Ijaradan oldin joyni tekshiramiz",
+    "demo": "demo"
+  },
+  "sheet": {
+    "handle": "Panel: ochish uchun torting",
+    "peek": "Yigʻish",
+    "half": "Yarmi",
+    "full": "Toʻliq"
+  },
+  "drawer": {
+    "title": "Mening joylarim",
+    "close": "Menyuni yopish",
+    "new": "Yangi tekshiruv",
+    "empty": "Hozircha joy yoʻq"
+  },
+  "map": {
+    "pin": "100 dan {n}",
+    "pinLabel": "Baho: 100 dan {n}",
+    "unavailable": "Xarita mavjud emas"
+  },
+  "toast": {
+    "offline": "Aloqa yoʻq"
+  }
+}
