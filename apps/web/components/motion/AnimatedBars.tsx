@@ -1,0 +1,67 @@
+"use client";
+import { useRef } from "react";
+import { motion, useInView } from "motion/react";
+import { ease, useReducedMotion } from "@nuqta/ui-kit";
+
+export interface AnimatedBarsProps {
+  values: number[];
+  labels?: string[];
+  /** Индекс пика (коралл); по умолчанию максимум. */
+  peak?: number;
+  /** Подпись над пиком, появляется после роста. */
+  peakLabel?: string;
+  height?: number;
+  ariaLabel: string;
+}
+
+/** Столбики растут снизу один раз при появлении: 500 мс, ease-out quart, шаг 18 мс; подсказка пика после графика. */
+export function AnimatedBars({ values, labels, peak, peakLabel, height = 140, ariaLabel }: AnimatedBarsProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.4 });
+  const reduced = useReducedMotion();
+  const max = Math.max(...values, 1);
+  const peakIdx = peak ?? values.indexOf(Math.max(...values));
+  const barDur = 0.5;
+  const step = 0.018;
+  const peakDelay = reduced ? 0 : barDur + values.length * step;
+  return (
+    <div ref={ref} role="img" aria-label={ariaLabel} className="w-full">
+      <div className="flex items-end gap-1" style={{ height }}>
+        {values.map((v, i) => {
+          const isPeak = i === peakIdx;
+          return (
+            <div key={i} className="relative flex h-full min-w-0 flex-1 items-end">
+              {isPeak && peakLabel && (
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: inView ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.2, delay: peakDelay }}
+                  className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-pill bg-ink px-2 py-0.5 text-[12px] text-bg"
+                  style={{ bottom: `calc(${(v / max) * 100}% + 6px)` }}
+                >
+                  {peakLabel}
+                </motion.span>
+              )}
+              <motion.div
+                className={`w-full origin-bottom rounded-t-[6px] ${isPeak ? "bg-accent" : "bg-bar"}`}
+                style={{ height: `${Math.max(2, (v / max) * 100)}%` }}
+                initial={{ scaleY: reduced ? 1 : 0, opacity: reduced ? 0 : 1 }}
+                animate={inView ? { scaleY: 1, opacity: 1 } : undefined}
+                transition={{ duration: reduced ? 0 : barDur, ease: ease.quart, delay: reduced ? 0 : i * step }}
+              />
+            </div>
+          );
+        })}
+      </div>
+      {labels && (
+        <div className="mt-2 flex gap-1 text-[12px] text-ink-2">
+          {labels.map((l, i) => (
+            <span key={i} className="min-w-0 flex-1 text-center">
+              {l}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
