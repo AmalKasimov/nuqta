@@ -47,15 +47,17 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
   const today = () => now().toISOString().slice(0, 10);
 
   /** Builder places get an addresses row on first use (FK target for shortlists and measurements). */
-  async function ensureAddress(placeId: string): Promise<string> {
-    const ref = resolvePlace(world, placeId);
-    if (!ref) throw new DataError("not_found", `place ${placeId} not found`);
+  const addressRow = (placeId: string) => {
+    if (!resolvePlace(world, placeId)) throw new DataError("not_found", `place ${placeId} not found`);
     const d = buildPlace(world, placeId, "coffee", "ru")!;
-    check(await db.from("addresses").upsert({
-      id: placeId, org_id: demoOrg(), title: d.title, address: d.address, district: d.district, lat: d.lat, // cell_id: FK to grid_cells, which the cloud demo DB does not hold
-      lon: d.lon, verdict: d.verdict,
-    }, { onConflict: "id", ignoreDuplicates: true }));
-    return d.title;
+    // cell_id stays null: FK to grid_cells, which the cloud demo DB does not hold.
+    return { id: placeId, org_id: demoOrg(), title: d.title, address: d.address, district: d.district, lat: d.lat, lon: d.lon, verdict: d.verdict };
+  };
+  /** Builder places get addresses rows on first use (FK target for shortlists and measurements), one round trip. */
+  async function ensureAddresses(placeIds: string[]): Promise<string[]> {
+    const rows = placeIds.map(addressRow);
+    check(await db.from("addresses").upsert(rows, { onConflict: "id", ignoreDuplicates: true }));
+    return rows.map((r) => r.title);
   }
 
   async function measurementRow(id: string): Promise<Row> {
@@ -95,15 +97,21 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     async findShortlist(sessionId, req, lang = "ru") {
       const built = buildShortlist(world, req, lang);
       if (!built) throw new DataError("not_found", "fewer than 3 scored places match this request");
-      const request = check<Row>(await db.from("requests").insert({
-        org_id: demoOrg(), session_id: session(sessionId), format: req.format, districts: req.districts ?? null,
-        rent_max_usd: req.rentMaxUsd ?? null, near: req.near ?? null,
-      }).select("id").single())!;
-      const shortlist = check<Row>(await db.from("shortlists").insert({ org_id: demoOrg(), request_id: request.id, session_id: sessionId }).select("id").single())!;
-      for (const p of built.places) await ensureAddress(p.placeId);
-      check(await db.from("shortlist_items").insert(built.places.map((p) => ({ shortlist_id: shortlist.id, n: p.n, address_id: p.placeId, score: p.score, reason: p.reason }))));
+      // Ids made here so independent writes go in parallel (3 round trips to the cloud DB instead of 6+).
+      const requestId = randomUUID();
+      const shortlistId = randomUUID();
+      const [req1] = await Promise.all([
+        db.from("requests").insert({
+          id: requestId, org_id: demoOrg(), session_id: session(sessionId), format: req.format, districts: req.districts ?? null,
+          rent_max_usd: req.rentMaxUsd ?? null, near: req.near ?? null,
+        }),
+        ensureAddresses(built.places.map((p) => p.placeId)),
+      ]);
+      check(req1);
+      check(await db.from("shortlists").insert({ id: shortlistId, org_id: demoOrg(), request_id: requestId, session_id: sessionId }));
+      check(await db.from("shortlist_items").insert(built.places.map((p) => ({ shortlist_id: shortlistId, n: p.n, address_id: p.placeId, score: p.score, reason: p.reason }))));
       return ShortlistResponse.parse({
-        requestId: request.id, shortlistId: shortlist.id, places: built.places, map: built.map, ...(built.relaxed ? { relaxed: built.relaxed } : {}),
+        requestId, shortlistId, places: built.places, map: built.map, ...(built.relaxed ? { relaxed: built.relaxed } : {}),
       });
     },
 
@@ -126,7 +134,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     },
 
     async orderMeasurement(sessionId, req) {
-      const title = await ensureAddress(req.placeId);
+      const title = (await ensureAddresses([req.placeId]))[0]!;
       const measurementId = randomUUID();
       const to = addDays(req.startDate, req.days - 1);
       const data = scheduledMeasurement({ measurementId, placeTitle: title, days: req.days, from: req.startDate, to, asOf: today() });
