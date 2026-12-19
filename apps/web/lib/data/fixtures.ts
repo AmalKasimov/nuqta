@@ -54,7 +54,7 @@ export function createFixturesSource(): DataSource {
           label: "Скор",
           values: ps.map((p): Fact | null => {
             const s = scoreFor(p, format);
-            return s === undefined ? null : { label: "Скор", value: s, source: p.components[0]!.source };
+            return s === undefined ? null : { label: "Скор", value: s, source: fx.SCORE_SOURCE };
           }),
         },
         ...keys.map((key) => ({

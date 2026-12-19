@@ -16,7 +16,17 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
 
   it("shortlist / place / compare", async () => {
     const sl = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"] }));
-    PlaceDetail.parse(await ds.getPlace(EVOS_PLACE_ID, "coffee"));
+    // docs/08 §3: 4 лучших и их скоры
+    const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
+    expect(cells).toEqual([["C01530", 76], ["C01400", 76], ["C01466", 75], ["C01395", 71]]);
+    const evos = PlaceDetail.parse(await ds.getPlace(EVOS_PLACE_ID, "coffee"));
+    const facts = evos.sections.flatMap((s) => s.facts);
+    const residents = facts.find((f) => f.label.startsWith("Жители в 500"));
+    expect(residents?.approx).toBe(true);
+    expect(Number(residents?.value)).toBeGreaterThanOrEqual(1000);
+    expect(facts.map((f) => [f.label, f.value])).toEqual(expect.arrayContaining([
+      ["Общепит в 500 м", 11], ["Банкоматы в 500 м", 32], ["Камеры МВД в 500 м", 8],
+    ]));
     CompareResponse.parse(await ds.compare(sl.places.slice(0, 3).map((p) => p.placeId), "coffee"));
     PlacesListResponse.parse(await ds.listPlaces(sid));
   });
@@ -24,7 +34,9 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
   it("measurements", async () => {
     MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID));
     OrderMeasurementResponse.parse(await ds.orderMeasurement(sid, { placeId: EVOS_PLACE_ID, days: 7, startDate: "2026-12-21" }));
-    MeasurementDetail.parse(await ds.getMeasurement(measurementDemoEvos.measurementId));
+    const demo = MeasurementDetail.parse(await ds.getMeasurement(measurementDemoEvos.measurementId));
+    expect(demo.demo).toBe(true);
+    expect(demo.hourly.weekday.reduce<number>((a, b) => a + (b ?? 0), 0)).toBe(9840);
     MeasurementsListResponse.parse(await ds.listMeasurements(sid));
   });
 

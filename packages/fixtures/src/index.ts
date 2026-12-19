@@ -25,3 +25,6 @@ export const users = z
   .parse(usersJson);
 
 export const EVOS_PLACE_ID = "evos-chilanzar";
+
+/** Источник итогового скора (а не отдельной компоненты) — для Fact «Скор» в compare. */
+export const SCORE_SOURCE = { id: "nuqta-score", name: "Скоринг Nuqta по гриду 500 м", asOf: "2026-12-16" } as const;
