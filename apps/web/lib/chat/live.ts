@@ -14,6 +14,19 @@ export type TurnResult = { text: string; cards: Card[] };
 export const SONNET = "claude-sonnet-5-5";
 export const HAIKU = "claude-haiku-5-5";
 export const OPUS = "claude-opus-5-5";
+
+/**
+ * Короткие ответы без раздумий: Sonnet 5.5 и Opus 5.5 по умолчанию думают и съедают max_tokens (пустой или обрезанный текст).
+ * Sonnet: thinking between_tools. Opus: adaptive + effort low и запас токенов на раздумья.
+ */
+export function replyParams(model: string, maxTokens: number): { model: string; max_tokens: number } {
+  if (model === OPUS) return { model, max_tokens: maxTokens + 2000, thinking: { type: "adaptive" }, output_config: { effort: "low" } } as never;
+  if (model === SONNET) return { model, max_tokens: maxTokens, thinking: { type: "between_tools" } } as never;
+  return { model, max_tokens: maxTokens };
+}
+/** Текст ответа, только если модель закончила сама (не упёрлась в лимит). */
+const finishedText = (res: Anthropic.Message): string =>
+  res.stop_reason === "max_tokens" ? "" : res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
 const MAX_STEPS = 8;
 const HISTORY_LIMIT = 12;
 
@@ -62,12 +75,12 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps):
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.messages.create(
-      { model: input.model ?? SONNET, max_tokens: 700, system: systemPrompt(lang, input.slots), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
+      { ...replyParams(input.model ?? SONNET, 700), system: systemPrompt(lang, input.slots), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
       { signal },
     );
     const textParts = res.content.flatMap((b) => (b.type === "text" ? [b.text] : []));
     if (res.stop_reason !== "tool_use") {
-      text = textParts.join("").trim();
+      text = res.stop_reason === "max_tokens" ? "" : textParts.join("").trim();
       break;
     }
     messages.push({ role: "assistant", content: res.content });
@@ -93,17 +106,17 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps):
   return { text, cards };
 }
 
-/** Вывод одной строкой (docs/09: Sonnet по числам); цифры вне переданных → undefined (остаётся шаблонный verdict). */
+/** Вывод одной строкой (Haiku по числам); цифры вне переданных → undefined (остаётся шаблонный verdict). */
 export async function modelVerdict(client: LlmClient, d: PlaceDetail, lang: Lang, signal?: AbortSignal): Promise<string | undefined> {
   const facts = {
     title: d.title, score: d.score, components: d.components.map((c) => ({ label: c.label, value: c.value })),
     facts: d.sections.flatMap((s) => s.facts.map((f) => ({ label: f.label, value: f.value, tag: f.tag?.text }))),
   };
   const res = await client.messages.create(
-    { model: SONNET, max_tokens: 120, system: lineSystemPrompt(lang), messages: [{ role: "user", content: JSON.stringify(facts) }] },
+    { ...replyParams(HAIKU, 120), system: lineSystemPrompt(lang), messages: [{ role: "user", content: JSON.stringify(facts) }] },
     { signal },
   );
-  const line = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+  const line = finishedText(res);
   if (!line) return undefined;
   const allowed = collectNumbers(facts);
   return extractNumbers(line).every((n) => allowed.has(n)) ? line : undefined;
@@ -146,10 +159,10 @@ export async function haikuSlots(client: LlmClient, text: string, slots: Slots, 
 /** Текст ответа по результату анализа (1–2 предложения, «вы»). Цифра не из результата → undefined (остаётся шаблон). */
 export async function modelSay(client: LlmClient, analyzed: unknown, fallback: string, lang: Lang, model: string, signal?: AbortSignal): Promise<string | undefined> {
   const res = await client.messages.create(
-    { model, max_tokens: 200, system: sayPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ result: analyzed, draft: fallback }) }] },
+    { ...replyParams(model, 200), system: sayPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ result: analyzed, draft: fallback }) }] },
     { signal },
   );
-  const line = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+  const line = finishedText(res);
   if (!line) return undefined;
   const allowed = collectNumbers(analyzed);
   for (const n of extractNumbers(fallback)) allowed.add(n);

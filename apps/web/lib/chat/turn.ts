@@ -5,7 +5,7 @@ import { ChatEventSchemas, type ChatEventName, type ChatRequest, type PlaceDetai
 import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
 import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
-import { OPUS, SONNET, haikuSlots, liveTurn, modelSay, modelVerdict, type LlmClient } from "./live";
+import { HAIKU, OPUS, SONNET, haikuSlots, liveTurn, modelSay, modelVerdict, type LlmClient } from "./live";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
 
@@ -67,7 +67,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     } : {}),
   };
   let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
-  const model = req.deep ? OPUS : SONNET;
+  const model = req.deep ? OPUS : SONNET; // свободный вопрос с инструментами; короткие тексты — Haiku (или Opus при deep)
 
   if (llm && result.freeform) {
     // После результата свободный вопрос — Sonnet с инструментами (docs/09 фаза 2).
@@ -81,7 +81,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
       result = { ...result, text: live.text, cards: live.cards.length ? live.cards : result.cards };
     }
   } else if (llm && result.analyzed !== undefined) {
-    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, model, signal));
+    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? OPUS : HAIKU, signal));
     const place = result.cards.find((c) => c.type === "place");
     if (place?.type === "place" && result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed) {
       const v = await withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, result.analyzed as PlaceDetail, lang, signal));

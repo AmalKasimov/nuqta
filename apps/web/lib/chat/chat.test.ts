@@ -211,7 +211,7 @@ function mockLlm(opts: { say?: string } = {}): LlmClient & { calls: string[] } {
 }
 
 describe("с моделью (мок): Haiku собирает слоты, Sonnet пишет текст", () => {
-  it("свободный текст → слоты через Haiku, текст Sonnet, done без scripted", async () => {
+  it("свободный текст → слоты через Haiku, текст тоже Haiku, done без scripted", async () => {
     const llm = mockLlm();
     const c = client(mkDeps({ llm }), "live");
     const r = await c.send("хочу кофе где-нибудь на Чиланзаре, плачу 700 в месяц");
@@ -219,7 +219,7 @@ describe("с моделью (мок): Haiku собирает слоты, Sonnet 
     expect(r.text).toBe("Лучший вариант — EVOS Chilanzar.");
     expect(r.done.scripted).toBeUndefined();
     expect(llm.calls).toContain("claude-haiku-5-5");
-    expect(llm.calls).toContain("claude-sonnet-5-5");
+    expect(llm.calls).not.toContain("claude-sonnet-5-5");
   });
 
   it("Haiku не может вписать число, которого нет в тексте", async () => {
