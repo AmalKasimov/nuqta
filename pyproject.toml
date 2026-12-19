@@ -1,0 +1,11 @@
+[project]
+name = "nuqta-data"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = ["pyarrow", "shapely", "numpy"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["scripts/ingest", "services/cv"]
