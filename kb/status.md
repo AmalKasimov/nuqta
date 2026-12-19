@@ -14,8 +14,7 @@
 | services/cv | ✅ | синтетика | be-cv-ai | 18 pytest |
 
 ## Известные ограничения (говорить пользователю)
-- Задеплоено на Vercel (DATA_SOURCE=fixtures, без ключа Claude): https://nuqta-backend-7vgujuukh-vortex-e356.vercel.app, проект защищён Vercel Deployment Protection. Проверены места, чат (шорт-лист 72/72/71/70), карта, паспорт uz, lang=en → 400, заказ → перемотка 5/5. Fixtures держат сессии в памяти инстанса: на serverless при холодном старте заказ может потеряться — для продакшна DATA_SOURCE=supabase. Supabase cloud не проверен: нет ключей и supabase CLI. Supabase-режим проверен на локальном Postgres 14 + PostgREST без PostGIS: `/api/map/*` в этом режиме там не проверялся (RPC карты требуют PostGIS).
-- Ключи Claude и Supabase прописаны только в Preview-окружение Vercel; прод-деплой (первый деплой проекта Vercel сделал продом) работает на fixtures без модели.
+- Прод: https://nuqta-backend.vercel.app (DATA_SOURCE=supabase, живой Claude, база Supabase `nuqta`, eu-central-1). На проекте включена Vercel Deployment Protection: без входа в аккаунт Vercel ссылка не открывается.
 - Облачная база без сетки (grid_cells, cell_scores): карта и места считаются из data/; `scripts/cloud-seed.py` — сид для облака. MAP_FROM_DB=1 включает карту из БД, если сетку залить.
 - Цифры замера камерой — синтетика (`demo: true`), реальный ролик не прогонялся.
 - Население 500 м — дасиметрия по ячейкам грида (EVOS ≈ 9 547); модель по зданиям давала 10 345, полного слоя зданий района в репо нет.
