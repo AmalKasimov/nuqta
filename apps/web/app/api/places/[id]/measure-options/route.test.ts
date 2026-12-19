@@ -1,0 +1,19 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { MeasureOptionsResponse } from "@nuqta/contracts";
+import { EVOS_PLACE_ID } from "@nuqta/fixtures";
+import { ctx, get, loadRoute, modes } from "../../../_lib/test-utils";
+
+describe.each(modes)("GET /api/places/:id/measure-options [%s]", (mode) => {
+  let route: typeof import("./route");
+  beforeAll(async () => { route = await loadRoute(mode, () => import("./route")); });
+
+  it("returns the 4 measurement options", async () => {
+    const res = await route.GET(get("/x"), ctx({ id: EVOS_PLACE_ID }));
+    expect(res.status).toBe(200);
+    expect(MeasureOptionsResponse.parse(await res.json()).options.map((o) => o.days)).toEqual([1, 3, 7, 30]);
+  });
+
+  it("404 for an unknown place", async () => {
+    expect((await route.GET(get("/x"), ctx({ id: "nope" }))).status).toBe(404);
+  });
+});

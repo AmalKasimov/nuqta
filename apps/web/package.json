@@ -15,8 +15,10 @@
   },
   "dependencies": {
     "@nuqta/contracts": "workspace:^",
+    "@nuqta/db": "workspace:^",
     "@nuqta/fixtures": "workspace:^",
     "@nuqta/score": "workspace:^",
+    "@supabase/supabase-js": "^2",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
