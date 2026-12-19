@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import * as fx from "@nuqta/fixtures";
+import { Format } from "@nuqta/contracts";
+import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID, MODEL_VERSION_DRAFT } from "./index";
 
 const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -72,6 +74,11 @@ export function buildSeedSql(): string {
   for (let i = 0; i < gridRows.length; i += 500) {
     out.push(insert("grid_cells", ["id", "district", "lon", "lat", "geom", "metrics", "score", "s_resident", "s_daytime", "s_pyatak", "s_wealth", "s_momentum", "s_competition"], gridRows.slice(i, i + 500)));
   }
+
+  // per-format cell scores = packages/score on the same grid (the map and the shortlist share one scorer)
+  const scored = cellsFromGridCsv(readFileSync(resolve(ROOT, "data/grid_500m_tashkent.csv"), "utf8"), { precomputed: true });
+  const scoreRows = scored.flatMap((c) => Format.options.map((f) => [q(c.id), q(f), q(scoreCell(c, f).score)]));
+  for (let i = 0; i < scoreRows.length; i += 2000) out.push(insert("cell_scores", ["cell_id", "format", "score"], scoreRows.slice(i, i + 2000)));
 
   // addresses + scores + sections from places.json; reasons from the demo shortlist
   const reasons = new Map(fx.shortlistCoffeeChilonzor.response.places.map((t) => [t.placeId, t.reason]));

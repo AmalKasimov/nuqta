@@ -1,8 +1,9 @@
-// Grid and district layers for GET /api/map/*. fixtures mode reads data/ (CSV score column until packages/score lands),
-// supabase mode reads grid_cells / districts through the map_grid / map_districts RPCs.
+// Grid and district layers for GET /api/map/*. Scores per format come from packages/score in both modes:
+// fixtures mode scores data/grid_500m_tashkent.csv here, supabase mode reads cell_scores (seeded by the same scorer).
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DistrictsFeatureCollection, GridFeatureCollection } from "@nuqta/contracts";
+import { DistrictsFeatureCollection, Format, GridFeatureCollection } from "@nuqta/contracts";
+import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
 import { resolveKind } from "@/lib/data";
 import { fetchDistrictsFromDb, fetchGridFromDb } from "@/lib/data/supabase";
 
@@ -27,21 +28,24 @@ function readCsv(file: string): CsvRow[] {
 
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
-type GridCell = { id: string; district: string; score: number; ring: Ring };
+type GridCell = { id: string; district: string; scores: Record<Format, number>; ring: Ring };
 let cells: GridCell[] | undefined;
 
 /** Scored cells only: cells without district statistics have no score and are not drawn. */
 function loadCells(): GridCell[] {
   if (cells) return cells;
-  const scores = new Map(readCsv("grid_500m_tashkent.csv").map((r) => [r.cell_id!, r.score ?? ""]));
+  const csv = readFileSync(resolve(dataDir(), "grid_500m_tashkent.csv"), "utf8");
+  const scores = new Map(cellsFromGridCsv(csv, { precomputed: true }).map((c) => [
+    c.id, Object.fromEntries(Format.options.map((f) => [f, scoreCell(c, f).score])) as Record<Format, number>,
+  ]));
   const geo = JSON.parse(readFileSync(resolve(dataDir(), "grid_500m_tashkent.geojson"), "utf8")) as {
     features: { properties: { cell_id: string; district: string }; geometry: { coordinates: Ring[] } }[];
   };
   cells = geo.features.flatMap((f) => {
-    const raw = scores.get(f.properties.cell_id);
-    if (raw === undefined || raw === "") return [];
+    const s = scores.get(f.properties.cell_id);
+    if (!s) return [];
     return [{
-      id: f.properties.cell_id, district: f.properties.district, score: Number(raw),
+      id: f.properties.cell_id, district: f.properties.district, scores: s,
       ring: f.geometry.coordinates[0]!.map(([x, y]): [number, number] => [r4(x!), r4(y!)]),
     }];
   });
@@ -65,18 +69,18 @@ function convexHull(points: [number, number][]): Ring {
   return [...hull, hull[0]!];
 }
 
-export async function buildGrid() {
-  if (resolveKind() === "supabase") return GridFeatureCollection.parse(await fetchGridFromDb());
+export async function buildGrid(format: Format) {
+  if (resolveKind() === "supabase") return GridFeatureCollection.parse(await fetchGridFromDb(format));
   return GridFeatureCollection.parse({
     type: "FeatureCollection",
     features: loadCells().map((c) => ({
-      type: "Feature", geometry: { type: "Polygon", coordinates: [c.ring] }, properties: { id: c.id, score: c.score, district: c.district },
+      type: "Feature", geometry: { type: "Polygon", coordinates: [c.ring] }, properties: { id: c.id, score: c.scores[format], district: c.district },
     })),
   });
 }
 
-export async function buildDistricts() {
-  if (resolveKind() === "supabase") return DistrictsFeatureCollection.parse(await fetchDistrictsFromDb());
+export async function buildDistricts(format: Format) {
+  if (resolveKind() === "supabase") return DistrictsFeatureCollection.parse(await fetchDistrictsFromDb(format));
   const all = loadCells();
   const features = readCsv("districts_tashkent.csv").flatMap((d) => {
     const own = all.filter((c) => c.district === d.district);
@@ -86,7 +90,7 @@ export async function buildDistricts() {
       geometry: { type: "Polygon" as const, coordinates: [convexHull(own.flatMap((c) => c.ring))] },
       properties: {
         district: d.district!, population: Math.round(Number(d.population_k) * 1000), tradeGrowthPct: Number(d.trade_growth_pct),
-        bestScore: Math.max(...own.map((c) => c.score)),
+        bestScore: Math.max(...own.map((c) => c.scores[format])),
       },
     }];
   });

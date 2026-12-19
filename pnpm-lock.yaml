@@ -81,6 +81,9 @@ importers:
       '@nuqta/fixtures':
         specifier: workspace:^
         version: link:../fixtures
+      '@nuqta/score':
+        specifier: workspace:^
+        version: link:../score
 
   packages/fixtures:
     dependencies:

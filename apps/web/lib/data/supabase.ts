@@ -230,10 +230,10 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
 // ---- map layers (GET /api/map/*), same output as the fixtures loader in app/api/map/_lib ----
 
-export async function fetchGridFromDb(client: SupabaseClient = createSupabaseClient()) {
-  return check<unknown>(await client.rpc("map_grid"));
+export async function fetchGridFromDb(format: Format, client: SupabaseClient = createSupabaseClient()) {
+  return check<unknown>(await client.rpc("map_grid", { fmt: format }));
 }
 
-export async function fetchDistrictsFromDb(client: SupabaseClient = createSupabaseClient()) {
-  return check<unknown>(await client.rpc("map_districts"));
+export async function fetchDistrictsFromDb(format: Format, client: SupabaseClient = createSupabaseClient()) {
+  return check<unknown>(await client.rpc("map_districts", { fmt: format }));
 }
