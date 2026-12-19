@@ -1,23 +1,31 @@
-# Харнесс бэкенда: Opus оркестрирует, 3 Sonnet-агента параллельно
+# Харнесс фронта поверх работающего бэкенда
 
-Машина: MacBook Pro M4, 16 ГБ. Главная сессия — **Opus** (оркестратор: каркас, контракты, раздача задач, мерж, приёмка). Рабочие агенты — **Sonnet**, каждый в своём worktree (`isolation: worktree`, ветка от main). Поиск — `scout` (Haiku). Приёмка — `reviewer` (только чтение, сверка со спекой).
+## Фазы (/kickoff)
+| Шаг | Кто | Что | Готово, когда |
+|---|---|---|---|
+| 0 | оркестратор | `pnpm install && pnpm test contracts` зелёные | тесты зелёные |
+| 1 | оркестратор + be-data | PATCH-01 (скоринг с агломерацией), пересчёт контрольных значений в docs/08 §3 и kb | новые контрольные значения посчитаны и зафиксированы в docs/08 §3, kb и тесте, без подгонки; EVOS не опустилась |
+| 2 | оркестратор (+ be-* при нужде) | после патча: чат места (`threadId`, `context`, `chat_threads`), `GET /api/geocode?q=`, «Мой адрес» доспрашивает аренду/площадь/часы. Событие `step` не делаем — шаги S4 на фронте | `pnpm test contracts` с новыми кейсами |
+| 3 | оркестратор | `apps/web/lib/api`: типизированный клиент + SSE-парсер (text, card, slots, done, error) | юнит-тест парсера |
+| 4 | fe-system | ui-kit, токены, шрифт, motion-примитивы, оболочка, карта, `/_ds` | `/_ds` со всеми состояниями, 60 fps |
+| 5 | fe-a, fe-b, fe-c параллельно | экраны по `refs/README.md` | отчёт + снимки рядом с рефом |
+| 6 | reviewer-ui | приёмка каждого экрана по docs/06 + docs/10 §A | 0 блокеров |
+| 7 | оркестратор | hardcode-sweep, тест новичка, `vercel` preview | ссылка человеку |
 
-## 1. Подготовка (Амаль, 10 мин)
-1. Распаковать, папку `nuqta/` сделать корнем нового репо: `git init`, первый коммит — docs/kb/.claude/data (без кода).
-2. Supabase: проект, расширения `postgis`, `pg_trgm` (h3-pg если есть). `.env.local` по `.env.example` (ключи Supabase и Anthropic).
-3. Python 3.11: `uv venv && uv pip install ultralytics duckdb pyarrow shapely h3 supabase osmium` (оркестратор сделает сам).
-4. Снять демо-ролик у входа (10–20 мин, телефон на штативе) → `services/cv/samples/demo.mp4`. Нет ролика — замер на синтетике с флагом `demo: true`.
-5. `claude --model opus` → `/kickoff`.
+## Агенты и зоны
+| Агент | Папки | Экраны |
+|---|---|---|
+| fe-system | `packages/ui-kit/**`, `apps/web/app/globals.css`, `apps/web/app/layout.tsx`, `apps/web/messages/**`, `apps/web/components/shell/**`, `apps/web/components/motion/**`, `apps/web/components/map/**` | оболочка, `/_ds` |
+| fe-a | `apps/web/app/(app)/page.tsx`, `apps/web/app/(app)/t/[threadId]/**`, `apps/web/components/chat/**` | S1–S5, S8 |
+| fe-b | `apps/web/components/place/**`, `apps/web/app/(app)/places/**`, `apps/web/app/(app)/order/**`, `apps/web/app/(app)/passports/**`, `apps/web/app/p/**` | S6, S9, S12 |
+| fe-c | `apps/web/components/sidebar/**`, `apps/web/components/measure/**`, `apps/web/app/(app)/measurements/**` | S7, S10, S11 |
+`apps/web/lib/api`, `packages/contracts`, бэкенд и `kb/*` — только оркестратор. Порты 3001–3003, не больше трёх dev-серверов.
 
-## 2. Фазы
-| Время | Оркестратор | be-db | be-data | be-cv-ai |
-|---|---|---|---|---|
-| 0:00–0:20 | Каркас монорепо, `packages/contracts` (zod по docs/08), фикстуры, `lib/data` с двумя адаптерами, коммит в main | — | — | — |
-| 0:20–1:30 | Мерж, ревью | миграции по docs/07 §C, PostGIS-индексы, RLS-заготовка, сид из фикстур, адаптер supabase, роуты REST docs/08 §2 | ingest A1–A20 (снапшоты в data/raw), калибровка населения, грид и `address_context`, скоринг под 4 формата | `/api/chat`: инструменты, сборка карточек, SSE, `scripted.ts`; затем `services/cv` |
-| 1:30–3:00 | Переключение `DATA_SOURCE=supabase`, контрактный тест, reviewer | роуты карты (GeoJSON, кэш), паспорт | контрольные значения docs/08 §3, предупреждения калибровки | CV: люди, зоны, машины по моделям, грубая аудитория, калибровка → `agg_15m` |
-| 3:00+ | Деплой API на Vercel (preview), kb/status.md, ссылка человеку | — | — | — |
+## Протокол
+Бриф агенту одним сообщением: экраны, файлы рефов, роуты, критерий, зоны, порт. Агент: lint + typecheck + test, снимки 390 и 1440, отчёт ≤ 5 строк. Оркестратор: мерж → reviewer-ui → правки обратно.
 
-## 3. Агенты и зоны
+## Бэкенд-харнесс (архив 1, выполнен 20.12; агенты be-* нужны для правок бэкенда, например PATCH-01)
+### Агенты и зоны
 | Агент | Модель | Папки | Готово, когда |
 |---|---|---|---|
 | `be-db` | Sonnet | `supabase/**`, `packages/db/**`, `apps/web/lib/data/supabase.ts`, `apps/web/app/api/{places,compare,map,measurements,passports,p,requests,shortlists}/**` | `pnpm db:reset` чистый, все REST-роуты docs/08 §2 проходят контрактный тест в обоих режимах |
@@ -27,14 +35,13 @@
 | `reviewer` | Sonnet | только чтение + запуск проверок | сверка с docs/03, 07, 08 после каждого мержа |
 `packages/contracts`, `packages/fixtures`, `apps/web/lib/data/index.ts` создаёт и меняет только оркестратор.
 
-## 4. Протокол
+### Протокол
 - Всё общее (каркас, контракты, фикстуры) — в main до запуска агентов: их worktree ответвляются от main.
 - Бриф агенту одним сообщением: цель, раздел спеки, проверяемый критерий, зоны.
 - Агент: lint + typecheck + test, коммиты в свою ветку, отчёт ≤ 5 строк. Хуки работают и у субагентов (guard-bash, guard-commit, typecheck на SubagentStop).
 - Оркестратор: мерж → `reviewer` → расхождения обратно агенту. `kb/*` правит только он.
-- Фронт-агентов в этом архиве нет. Фронт придёт вторым архивом и подключится к `docs/08` без изменений бэкенда.
 
-## 5. Риски и запасные ходы
+### Риски и запасные ходы
 - Здания Overture не скачались → калибровка по `data/grid_500m_tashkent` (built_area), строка в status.
 - YOLO медленный на CPU → обработать ролик заранее, хранить агрегаты.
 - Claude медленный или без ключа → `scripted.ts`, флаг `scripted: true`.
