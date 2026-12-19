@@ -37,5 +37,6 @@
 - Ключи: локально в `.env.local` (не читать, только `set -a && . ./.env.local`), в Vercel — Production и Preview: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATA_SOURCE=supabase`.
 - Тесты: `pnpm test` (fixtures, 108), с облаком — `set -a && . ./.env.local && set +a && ANTHROPIC_API_KEY= pnpm test` (139), локальная БД — `eval "$(scripts/local-supabase/up.sh env)" && pnpm test` (134).
 - Защита /api/chat: 1000 символов; 20 запросов/10 мин на cookie `nuqta_sid`, 300/10 мин на IP; дневной бюджет токенов `CHAT_DAILY_TOKEN_BUDGET` (3M) в `llm_usage_daily`, дальше — правила. RLS на всех таблицах, anon читает только открытые справочники.
-- Лимит трат в консоли Anthropic ставит пользователь (console.anthropic.com → Settings → Limits).
-- Дальше: архив 2 — фронт под docs/08.
+- Лимит трат Anthropic: пользователь поставил месячный лимит в Claude Console (platform.claude.com/spending/spend-limits; дневного лимита там нет). Дневной лимит — наш `CHAT_DAILY_TOKEN_BUDGET` (меняется в env Vercel без правки кода).
+- Фронт: CORS в API не настроен. Проще всего фронт класть в тот же Next-проект `apps/web` (один домен — cookie `nuqta_sid` и /api работают без CORS). Если фронт на другом домене — нужен CORS с конкретным origin и `Access-Control-Allow-Credentials`, а на фронте `credentials: "include"`.
+- Бэкенд-сессия закрыта 20.12.2026. Дальше: архив 2 — фронт под docs/08, в новой сессии; стартовать с этой памятки и docs/08.
