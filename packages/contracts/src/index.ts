@@ -67,6 +67,8 @@ export type PlaceTeaser = z.infer<typeof PlaceTeaser>;
 export const CardActionKind = z.enum([
   "open_place", "compare", "open_map", "offer_measure", "order_measure",
   "open_measurement", "share_passport", "edit_field", "answer",
+  /** Демо: «перемотать» заказанный замер до готового (синтетика, demo: true). payload: { measurementId } */
+  "simulate_measure",
 ]);
 export const CardAction = z.object({ kind: CardActionKind, payload: z.record(z.string(), z.unknown()) });
 export type CardAction = z.infer<typeof CardAction>;
@@ -83,7 +85,8 @@ export type PlaceSummary = z.infer<typeof PlaceSummary>;
 
 export const MeasureDays = z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)]);
 export type MeasureDays = z.infer<typeof MeasureDays>;
-export const MeasureOption = z.object({ days: MeasureDays, label: z.string().min(1), gives: z.string().min(1) });
+/** price — Fact в USD (тариф Nuqta, решение 20.12): $49 / $129 / $249 / $690 за 1 / 3 / 7 / 30 дней. */
+export const MeasureOption = z.object({ days: MeasureDays, label: z.string().min(1), gives: z.string().min(1), price: Fact });
 export type MeasureOption = z.infer<typeof MeasureOption>;
 
 export const MeasureSummary = z.object({

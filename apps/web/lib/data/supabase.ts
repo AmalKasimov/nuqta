@@ -7,13 +7,14 @@ import {
   type Fact, type Format,
 } from "@nuqta/contracts";
 import { DEMO_ORG_ID_DEFAULT } from "@nuqta/db";
-import { SCORE_SOURCE } from "@nuqta/fixtures";
+import { SCORE_SOURCE, measureOptions as fxMeasureOptions } from "@nuqta/fixtures";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows, validated by contract schemas
 
 const PIN_PAD_DEG = 0.005;
+const PRICE_LABEL = fxMeasureOptions[0]!.price.label;
 const CAMERA_HOURS = 17; // 07:00..23:00
 
 export function createSupabaseClient(env: Record<string, string | undefined> = process.env): SupabaseClient {
@@ -166,8 +167,18 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     async getMeasureOptions(placeId) {
       const a = check<Row>(await db.from("addresses").select("id").eq("id", placeId).maybeSingle());
       if (!a) throw new DataError("not_found", `place ${placeId} not found`);
-      const opts = check<Row[]>(await db.from("measure_options").select("days, label, gives").order("days")) ?? [];
-      return MeasureOptionsResponse.parse({ options: opts });
+      const opts = check<Row[]>(await db.from("measure_options").select("days, label, gives, price_usd, price_source").order("days")) ?? [];
+      return MeasureOptionsResponse.parse({
+        options: opts.map((o) => ({
+          days: o.days, label: o.label, gives: o.gives,
+          price: { label: PRICE_LABEL, value: Number(o.price_usd), unit: "$", source: o.price_source },
+        })),
+      });
+    },
+
+    async simulateMeasurement() {
+      // wave 2: заполнить заказ синтетикой из packages/measure (be-db)
+      throw new DataError("not_configured", "simulateMeasurement is not implemented in supabase mode yet");
     },
 
     async orderMeasurement(sessionId, req) {

@@ -42,7 +42,7 @@ export function buildSeedSql(): string {
   out.push(insert("users", ["id", "org_id", "name", "role"], fx.users.map((u) => [q(u.id), org, q(u.name), q(u.role)])));
   out.push(insert("model_versions", ["id", "note"], [[q(MODEL_VERSION_DRAFT), q("Draft grid score from data/grid_500m_tashkent.csv; replaced by packages/score")]]));
   out.push(insert("formats", ["key"], ["coffee", "lavash", "pharmacy", "minimarket"].map((f) => [q(f)])));
-  out.push(insert("measure_options", ["days", "label", "gives"], fx.measureOptions.map((o) => [q(o.days), q(o.label), q(o.gives)])));
+  out.push(insert("measure_options", ["days", "label", "gives", "price_usd", "price_source"], fx.measureOptions.map((o) => [q(o.days), q(o.label), q(o.gives), q(Number(o.price.value)), j(o.price.source)])));
 
   // districts (data/districts_tashkent.csv)
   const dist = readCsv("data/districts_tashkent.csv");

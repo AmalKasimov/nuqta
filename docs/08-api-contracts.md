@@ -8,7 +8,7 @@
 - База: `/api/*` в `apps/web` (Next.js route handlers, Node runtime). Ответы JSON, ошибки `{ error: { code, message } }` + HTTP-код.
 - Без авторизации: заголовок `x-session-id` (uuid, фронт генерирует и хранит). Демо-org — `DEMO_ORG_ID`.
 - Каждое число, которое видит пользователь, приходит с источником: `Fact = { label: string; value: number | string; unit?: string; approx?: boolean; source: SourceRef }`, `SourceRef = { id: string; name: string; asOf: string }` (например `{ id: "siat-246", name: "SIAT", asOf: "2026" }`).
-- Языки: `?lang=ru|uz` (по умолчанию ru). Тексты фактов бэкенд отдаёт уже на нужном языке.
+- Языки: `?lang=ru|uz` (по умолчанию ru, uz — латиница) у всех GET-роутов и `lang` в теле POST. Тексты фактов, reason, verdict и заголовки секций бэкенд отдаёт уже на нужном языке.
 - `DATA_SOURCE=fixtures|supabase`: обе реализации отдают одинаковые формы. Контрактный тест (`pnpm test contracts`) гоняет все роуты в обоих режимах.
 
 ## 1. Чат — главный роут
@@ -37,10 +37,10 @@ type Format = "coffee" | "lavash" | "pharmacy" | "minimarket";
 type MiniMap = { bbox: [number, number, number, number]; pins: { placeId: string; n: number; lat: number; lon: number }[]; cells?: { id: string; score: number }[] };
 type PlaceTeaser = { placeId: string; n: number; title: string; score: number; reason: string; lat: number; lon: number };
 type PlaceSummary = { placeId: string; title: string; score: number; verdict: string; facts: Fact[] /* 3–4 */; actions: CardAction[] };
-type MeasureOption = { days: 1 | 3 | 7 | 30; label: string; gives: string };
+type MeasureOption = { days: 1 | 3 | 7 | 30; label: string; gives: string; price: Fact /* USD, тариф Nuqta: 49 / 129 / 249 / 690 */ };
 type MeasureSummary = { passersWeekday: Fact; passersWeekend?: Fact; peak: Fact; foodClusterShare: Fact; sparkline: number[] /* 7..23 ч */; demo: boolean };
 type PassportSummary = { passportId: string; title: string; areaM2: number; freeFrom: string; facts: Fact[]; shareUrl: string };
-type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure" | "order_measure" | "open_measurement" | "share_passport" | "edit_field" | "answer"; payload: Record<string, unknown> };
+type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure" | "order_measure" | "open_measurement" | "share_passport" | "edit_field" | "answer" | "simulate_measure" /* демо: перемотать заказ до готового */; payload: Record<string, unknown> };
 ```
 
 **Как устроен:** Claude (`claude-sonnet-5-5`) с tool use. Инструменты — функции бэкенда (раздел 2), Claude сам ничего не считает и каждую цифру берёт из результата инструмента. Карточки собирает бэкенд из результатов инструментов, а не Claude из текста: так цифры в карточке всегда совпадают с данными. Короткие строки (`reason`, `verdict`) — `claude-haiku-5-5` по переданным числам или шаблон.
@@ -62,7 +62,8 @@ type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure
 
 Остальные роуты для вторичных экранов:
 - `GET /api/map/grid?format=` → GeoJSON FeatureCollection ячеек 500 м: `properties: { id, score, district }` (упрощённая геометрия, ≤ 1,5 МБ, кэш).
-- `GET /api/map/districts` → GeoJSON районов + `{ population, tradeGrowthPct, bestScore }`.
+- `GET /api/map/districts?format=` (необязательный, по умолчанию coffee) → GeoJSON районов + `{ population, tradeGrowthPct, bestScore }`.
+- `POST /api/measurements/:id/simulate` (демо, только заказ своей сессии) → `MeasurementDetail` со статусом `done`, синтетика, `demo: true`.
 - `GET /api/places?sessionId=` → сохранённые места `PlaceTeaser[]`.
 - `GET /api/measurements?sessionId=` → `{ items: { measurementId, placeTitle, day, days, status: "scheduled" | "running" | "done" | "offline" }[] }`.
 - `GET /api/passports/:id` → `PassportDetail`; `GET /api/p/:token` → публичная версия (без запросов арендаторов).

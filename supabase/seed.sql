@@ -16,11 +16,11 @@ insert into formats (key) values
   ('pharmacy'),
   ('minimarket');
 
-insert into measure_options (days, label, gives) values
-  (1, '1 день', 'Суточный профиль потока по часам'),
-  (3, '3 дня', 'Профиль и устойчивость по дням'),
-  (7, 'Неделя', 'Будни и выходные отдельно, пик, машины по моделям'),
-  (30, 'Месяц', 'Тренд, поправка на погоду и праздники');
+insert into measure_options (days, label, gives, price_usd, price_source) values
+  (1, '1 день', 'Суточный профиль потока по часам', 49, '{"id":"nuqta-tariff","name":"Тариф Nuqta","asOf":"2026-12-20"}'::jsonb),
+  (3, '3 дня', 'Профиль и устойчивость по дням', 129, '{"id":"nuqta-tariff","name":"Тариф Nuqta","asOf":"2026-12-20"}'::jsonb),
+  (7, 'Неделя', 'Будни и выходные отдельно, пик, машины по моделям', 249, '{"id":"nuqta-tariff","name":"Тариф Nuqta","asOf":"2026-12-20"}'::jsonb),
+  (30, 'Месяц', 'Тренд, поправка на погоду и праздники', 690, '{"id":"nuqta-tariff","name":"Тариф Nuqta","asOf":"2026-12-20"}'::jsonb);
 
 insert into districts (name, population_k, trade_active_2025, trade_active_2026, trade_growth_pct, new_trade_2025, new_small_biz_2025, private_ent_2026, msb_firms, msb_employees, msb_payroll_bn_sum, avg_monthly_wage_msb_mln, msb_jobs_per_1000, new_small_biz_per_1000) values
   ('Uchtepa', 303.3, 3072, 3314, 7.9, 527, 1234, 898, 7004, 23315, 555, 1.98, 76.9, 4.07),

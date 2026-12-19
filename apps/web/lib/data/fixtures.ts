@@ -75,6 +75,11 @@ export function createFixturesSource(): DataSource {
       return { options: fx.measureOptions };
     },
 
+    async simulateMeasurement() {
+      // wave 2: заполнить заказ синтетикой из packages/measure
+      throw new DataError("not_configured", "simulateMeasurement is not implemented in fixtures mode yet");
+    },
+
     async orderMeasurement(sessionId, req) {
       place(req.placeId);
       const measurementId = randomUUID();

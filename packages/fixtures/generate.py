@@ -84,7 +84,9 @@ meas=dict(measurementId="ms-demo-evos-7d",placeTitle="EVOS Chilanzar",days=7,**{
   audience=[dict(ageBand="15-24",share=.26),dict(ageBand="25-44",share=.44),dict(ageBand="45-64",share=.22),dict(ageBand="65+",share=.08)],womenShare=.48,
   zones=[dict(id="line-sidewalk",label="Тротуар мимо двери",kind="line"),dict(id="zone-entrance",label="Наш вход",kind="zone"),dict(id="zone-food",label="Кластер общепита",kind="zone"),dict(id="zone-stop",label="Остановка",kind="zone")],
   quality=dict(hoursNoData=0,cameraOkPct=98))
-options=[dict(days=1,label="1 день",gives="Суточный профиль потока по часам"),dict(days=3,label="3 дня",gives="Профиль и устойчивость по дням"),dict(days=7,label="Неделя",gives="Будни и выходные отдельно, пик, машины по моделям"),dict(days=30,label="Месяц",gives="Тренд, поправка на погоду и праздники")]
+tariff={"id":"nuqta-tariff","name":"Тариф Nuqta","asOf":"2026-12-20"}
+price=lambda usd: F("Цена замера",usd,tariff,"$")
+options=[dict(days=1,label="1 день",gives="Суточный профиль потока по часам",price=price(49)),dict(days=3,label="3 дня",gives="Профиль и устойчивость по дням",price=price(129)),dict(days=7,label="Неделя",gives="Будни и выходные отдельно, пик, машины по моделям",price=price(249)),dict(days=30,label="Месяц",gives="Тренд, поправка на погоду и праздники",price=price(690))]
 landlord={"id":"landlord-aziz","name":"Данные арендодателя","asOf":"2026-12-19"}
 passport=dict(passportId="pp-katortol-12",title="Катортол, 12",areaM2=48,freeFrom="2027-01-01",
   facts=[F("Площадь",48,landlord,"м²"),F("Жители в 500 м",9600,S["dasy"],"чел.",True),F("Общепит в 500 м",11,S["overture"])],shareUrl="/p/kt12-demo",
