@@ -56,33 +56,46 @@ as $$
   limit p_limit;
 $$;
 
--- Grid cells with a score, simplified payload for GET /api/map/grid. Cells with no stats (score is null) are skipped.
+-- GET /api/map/grid payload as ONE json value (a set-returning RPC would be cut at PostgREST max_rows).
+-- Cells with no stats (score is null) are skipped.
 create or replace function map_grid()
-returns table (id text, score numeric, district text, geom_json jsonb)
+returns jsonb
 language sql
 stable
 as $$
-  select g.id, g.score, g.district, st_asgeojson(st_reduceprecision(g.geom, 0.0001))::jsonb
+  select jsonb_build_object(
+    'type', 'FeatureCollection',
+    'features', coalesce(jsonb_agg(
+      jsonb_build_object(
+        'type', 'Feature',
+        'geometry', st_asgeojson(st_reduceprecision(g.geom, 0.0001))::jsonb,
+        'properties', jsonb_build_object('id', g.id, 'score', g.score, 'district', g.district)
+      ) order by g.id), '[]'::jsonb))
   from grid_cells g
-  where g.score is not null
-  order by g.id;
+  where g.score is not null;
 $$;
 
 -- District polygons = convex hull of the district's grid cells (no official boundaries in data/).
 create or replace function map_districts()
-returns table (district text, population numeric, trade_growth_pct numeric, best_score numeric, geom_json jsonb)
+returns jsonb
 language sql
 stable
 as $$
-  select
-    d.name,
-    round(d.population_k * 1000),
-    d.trade_growth_pct,
-    max(g.score),
-    st_asgeojson(st_reduceprecision(st_convexhull(st_collect(g.geom)), 0.0001))::jsonb
-  from districts d
-  join grid_cells g on g.district = d.name
-  where g.score is not null
-  group by d.name, d.population_k, d.trade_growth_pct
-  order by d.name;
+  select jsonb_build_object(
+    'type', 'FeatureCollection',
+    'features', coalesce(jsonb_agg(f.feature order by f.name), '[]'::jsonb))
+  from (
+    select d.name,
+      jsonb_build_object(
+        'type', 'Feature',
+        'geometry', st_asgeojson(st_reduceprecision(st_convexhull(st_collect(g.geom)), 0.0001))::jsonb,
+        'properties', jsonb_build_object(
+          'district', d.name, 'population', round(d.population_k * 1000),
+          'tradeGrowthPct', d.trade_growth_pct, 'bestScore', max(g.score))
+      ) as feature
+    from districts d
+    join grid_cells g on g.district = d.name
+    where g.score is not null
+    group by d.name, d.population_k, d.trade_growth_pct
+  ) f;
 $$;
