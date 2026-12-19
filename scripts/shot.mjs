@@ -25,6 +25,14 @@ for (const [vp, [width, height]] of Object.entries(viewports)) {
   });
   await page.goto(base + route, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
+  // scroll through the page so in-view animations (charts, cards) play before the full-page capture
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight / 2) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
   await page.waitForTimeout(1200); // let entrance animations settle
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

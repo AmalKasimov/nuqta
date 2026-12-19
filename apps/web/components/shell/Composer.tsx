@@ -21,6 +21,7 @@ export interface ComposerProps {
 
 const LINE = 24;
 const MAX_ROWS = 4;
+const PAD_Y = 16; // py-2 у textarea
 const MORPH = 0.15; // морф микрофон ↔ стрелка, 150 мс
 
 /**
@@ -41,7 +42,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
     const el = ta.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, LINE * MAX_ROWS)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, LINE * MAX_ROWS + PAD_Y)}px`;
   }, [value]);
 
   const set = (v: string) => {

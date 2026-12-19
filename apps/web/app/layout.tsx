@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
 import { cookies } from "next/headers";
-import { LocaleProvider, LOCALE_COOKIE, parseLocale } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/i18n";
+import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n-locale";
 import "./globals.css";
 
 const onest = Onest({

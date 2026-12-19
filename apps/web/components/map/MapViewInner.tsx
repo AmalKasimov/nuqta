@@ -39,6 +39,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       try {
         const ml = await import("maplibre-gl");
         if (cancelled || !box.current) return;
+        ml.setWorkerUrl(`${location.origin}/maplibre/maplibre-gl-worker.mjs`);
         m = new ml.Map({ container: box.current, style: STYLE_URL, center, zoom, interactive, attributionControl: { compact: true } });
         map.current = m;
         m.on("load", () => !cancelled && setReady(true));
@@ -111,8 +112,8 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
   }, [ready, radiusM, radiusCenter?.[0], radiusCenter?.[1], center[0], center[1]]);
 
   return (
-    <div className={`relative overflow-hidden bg-sunken ${className ?? ""}`}>
-      <div ref={box} className="absolute inset-0" />
+    <div className={`overflow-hidden bg-sunken ${className ?? "relative size-full"}`}>
+      <div ref={box} className="size-full" />
       {failed && <div className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-2">{t("map.unavailable")}</div>}
       {pins.map((p) => {
         const el = els.get(p.id);

@@ -4,12 +4,9 @@ import { I18nProvider, type Locale, type Messages } from "@nuqta/ui-kit";
 import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
 
-export const LOCALE_COOKIE = "nq_lang";
+import { LOCALE_COOKIE } from "./i18n-locale";
+export { LOCALE_COOKIE, parseLocale } from "./i18n-locale";
 export const dictionaries: Record<Locale, Messages> = { ru, uz };
-
-export function parseLocale(v: string | undefined | null): Locale {
-  return v === "uz" ? "uz" : "ru";
-}
 
 interface LocaleCtx {
   locale: Locale;
