@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import * as fx from "@nuqta/fixtures";
 import { Format } from "@nuqta/contracts";
 import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
+import { EVOS_DEMO, KATORTOL_DEMO } from "@nuqta/measure";
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID, MODEL_VERSION_DRAFT } from "./index";
 
 const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -85,30 +86,28 @@ export function buildSeedSql(): string {
   out.push(insert("addresses", ["id", "org_id", "title", "address", "district", "cell_id", "lon", "lat", "verdict"],
     [
       ...fx.places.map((p) => [q(p.placeId), org, q(p.title), q(p.address), q(p.district), q(p.cellId), q(p.lon), q(p.lat), q(p.verdict)]),
-      [q(fx.passportKatortol.placeId), org, q(fx.passportKatortol.passport.title), q(fx.passportKatortol.passport.title), "null", "null", "null", "null", "null"],
+      [q(fx.passportKatortolRecord.placeId), org, q(fx.passportKatortolRecord.title), q(fx.passportKatortolRecord.title), "null", "null", q(fx.passportKatortolRecord.lon), q(fx.passportKatortolRecord.lat), "null"],
     ]));
   out.push(insert("address_scores", ["address_id", "format", "score", "reason", "components", "model_version"],
     fx.places.flatMap((p) => p.formats.map((f) => [q(p.placeId), q(f.format), q(f.score), q(reasons.get(p.placeId)), j(p.components), q(MODEL_VERSION_DRAFT)]))));
   out.push(insert("address_sections", ["address_id", "key", "title", "sort", "facts", "list"],
     fx.places.flatMap((p) => p.sections.map((s, i) => [q(p.placeId), q(s.key), q(s.title), q(i), j(s.facts), s.list ? j(s.list) : "null"]))));
 
-  // demo measurement (done, demo = true) with its snapshot report
-  const m = fx.measurementDemoEvos;
-  const evos = fx.places.find((p) => p.measurement?.measurementId === m.measurementId);
-  if (!evos) throw new Error("no place references the demo measurement");
-  out.push(insert("measurements", ["id", "org_id", "session_id", "address_id", "days", "starts_on", "ends_on", "status", "demo", "calibration"],
-    [[q(m.measurementId), org, q(DEMO_SESSION_ID), q(evos.placeId), q(m.days), q(m.from), q(m.to), q(m.status), q(m.demo), m.calibration ? j(m.calibration) : "null"]]));
-  out.push(insert("lines_zones", ["id", "measurement_id", "label", "kind"], m.zones.map((z) => [q(z.id), q(m.measurementId), q(z.label), q(z.kind)])));
-  out.push(insert("reports", ["org_id", "type", "ref_id", "snapshot", "model_version"], [[org, q("measurement"), q(m.measurementId), j(m), q(MODEL_VERSION_DRAFT)]]));
+  // demo measurements (done, demo = true): language-neutral data, rendered on read (packages/measure)
+  const pk = fx.passportKatortolRecord;
+  const demoRows = [[EVOS_DEMO, fx.EVOS_PLACE_ID], [KATORTOL_DEMO, pk.placeId]] as const;
+  out.push(insert("measurements", ["id", "org_id", "session_id", "address_id", "days", "starts_on", "ends_on", "status", "demo", "calibration", "data"],
+    demoRows.map(([m, addressId]) => [q(m.measurementId), org, q(DEMO_SESSION_ID), q(addressId), q(m.days), q(m.from), q(m.to), q(m.status), q(m.demo), m.calibration ? j(m.calibration) : "null", j(m)])));
+  const evosRendered = fx.measurementDemoEvos;
+  out.push(insert("lines_zones", ["id", "measurement_id", "label", "kind"], evosRendered.zones.map((z) => [q(z.id), q(evosRendered.measurementId), q(z.label), q(z.kind)])));
 
-  // demo passport (landlord Aziz)
-  const pk = fx.passportKatortol;
+  // demo passport (landlord Aziz): point + measurement; facts and formats are computed on read
   out.push(insert("premises", ["id", "address_id", "area_m2", "free_from", "landlord_id"],
-    [[q(`pr-${pk.placeId}`), q(pk.placeId), q(pk.passport.areaM2), q(pk.passport.freeFrom), q(pk.ownerId)]]));
-  out.push(insert("passports", ["id", "org_id", "session_id", "owner_id", "address_id", "premise_id", "token", "title", "area_m2", "free_from", "facts", "formats"],
-    [[q(pk.passport.passportId), org, q(DEMO_SESSION_ID), q(pk.ownerId), q(pk.placeId), q(`pr-${pk.placeId}`), q(pk.shareToken), q(pk.passport.title), q(pk.passport.areaM2), q(pk.passport.freeFrom), j(pk.passport.facts), j(pk.passport.formats)]]));
+    [[q(`pr-${pk.placeId}`), q(pk.placeId), q(pk.areaM2), q(pk.freeFrom), q(pk.ownerId)]]));
+  out.push(insert("passports", ["id", "org_id", "session_id", "owner_id", "address_id", "premise_id", "token", "title", "area_m2", "free_from", "lat", "lon", "measurement_id", "landlord_as_of"],
+    [[q(pk.passportId), org, q(DEMO_SESSION_ID), q(pk.ownerId), q(pk.placeId), q(`pr-${pk.placeId}`), q(pk.shareToken), q(pk.title), q(pk.areaM2), q(pk.freeFrom), q(pk.lat), q(pk.lon), q(pk.measurementId), q(pk.landlordSourceAsOf)]]));
   out.push(insert("tenant_requests", ["id", "passport_id", "format", "requested_on", "status"],
-    pk.passport.requests.map((r) => [q(r.id), q(pk.passport.passportId), q(r.format), q(r.date), q(r.status)])));
+    pk.requests.map((r) => [q(r.id), q(pk.passportId), q(r.format), q(r.date), q(r.status)])));
 
   return out.filter(Boolean).join("\n");
 }

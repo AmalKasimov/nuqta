@@ -12,6 +12,7 @@
   "dependencies": {
     "@nuqta/contracts": "workspace:^",
     "@nuqta/fixtures": "workspace:^",
+    "@nuqta/measure": "workspace:^",
     "@nuqta/score": "workspace:^"
   }
 }

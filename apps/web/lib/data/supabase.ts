@@ -1,21 +1,23 @@
 // Adapter DATA_SOURCE=supabase by docs/07 section C. Same shapes as fixtures.ts; every result goes through a contract schema.
+// Places, shortlists, compare and passport facts are computed from open data by @nuqta/places (same as fixtures);
+// the database keeps what users create: requests, shortlists, measurements (language-neutral data), passports, chat.
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
-  CompareResponse, MeasureOptionsResponse, MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse,
-  PassportDetail, PlaceDetail, PlaceTeaser, PublicPassport, ShortlistResponse, StartPassportResponse,
-  type Fact, type Format,
+  MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse, PassportDetail, PlaceTeaser, PublicPassport,
+  ShortlistResponse, StartPassportResponse, type Format, type Lang,
 } from "@nuqta/contracts";
-import { DEMO_ORG_ID_DEFAULT } from "@nuqta/db";
-import { SCORE_SOURCE, measureOptions as fxMeasureOptions } from "@nuqta/fixtures";
+import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID as DEMO_SESSION } from "@nuqta/db";
+import * as fx from "@nuqta/fixtures";
+import {
+  addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, type MeasurementData,
+} from "@nuqta/measure";
+import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
+import { now } from "../clock";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows, validated by contract schemas
-
-const PIN_PAD_DEG = 0.005;
-const PRICE_LABEL = fxMeasureOptions[0]!.price.label;
-const CAMERA_HOURS = 17; // 07:00..23:00
 
 export function createSupabaseClient(env: Record<string, string | undefined> = process.env): SupabaseClient {
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
@@ -38,167 +40,119 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
   return res.data;
 }
 
-const addDays = (isoDay: string, days: number): string => {
-  const [y, m, d] = isoDay.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
-};
 
 export function createSupabaseSource(client: SupabaseClient = createSupabaseClient()): DataSource {
   const db = client;
+  const world = fx.world;
+  const today = () => now().toISOString().slice(0, 10);
 
-  async function loadPlace(id: string, format?: Format): Promise<PlaceDetail> {
-    const a = check<Row>(await db.from("addresses").select("*, address_scores(*), address_sections(*)").eq("id", id).maybeSingle());
-    const scores: Row[] = a?.address_scores ?? [];
-    if (!a || scores.length === 0) throw new DataError("not_found", `place ${id} not found`);
-    const chosen = format ? scores.find((s) => s.format === format) : (scores.find((s) => s.format === "coffee") ?? scores[0]);
-    if (!chosen) throw new DataError("not_found", `no ${format} score for ${id}`);
-    const sections = [...(a.address_sections as Row[])].sort((x, y) => x.sort - y.sort);
-    // Only the static demo measurement is linked (as in fixtures); a session's own orders are not exposed to other sessions.
-    const ms = check<Row[]>(await db.from("measurements").select("id, status").eq("address_id", id).eq("demo", true).order("created_at", { ascending: false }).limit(1));
-    return PlaceDetail.parse({
-      placeId: a.id, title: a.title, address: a.address, district: a.district, lat: a.lat, lon: a.lon, cellId: a.cell_id,
-      score: Number(chosen.score), verdict: a.verdict, components: chosen.components,
-      sections: sections.map((s) => ({ key: s.key, title: s.title, facts: s.facts, ...(s.list ? { list: s.list } : {}) })),
-      formats: scores.map((s) => ({ format: s.format, score: Number(s.score) })),
-      ...(ms?.[0] ? { measurement: { measurementId: ms[0].id, status: ms[0].status } } : {}),
-    });
+  /** Builder places get an addresses row on first use (FK target for shortlists and measurements). */
+  async function ensureAddress(placeId: string): Promise<string> {
+    const ref = resolvePlace(world, placeId);
+    if (!ref) throw new DataError("not_found", `place ${placeId} not found`);
+    const d = buildPlace(world, placeId, "coffee", "ru")!;
+    check(await db.from("addresses").upsert({
+      id: placeId, org_id: demoOrg(), title: d.title, address: d.address, district: d.district, cell_id: d.cellId, lat: d.lat, lon: d.lon, verdict: d.verdict,
+    }, { onConflict: "id", ignoreDuplicates: true }));
+    return d.title;
   }
 
-  async function loadMeasurement(id: string): Promise<MeasurementDetail> {
-    const m = check<Row>(await db.from("measurements").select("*, addresses(title), lines_zones(id, label, kind)").eq("id", id).maybeSingle());
+  async function measurementRow(id: string): Promise<Row> {
+    const m = check<Row>(await db.from("measurements").select("*, addresses(title)").eq("id", id).maybeSingle());
     if (!m) throw new DataError("not_found", `measurement ${id} not found`);
+    return m;
+  }
+
+  async function loadMeasurement(id: string, lang: Lang = "ru"): Promise<MeasurementDetail> {
+    const m = await measurementRow(id);
+    if (m.data) return MeasurementDetail.parse(renderMeasurement(m.data as MeasurementData, lang));
     const report = check<Row>(await db.from("reports").select("snapshot").eq("type", "measurement").eq("ref_id", id).maybeSingle());
     if (report) return MeasurementDetail.parse(report.snapshot);
-    // No snapshot yet (scheduled / running): same shape, no numbers, hours marked as no data.
-    const noHours = Array.from({ length: CAMERA_HOURS }, () => null);
-    return MeasurementDetail.parse({
-      measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on, to: m.ends_on, status: m.status, demo: m.demo,
-      calibration: m.calibration ?? null,
-      hourly: { weekday: noHours, weekend: noHours },
-      kpis: [], cars: [], audience: [], womenShare: null,
-      incomeIndex: { label: "income_index", value: "n/a", source: { id: "nuqta-measurement-pending", name: "Measurement not completed", asOf: m.starts_on } },
-      zones: (m.lines_zones as Row[]).map((z) => ({ id: z.id, label: z.label, kind: z.kind })),
-      quality: { hoursNoData: noHours.length * 2, cameraOkPct: 0 }, // every hour is "no data", not zero
-    });
+    // Legacy row without data: same shape as a scheduled order, no invented numbers.
+    return MeasurementDetail.parse(renderMeasurement(scheduledMeasurement({
+      measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on,
+    }), lang));
   }
 
-  async function loadPassport(column: "id" | "token", value: string) {
+  async function loadPassport(column: "id" | "token", value: string, lang: Lang) {
     const p = check<Row>(await db.from("passports").select("*, tenant_requests(*)").eq(column, value).maybeSingle());
     if (!p) throw new DataError("not_found", `passport ${value} not found`);
-    const done = check<Row[]>(await db.from("measurements").select("id").eq("address_id", p.address_id).eq("status", "done").order("created_at", { ascending: false }).limit(1));
-    const measurement = done?.[0] ? await loadMeasurement(done[0].id) : undefined;
-    return {
-      passportId: p.id, title: p.title, areaM2: Number(p.area_m2), freeFrom: p.free_from, facts: p.facts, shareUrl: `/p/${p.token}`, formats: p.formats,
+    const record: fx.PassportRecord = fx.PassportRecord.parse({
+      passportId: p.id, title: p.title, areaM2: Number(p.area_m2), freeFrom: p.free_from,
+      lat: p.lat ?? null, lon: p.lon ?? null, shareToken: p.token, ownerId: p.owner_id ?? `session-${p.session_id}`, placeId: p.address_id,
+      ...(p.measurement_id ? { measurementId: p.measurement_id } : {}),
+      landlordSourceAsOf: p.landlord_as_of ?? String(p.created_at ?? today()).slice(0, 10),
       requests: (p.tenant_requests as Row[]).map((r) => ({ id: r.id, format: r.format, date: r.requested_on, status: r.status })),
-      ...(measurement ? { measurement } : {}),
-    };
+    });
+    const measurement = record.measurementId ? await loadMeasurement(record.measurementId, lang) : undefined;
+    return { ...fx.renderPassport(record, lang), ...(measurement ? { measurement } : {}) };
   }
 
   return {
     kind: "supabase",
 
-    async findShortlist(sessionId, req) {
-      const call = (rentMax: number | null) =>
-        db.rpc("find_shortlist", {
-          p_format: req.format, p_districts: req.districts ?? null,
-          p_lat: req.near?.lat ?? null, p_lon: req.near?.lon ?? null, p_radius_m: req.near?.radiusM ?? null,
-          p_rent_max: rentMax, p_limit: 4,
-        });
-      let rows = check<Row[]>(await call(req.rentMaxUsd ?? null)) ?? [];
-      let relaxed: { rentMaxUsd: number; extraPlaces: number } | undefined;
-      if (req.rentMaxUsd !== undefined && rows.length < 3) {
-        const wider = check<Row[]>(await call(null)) ?? [];
-        const rents = wider.map((r) => Number(r.rent_usd)).filter((n) => Number.isFinite(n) && n > 0);
-        relaxed = { rentMaxUsd: rents.length ? Math.max(...rents) : req.rentMaxUsd, extraPlaces: wider.length - rows.length };
-        rows = wider;
-      }
-      if (rows.length < 3) throw new DataError("not_found", "fewer than 3 places match the request");
-
+    async findShortlist(sessionId, req, lang = "ru") {
+      const built = buildShortlist(world, req, lang);
+      if (!built) throw new DataError("not_found", "fewer than 3 scored places match this request");
       const request = check<Row>(await db.from("requests").insert({
         org_id: demoOrg(), session_id: session(sessionId), format: req.format, districts: req.districts ?? null,
         rent_max_usd: req.rentMaxUsd ?? null, near: req.near ?? null,
       }).select("id").single())!;
       const shortlist = check<Row>(await db.from("shortlists").insert({ org_id: demoOrg(), request_id: request.id, session_id: sessionId }).select("id").single())!;
-
-      const places = rows.map((r, i) => ({
-        placeId: r.address_id, n: i + 1, title: r.title, score: Number(r.score), reason: r.reason ?? r.top_label ?? r.title, lat: r.lat, lon: r.lon,
-      }));
-      check(await db.from("shortlist_items").insert(places.map((p) => ({ shortlist_id: shortlist.id, n: p.n, address_id: p.placeId, score: p.score, reason: p.reason }))));
-
-      const lats = places.map((p) => p.lat), lons = places.map((p) => p.lon);
+      for (const p of built.places) await ensureAddress(p.placeId);
+      check(await db.from("shortlist_items").insert(built.places.map((p) => ({ shortlist_id: shortlist.id, n: p.n, address_id: p.placeId, score: p.score, reason: p.reason }))));
       return ShortlistResponse.parse({
-        requestId: request.id, shortlistId: shortlist.id, places,
-        map: {
-          bbox: [Math.min(...lons) - PIN_PAD_DEG, Math.min(...lats) - PIN_PAD_DEG, Math.max(...lons) + PIN_PAD_DEG, Math.max(...lats) + PIN_PAD_DEG],
-          pins: places.map((p) => ({ placeId: p.placeId, n: p.n, lat: p.lat, lon: p.lon })),
-          cells: rows.filter((r) => r.cell_id).map((r) => ({ id: r.cell_id, score: Number(r.score) })),
-        },
-        ...(relaxed ? { relaxed } : {}),
+        requestId: request.id, shortlistId: shortlist.id, places: built.places, map: built.map, ...(built.relaxed ? { relaxed: built.relaxed } : {}),
       });
     },
 
-    getPlace: loadPlace,
+    async getPlace(id, format = "coffee", lang = "ru") {
+      const p = buildPlace(world, id, format, lang);
+      if (!p) throw new DataError("not_found", `place ${id} not found`);
+      return p;
+    },
 
-    async compare(ids, format = "coffee") {
+    async compare(ids, format = "coffee", lang = "ru") {
       if (ids.length < 2) throw new DataError("bad_request", "compare needs at least 2 ids");
-      const ps = await Promise.all(ids.map((id) => loadPlace(id)));
-      const scoreFor = (p: PlaceDetail) => p.formats.find((f) => f.format === format)?.score;
-      const keys = ps[0]!.components.map((c) => c.key);
-      const rows = [
-        {
-          key: "score", label: "Скор",
-          values: ps.map((p): Fact | null => {
-            const s = scoreFor(p);
-            return s === undefined ? null : { label: "Скор", value: s, source: SCORE_SOURCE };
-          }),
-        },
-        ...keys.map((key) => ({
-          key, label: ps[0]!.components.find((c) => c.key === key)!.label,
-          values: ps.map((p): Fact | null => {
-            const c = p.components.find((x) => x.key === key);
-            return c ? { label: c.label, value: c.value, source: c.source } : null;
-          }),
-        })),
-      ];
-      const scores = ps.map((p) => scoreFor(p) ?? -1);
-      return CompareResponse.parse({ rows, bestIndex: scores.indexOf(Math.max(...scores)) });
+      const c = buildCompare(world, ids, format, lang);
+      if (!c) throw new DataError("not_found", `one of places ${ids.join(",")} not found`);
+      return c;
     },
 
-    async getMeasureOptions(placeId) {
-      const a = check<Row>(await db.from("addresses").select("id").eq("id", placeId).maybeSingle());
-      if (!a) throw new DataError("not_found", `place ${placeId} not found`);
-      const opts = check<Row[]>(await db.from("measure_options").select("days, label, gives, price_usd, price_source").order("days")) ?? [];
-      return MeasureOptionsResponse.parse({
-        options: opts.map((o) => ({
-          days: o.days, label: o.label, gives: o.gives,
-          price: { label: PRICE_LABEL, value: Number(o.price_usd), unit: "$", source: o.price_source },
-        })),
-      });
-    },
-
-    async simulateMeasurement() {
-      // wave 2: заполнить заказ синтетикой из packages/measure (be-db)
-      throw new DataError("not_configured", "simulateMeasurement is not implemented in supabase mode yet");
+    async getMeasureOptions(placeId, lang = "ru") {
+      if (!resolvePlace(world, placeId)) throw new DataError("not_found", `place ${placeId} not found`);
+      return { options: measureOptions(lang) };
     },
 
     async orderMeasurement(sessionId, req) {
-      const a = check<Row>(await db.from("addresses").select("id").eq("id", req.placeId).maybeSingle());
-      if (!a) throw new DataError("not_found", `place ${req.placeId} not found`);
-      const m = check<Row>(await db.from("measurements").insert({
-        org_id: demoOrg(), session_id: session(sessionId), address_id: req.placeId, days: req.days,
-        starts_on: req.startDate, ends_on: addDays(req.startDate, req.days - 1), status: "scheduled",
-      }).select("id").single())!;
-      return OrderMeasurementResponse.parse({ measurementId: m.id, status: "scheduled" });
+      const title = await ensureAddress(req.placeId);
+      const measurementId = randomUUID();
+      const to = addDays(req.startDate, req.days - 1);
+      const data = scheduledMeasurement({ measurementId, placeTitle: title, days: req.days, from: req.startDate, to, asOf: today() });
+      check(await db.from("measurements").insert({
+        id: measurementId, org_id: demoOrg(), session_id: session(sessionId), address_id: req.placeId, days: req.days,
+        starts_on: req.startDate, ends_on: to, status: "scheduled", data,
+      }));
+      return OrderMeasurementResponse.parse({ measurementId, status: "scheduled" });
+    },
+
+    async simulateMeasurement(sessionId, id, lang = "ru") {
+      const m = await measurementRow(id);
+      if (m.session_id !== session(sessionId)) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      const data = syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on });
+      check(await db.from("measurements").update({ data, status: "done", demo: true, calibration: data.calibration }).eq("id", id));
+      return MeasurementDetail.parse(renderMeasurement(data, lang));
     },
 
     getMeasurement: loadMeasurement,
 
     async listMeasurements(sessionId) {
-      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, addresses(title)")
-        .or(`session_id.eq.${session(sessionId)},demo.eq.true`).order("created_at", { ascending: true })) ?? [];
-      const sorted = [...rows.filter((r) => r.demo), ...rows.filter((r) => !r.demo)];
+      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, session_id, addresses(title)")
+        .or(`session_id.eq.${session(sessionId)},and(demo.eq.true,session_id.eq.${DEMO_SESSION})`).order("created_at", { ascending: true })) ?? [];
+      const demo = rows.filter((r) => r.session_id !== sessionId && r.id === fx.measurementDemoEvos.measurementId);
+      const own = rows.filter((r) => r.session_id === sessionId);
       return MeasurementsListResponse.parse({
-        items: sorted.map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, day: r.starts_on, days: r.days, status: r.status })),
+        items: [...demo, ...own].map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, day: r.starts_on, days: r.days, status: r.status })),
       });
     },
 
@@ -218,23 +172,29 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     },
 
     async startPassport(sessionId, req) {
-      const address = check<Row>(await db.from("addresses").insert({ org_id: demoOrg(), title: req.address, address: req.address }).select("id").single())!;
+      const hasPoint = req.lat !== undefined && req.lon !== undefined && passportFacts(world, req.lat, req.lon) !== null;
+      const addressId = hasPoint ? pointPlaceId(req.lat!, req.lon!) : randomUUID();
+      check(await db.from("addresses").upsert({
+        id: addressId, org_id: demoOrg(), title: req.address, address: req.address, ...(hasPoint ? { lat: req.lat, lon: req.lon } : {}),
+      }, { onConflict: "id", ignoreDuplicates: true }));
       const freeFromDate = /^\d{4}-\d{2}-\d{2}$/.test(req.freeFrom) ? req.freeFrom : null;
-      const premise = check<Row>(await db.from("premises").insert({ address_id: address.id, area_m2: req.areaM2, free_from: freeFromDate }).select("id").single())!;
+      const premise = check<Row>(await db.from("premises").insert({ address_id: addressId, area_m2: req.areaM2, free_from: freeFromDate }).select("id").single())!;
       const shareToken = randomUUID().slice(0, 8);
       const p = check<Row>(await db.from("passports").insert({
-        org_id: demoOrg(), session_id: session(sessionId), address_id: address.id, premise_id: premise.id, token: shareToken,
-        title: req.address, area_m2: req.areaM2, free_from: req.freeFrom,
+        org_id: demoOrg(), session_id: session(sessionId), address_id: addressId, premise_id: premise.id, token: shareToken,
+        title: req.address, area_m2: req.areaM2, free_from: req.freeFrom, landlord_as_of: today(),
+        ...(hasPoint ? { lat: req.lat, lon: req.lon } : {}),
       }).select("id").single())!;
-      return StartPassportResponse.parse({ passportId: p.id, placeId: address.id, shareToken });
+      return StartPassportResponse.parse({ passportId: p.id, placeId: addressId, shareToken });
     },
 
-    async getPassport(id) {
-      return PassportDetail.parse(await loadPassport("id", id));
+    async getPassport(id, lang = "ru") {
+      return PassportDetail.parse(await loadPassport("id", id, lang));
     },
 
-    async getPublicPassport(token) {
-      return PublicPassport.parse(await loadPassport("token", token));
+    async getPublicPassport(token, lang = "ru") {
+      const { requests: _requests, ...pub } = await loadPassport("token", token, lang);
+      return PublicPassport.parse(pub);
     },
   };
 }
