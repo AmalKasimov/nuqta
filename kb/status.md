@@ -8,14 +8,15 @@
 | packages/measure | ✅ | замер — синтетика (`demo: true`) | оркестратор | данные без языка → ru/uz; цены 49/129/249/690; «перемотать» заказ |
 | packages/fixtures | ✅ | = живой расчёт places + measure | оркестратор | контроль docs/08 §3 в тесте |
 | lib/data (fixtures) | ✅ | data/ | оркестратор | сессии в памяти процесса |
-| lib/data (supabase) + REST | ✅ fixtures / ✅ локальный Postgres+PostgREST / 🟡 Supabase cloud | места из data/, состояние в БД | оркестратор, be-db | миграция 9 (данные замера, точка паспорта, chat_messages); `scripts/local-supabase/up.sh` — 112 тестов в обоих режимах и e2e чата на prod-сборке; облако не проверено — нет ключей |
+| lib/data (supabase) + REST | ✅ fixtures / ✅ локальный Postgres+PostgREST / ✅ Supabase cloud | места из data/, состояние в БД | оркестратор, be-db | миграция 9 (данные замера, точка паспорта, chat_messages); `scripts/local-supabase/up.sh` — 112 тестов в обоих режимах и e2e чата на prod-сборке; облако: проект `nuqta` (eu-central-1), 127/127 тестов против него, e2e на Vercel-превью (DATA_SOURCE=supabase): шорт-лист, заказ, перемотка, история в chat_messages |
 | /api/chat | ✅ правила / ✅ live Claude | живые данные | оркестратор | интервью docs/09: Haiku — слоты, реплики и вывод места; Sonnet — свободные вопросы с инструментами; Opus — `deep`. Проверено вживую локально и на Vercel-превью, ответы 2–4 с. Раздумья для коротких ответов выключены (иначе 5.5 съедает max_tokens) |
 | ingest, калибровка, скоринг | ✅ / 🟡 запись в БД | 13 источников живьём, снапшоты в data/raw | be-data | `scripts/ingest/derive.ts` → points.json, `cell_population.py` → население ячеек |
 | services/cv | ✅ | синтетика | be-cv-ai | 18 pytest |
 
 ## Известные ограничения (говорить пользователю)
 - Задеплоено на Vercel (DATA_SOURCE=fixtures, без ключа Claude): https://nuqta-backend-7vgujuukh-vortex-e356.vercel.app, проект защищён Vercel Deployment Protection. Проверены места, чат (шорт-лист 72/72/71/70), карта, паспорт uz, lang=en → 400, заказ → перемотка 5/5. Fixtures держат сессии в памяти инстанса: на serverless при холодном старте заказ может потеряться — для продакшна DATA_SOURCE=supabase. Supabase cloud не проверен: нет ключей и supabase CLI. Supabase-режим проверен на локальном Postgres 14 + PostgREST без PostGIS: `/api/map/*` в этом режиме там не проверялся (RPC карты требуют PostGIS).
-- Ключ Claude прописан только в Preview-окружение Vercel; прод-деплой (первый деплой проекта Vercel сделал продом) работает без модели, правилами.
+- Ключи Claude и Supabase прописаны только в Preview-окружение Vercel; прод-деплой (первый деплой проекта Vercel сделал продом) работает на fixtures без модели.
+- Облачная база без сетки (grid_cells, cell_scores): карта и места считаются из data/; `scripts/cloud-seed.py` — сид для облака. MAP_FROM_DB=1 включает карту из БД, если сетку залить.
 - Цифры замера камерой — синтетика (`demo: true`), реальный ролик не прогонялся.
 - Население 500 м — дасиметрия по ячейкам грида (EVOS ≈ 9 547); модель по зданиям давала 10 345, полного слоя зданий района в репо нет.
 - Конкуренты считаются по категориям Overture: кофейня = cafe + coffee_shop, фастфуд = fast_food_restaurant + casual_eatery, аптека = pharmacy_and_drug_store, минимаркет = food_and_beverage_store + convenience_store. В Overture мало кофеен: у EVOS 0 в 500 м.
