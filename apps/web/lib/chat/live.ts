@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Card, CardAction, Lang, PlaceDetail, Slots } from "@nuqta/contracts";
 import { Slots as SlotsSchema } from "@nuqta/contracts";
 import { narrate } from "./narrate";
-import { collectNumbers, extractNumbers } from "./numbers";
+import { collectNumbers, extractNumbers, spokenNumbers } from "./numbers";
 import { extractSystemPrompt, lineSystemPrompt, sayPrompt, systemPrompt } from "./prompts/system";
 import { t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
@@ -123,7 +123,7 @@ export async function haikuSlots(client: LlmClient, text: string, slots: Slots, 
   const use = res.content.find((b) => b.type === "tool_use");
   if (!use || use.type !== "tool_use") return slots;
   const x = use.input as Record<string, unknown>;
-  const nums = new Set(extractNumbers(text));
+  const nums = spokenNumbers(text);
   const num = (v: unknown) => (typeof v === "number" && nums.has(v) ? v : undefined);
   const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const out: Slots = { ...slots };

@@ -1,3 +1,4 @@
+import { NUMBER_WORDS, THOUSAND_SUFFIX } from "./prompts/lexicon";
 // Проверка «каждая цифра есть в результатах инструментов».
 const NUM_RE = /\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
 
@@ -25,4 +26,15 @@ export function ungroundedNumbers(text: string, ...sources: unknown[]): number[]
   const allowed = new Set<number>();
   for (const s of sources) collectNumbers(s, allowed);
   return extractNumbers(text).filter((n) => !allowed.has(n));
+}
+
+/** Числа, которые человек действительно назвал: цифрами, с «к/тыс», словами. Для проверки слотов от модели. */
+export function spokenNumbers(text: string): Set<number> {
+  const lower = text.toLowerCase();
+  const out = new Set(extractNumbers(lower));
+  for (const m of lower.matchAll(THOUSAND_SUFFIX)) out.add(Math.round(Number(m[1]!.replace(",", ".")) * 1000));
+  const words = NUMBER_WORDS.filter(([re]) => re.test(lower)).map(([, n]) => n);
+  for (const n of words) out.add(n);
+  if (words.includes(1000)) for (const n of [...out]) if (n < 1000) out.add(n * 1000);
+  return out;
 }
