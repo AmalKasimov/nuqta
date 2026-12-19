@@ -1,6 +1,6 @@
 // «Мир» place-билдера: грид, районы, точки (POI, банкоматы, камеры, аренда) и население ячеек — в памяти, с пространственным индексом.
 import type { Format, SourceRef } from "@nuqta/contracts";
-import { cellsFromGridRows, type Cell, type CsvRow } from "@nuqta/score";
+import { FORMAT_AGGLOMERATION, cellsFromGridRows, competitorCounts, type Cell, type CsvRow } from "@nuqta/score";
 
 /** Формат data/raw/derived/points.json (scripts/ingest/derive.ts). */
 export type DerivedPoints = {
@@ -55,12 +55,10 @@ export class PointIndex<T extends { lat: number; lon: number }> {
 }
 
 export const FOOD_CATS = new Set(["restaurant", "cafe", "coffee_shop", "fast_food_restaurant", "casual_eatery", "bar", "lounge"]);
-export const COMPETITOR_CATS: Record<Format, Set<string>> = {
-  coffee: new Set(["cafe", "coffee_shop"]),
-  lavash: new Set(["fast_food_restaurant", "casual_eatery"]),
-  pharmacy: new Set(["pharmacy_and_drug_store"]),
-  minimarket: new Set(["food_and_beverage_store", "convenience_store"]),
-};
+/** Категории конкурентов — из таблицы format_agglomeration (@nuqta/score), одна на скоринг и карточку. */
+export const COMPETITOR_CATS: Record<Format, Set<string>> = Object.fromEntries(
+  (Object.keys(FORMAT_AGGLOMERATION) as Format[]).map((f) => [f, new Set(FORMAT_AGGLOMERATION[f].cats)]),
+) as Record<Format, Set<string>>;
 
 export type GridRow = { id: string; district: string; lat: number; lon: number; row: CsvRow };
 
@@ -106,7 +104,9 @@ export function buildWorld(input: WorldInput): World {
   );
   const cellRent = new Map<string, { medianUsd: number; listings: number } | null>();
   for (const g of grid.values()) cellRent.set(g.id, rentNear({ rent }, g.lat, g.lon));
-  const cells = cellsFromGridRows(input.gridRows, { precomputed: true }).map((c) => ({ ...c, rentUsd: cellRent.get(c.id)?.medianUsd ?? null }));
+  const poiList = points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf }));
+  const competitors = competitorCounts([...grid.values()], poiList);
+  const cells = cellsFromGridRows(input.gridRows, { precomputed: true, competitors }).map((c) => ({ ...c, rentUsd: cellRent.get(c.id)?.medianUsd ?? null }));
 
   const popByDistrict = new Map<string, { pop: number; n: number }>();
   for (const g of grid.values()) {
@@ -125,7 +125,7 @@ export function buildWorld(input: WorldInput): World {
     gridIndex: new PointIndex([...grid.values()]),
     districts: new Map(input.districtRows.map((r) => [r.district!, r])),
     districtDensity: new Map([...popByDistrict].map(([d, v]) => [d, v.pop / (v.n * CELL_AREA_M2)])),
-    pois: new PointIndex(points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf }))),
+    pois: new PointIndex(poiList),
     atms: new PointIndex(points.atms.map(([lat, lon]) => ({ lat, lon }))),
     cameras: new PointIndex(points.cameras.map(([lat, lon]) => ({ lat, lon }))),
     rent,

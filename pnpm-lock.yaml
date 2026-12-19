@@ -90,6 +90,9 @@ importers:
       '@nuqta/measure':
         specifier: workspace:^
         version: link:../measure
+      '@nuqta/places':
+        specifier: workspace:^
+        version: link:../places
       '@nuqta/score':
         specifier: workspace:^
         version: link:../score

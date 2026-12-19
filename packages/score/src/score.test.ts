@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { FORMAT_WEIGHTS, cellsFromGridCsv, percentileRanks, roundHalfDown, scoreCell, shortlist } from "./index";
+import { FORMAT_WEIGHTS, cellsFromGridCsv, clusterValue, competitorCounts, parseCsv, percentileRanks, roundHalfDown, scoreCell, shortlist } from "./index";
 
-const csv = readFileSync(fileURLToPath(new URL("../../../data/grid_500m_tashkent.csv", import.meta.url)), "utf8");
-const cells = cellsFromGridCsv(csv, { precomputed: true });
+const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../../data/${p}`, import.meta.url)), "utf8");
+const csv = read("grid_500m_tashkent.csv");
+const pois = (JSON.parse(read("raw/derived/points.json")) as { pois: [number, number, string][] }).pois.map(([lat, lon, cat]) => ({ lat, lon, cat }));
+const centers = parseCsv(csv).map((r) => ({ id: r.cell_id!, lat: Number(r.lat), lon: Number(r.lon) }));
+const cells = cellsFromGridCsv(csv, { precomputed: true, competitors: competitorCounts(centers, pois) });
 
 describe("rounding", () => {
   it("половина вниз", () => {
@@ -33,21 +36,14 @@ describe("weights", () => {
   });
 });
 
-describe("shortlist coffee / Chilonzor (docs/08 §3)", () => {
+describe("shortlist coffee / Chilonzor (docs/08 §3, PATCH-01)", () => {
   const q = { format: "coffee" as const, districts: ["Chilonzor"] };
-  it("топ-4 — контрольные ячейки и значения; EVOS (C01395) первый без якоря", () => {
+  it("топ-4 — контрольные ячейки и значения после агломерации", () => {
     const top = shortlist(cells, q).map((e) => [e.cellId, e.score]);
-    expect(top).toEqual([["C01395", 72], ["C01331", 72], ["C01330", 71], ["C01529", 71]]);
+    expect(top).toEqual([["C01400", 73], ["C01530", 70], ["C01465", 70], ["C01265", 70]]);
   });
-  it("конкуренция штрафует: ячейка с 3 кофейнями (C01530) ниже, чем без них", () => {
-    const crowded = scoreCell(cells.find((c) => c.id === "C01530")!, "coffee");
-    const evos = scoreCell(cells.find((c) => c.id === "C01395")!, "coffee");
-    expect(crowded.scoreExact).toBeLessThan(evos.scoreExact);
-  });
-  it("равные округлённые скоры упорядочены по точному (72,45 > 71,7)", () => {
-    const e = shortlist(cells, q);
-    expect(e[0]!.scoreExact).toBe(72.45);
-    expect(e[1]!.scoreExact).toBe(71.7);
+  it("равные округлённые скоры упорядочены по точному (70,45 > 70,2 > 70,1)", () => {
+    expect(shortlist(cells, q).map((e) => e.scoreExact)).toEqual([73.45, 70.45, 70.2, 70.1]);
   });
   it("у каждой компоненты есть сырое значение и источник", () => {
     for (const c of shortlist(cells, q)[0]!.components) {
@@ -55,6 +51,30 @@ describe("shortlist coffee / Chilonzor (docs/08 §3)", () => {
       expect(c.rawUnit).toBeTruthy();
       expect(c.raw).not.toBeUndefined();
     }
+  });
+});
+
+describe("агломерация (PATCH-01)", () => {
+  const comp = (id: string, f: "coffee" | "pharmacy") => scoreCell(cells.find((c) => c.id === id)!, f).components.find((c) => c.key === "competition")!;
+  it("кластер: растёт до насыщения, дальше падает, не ниже 0", () => {
+    expect(clusterValue(0, 8)).toBe(0);
+    expect(clusterValue(4, 8)).toBe(0.5);
+    expect(clusterValue(8, 8)).toBe(1);
+    expect(clusterValue(12, 8)).toBe(0.5);
+    expect(clusterValue(30, 8)).toBe(0);
+  });
+  it("кофейня: соседи-кофейни дают плюс (C01400: 6 в 500 м > EVOS: 1)", () => {
+    expect(comp("C01400", "coffee").raw).toBe(6);
+    expect(comp("C01395", "coffee").raw).toBe(1);
+    expect(comp("C01400", "coffee").percentile).toBeGreaterThan(comp("C01395", "coffee").percentile);
+    expect(comp("C01400", "coffee").kind).toBe("cluster");
+  });
+  it("аптека: конкурент рядом — минус (rival, 300 м)", () => {
+    const all = cells.map((c) => scoreCell(c, "pharmacy").components.find((x) => x.key === "competition")!);
+    const none = all.find((c) => c.raw === 0)!;
+    const crowded = all.reduce((a, b) => ((b.raw ?? 0) > (a.raw ?? 0) ? b : a));
+    expect(crowded.kind).toBe("rival");
+    expect(crowded.percentile).toBeLessThan(none.percentile);
   });
 });
 

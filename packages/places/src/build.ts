@@ -3,7 +3,7 @@
 import type {
   CompareResponse, ComponentKey, Fact, FactTag, Format, Lang, MiniMap, PlaceDetail, PlaceTeaser, ShortlistRequest, SourceRef,
 } from "@nuqta/contracts";
-import { roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
+import { FORMAT_AGGLOMERATION, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
 import { PLACE_DICT, districtName } from "./i18n";
 import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
 
@@ -100,12 +100,19 @@ export function surroundings(world: World, lat: number, lon: number, format: For
   };
 }
 
-function competitionTag(pct: number, n: number, lang: Lang): FactTag {
+/** PATCH-01: метка и риск по типу формата. cluster — соседи в 500 м до насыщения nSat; rival — конкуренты в 300 м, «много» по перцентилю города. */
+export type CompetitionRead = { radiusM: 300 | 500; n: number; tag: FactTag; risky: boolean };
+export function competitionRead(format: Format, s: Pick<Surroundings, "competitors300" | "competitors500">, rivalCrowdPct: number, lang: Lang): CompetitionRead {
   const t = PLACE_DICT[lang].tags;
-  if (n === 0) return { text: t.noCompetitors, tone: "good" };
-  if (pct >= 70) return { text: t.manyCompetitors, tone: "bad" };
-  if (pct <= 35) return { text: t.fewCompetitors, tone: "good" };
-  return { text: t.fewCompetitors, tone: "neutral" };
+  const a = FORMAT_AGGLOMERATION[format];
+  if (a.kind === "cluster") {
+    const n = s.competitors500;
+    const tag: FactTag = n > a.nSat ? { text: t.clusterSaturated, tone: "bad" } : n * 2 >= a.nSat ? { text: t.clusterGood, tone: "good" } : { text: t.clusterWeak(n), tone: "neutral" };
+    return { radiusM: 500, n, tag, risky: n > 1.5 * a.nSat };
+  }
+  const n = s.competitors300;
+  const tag: FactTag = n === 0 ? { text: t.noCompetitors, tone: "good" } : rivalCrowdPct >= 70 ? { text: t.shareDemand, tone: "bad" } : { text: t.fewCompetitors, tone: "good" };
+  return { radiusM: 300, n, tag, risky: rivalCrowdPct >= 85 && n >= 3 };
 }
 
 function densityTag(world: World, district: string, population: number, lang: Lang): FactTag | undefined {
@@ -118,12 +125,17 @@ function densityTag(world: World, district: string, population: number, lang: La
   return { text: t.atDistrict, tone: "neutral" };
 }
 
-export function verdictFor(score: number, competitors500: number, competitionPct: number, format: Format, lang: Lang): string {
+export function verdictFor(score: number, read: Pick<CompetitionRead, "n" | "risky">, format: Format, lang: Lang): string {
   const v = PLACE_DICT[lang].verdict;
-  if (competitionPct >= 85 && competitors500 >= 5) return v.risky(format, competitors500);
+  if (read.risky) return v.risky(format, read.n);
   if (score >= 70) return v.strong(format);
   if (score >= 55) return v.ok(format);
   return v.weak(format);
+}
+
+export function componentLabel(k: ComponentKey, format: Format, lang: Lang): string {
+  const d = PLACE_DICT[lang];
+  return k === "competition" && FORMAT_AGGLOMERATION[format].kind === "cluster" ? d.clusterComponent : d.components[k];
 }
 
 const comp = (s: ScoredCell, k: ComponentKey) => s.components.find((c) => c.key === k)!;
@@ -146,7 +158,8 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   const s = surroundings(world, ref.lat, ref.lon, format);
   const pop = world.cellPopulation.get(ref.cellId);
   const dist = world.districts.get(g.district);
-  const competitionPct = comp(scored, "competition").raw === null ? 50 : 100 - displayPct(scored, "competition");
+  const rivalCrowdPct = 100 - displayPct(scored, "competition");
+  const cr = competitionRead(format, s, rivalCrowdPct, lang);
   const n = (v: string | undefined) => Number(v ?? 0);
 
   const people: Fact[] = [];
@@ -158,8 +171,8 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   const pyatakPct = displayPct(scored, "pyatak");
   const nearby: Fact[] = [
     fact(d.f.food, s.food, src(world, "overture", lang), { tag: pyatakPct >= 70 ? { text: d.tags.strongCluster, tone: "good" } : pyatakPct <= 30 ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
-    fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang)),
-    fact(d.f.competitors500(format), s.competitors500, src(world, "overture", lang), { tag: competitionTag(competitionPct, s.competitors500, lang) }),
+    fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang), cr.radiusM === 300 ? { tag: cr.tag } : {}),
+    fact(cr.radiusM === 500 ? d.f.cluster500(format) : d.f.competitors500(format), s.competitors500, src(world, "overture", lang), cr.radiusM === 500 ? { tag: cr.tag } : {}),
     fact(d.f.atms, s.atms, src(world, "atm", lang)),
     fact(d.f.cameras, s.cameras, src(world, "mvd", lang)),
   ];
@@ -191,8 +204,8 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     lon: ref.lon,
     cellId: ref.cellId,
     score: scored.score,
-    verdict: verdictFor(scored.score, s.competitors500, competitionPct, format, lang),
-    components: scored.components.map((c) => ({ key: c.key, label: d.components[c.key], value: roundHalfDown(c.contribution / (c.weight || 1)), source: src(world, sourceKeyFor(c.key), lang) })),
+    verdict: verdictFor(scored.score, cr, format, lang),
+    components: scored.components.map((c) => ({ key: c.key, label: componentLabel(c.key, format, lang), value: roundHalfDown(c.contribution / (c.weight || 1)), source: src(world, sourceKeyFor(c.key), lang) })),
     sections,
     formats: formatScores(world, ref.cellId),
     ...(ref.pinned?.measurementId ? { measurement: { measurementId: ref.pinned.measurementId, status: "done" } } : {}),
@@ -209,7 +222,7 @@ export type BuiltShortlist = { places: PlaceTeaser[]; map: MiniMap; relaxed?: { 
 function reasonFor(e: ShortlistEntry, prev: ShortlistEntry | undefined, rentFiltered: boolean, lang: Lang): string {
   const d = PLACE_DICT[lang];
   const [a, b] = e.reasonInputs.topComponents as [ComponentKey, ComponentKey];
-  let txt = d.reason.top(d.components[a], displayPct(e, a), d.components[b], displayPct(e, b));
+  let txt = d.reason.top(componentLabel(a, e.format, lang), displayPct(e, a), componentLabel(b, e.format, lang), displayPct(e, b));
   if (e.reasonInputs.tiedWith && prev) txt += " " + d.reason.tie(e.rank - 1, exact(e.scoreExact, lang), exact(prev.scoreExact, lang));
   if (rentFiltered && !e.reasonInputs.rentKnown) txt += " " + d.reason.rentUnknown;
   return txt;

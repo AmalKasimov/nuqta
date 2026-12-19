@@ -19,7 +19,9 @@ export const shortlistCoffeeChilonzor = z.object({ request: ShortlistRequest, re
   request: DEMO_REQUEST,
   response: { requestId: "req-demo-coffee-chilonzor", shortlistId: "sl-demo-coffee-chilonzor", places: built.places, map: built.map },
 });
-export const places = z.array(PlaceDetail).parse(built.places.map((t) => buildPlace(world, t.placeId, "coffee", "ru")));
+// EVOS — место демо-замера: его карточка в сиде есть всегда, даже если после PATCH-01 он не в шорт-листе.
+const placeIds = [...new Set([...built.places.map((t) => t.placeId), "evos-chilanzar"])];
+export const places = z.array(PlaceDetail).parse(placeIds.map((id) => buildPlace(world, id, "coffee", "ru")));
 
 export const measurementDemoEvos = MeasurementDetail.parse(renderMeasurement(EVOS_DEMO, "ru"));
 export const measurementDemoKatortol = MeasurementDetail.parse(renderMeasurement(KATORTOL_DEMO, "ru"));

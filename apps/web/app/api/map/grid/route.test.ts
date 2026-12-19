@@ -21,8 +21,8 @@ describe.each(modes)("GET /api/map/grid [%s]", (mode) => {
     const byId = async (format: string) => new Map(GridFeatureCollection.parse(await (await route.GET(get(`/api/map/grid?format=${format}`))).json())
       .features.map((f) => [f.properties.id, f.properties.score]));
     const coffee = await byId("coffee");
-    expect([coffee.get("C01395"), coffee.get("C01331"), coffee.get("C01330"), coffee.get("C01529")]).toEqual([72, 72, 71, 71]);
-    expect(coffee.get("C01530")).toBeLessThan(72); // 3 кофейни в квартале — штраф за конкуренцию
+    expect([coffee.get("C01400"), coffee.get("C01530"), coffee.get("C01465"), coffee.get("C01265")]).toEqual([73, 70, 70, 70]);
+    expect(coffee.get("C01395")).toBe(68); // PATCH-01: у EVOS 1 кофейня в 500 м — кластер слабый, скор ниже прежних 72
     const pharmacy = await byId("pharmacy");
     expect([...coffee].some(([id, s]) => pharmacy.get(id) !== s)).toBe(true);
     const chilonzorCoffee = [...coffee].filter(([id]) => id.startsWith("C01")).map(([, s]) => s);

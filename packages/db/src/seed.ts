@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import * as fx from "@nuqta/fixtures";
 import { Format } from "@nuqta/contracts";
-import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
+import { loadWorld } from "@nuqta/places/node";
+import { scoreCell } from "@nuqta/score";
 import { EVOS_DEMO, KATORTOL_DEMO } from "@nuqta/measure";
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID, MODEL_VERSION_DRAFT } from "./index";
 
@@ -77,7 +78,7 @@ export function buildSeedSql(): string {
   }
 
   // per-format cell scores = packages/score on the same grid (the map and the shortlist share one scorer)
-  const scored = cellsFromGridCsv(readFileSync(resolve(ROOT, "data/grid_500m_tashkent.csv"), "utf8"), { precomputed: true });
+  const scored = loadWorld(resolve(ROOT, "data")).cells;
   const scoreRows = scored.flatMap((c) => Format.options.map((f) => [q(c.id), q(f), q(scoreCell(c, f).score)]));
   for (let i = 0; i < scoreRows.length; i += 2000) out.push(insert("cell_scores", ["cell_id", "format", "score"], scoreRows.slice(i, i + 2000)));
 

@@ -4,7 +4,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DistrictsFeatureCollection, Format, GridFeatureCollection } from "@nuqta/contracts";
-import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
+import { loadWorld } from "@nuqta/places/node";
+import { scoreCell } from "@nuqta/score";
 import { fetchDistrictsFromDb, fetchGridFromDb } from "@/lib/data/supabase";
 
 type Ring = [number, number][];
@@ -34,8 +35,8 @@ let cells: GridCell[] | undefined;
 /** Scored cells only: cells without district statistics have no score and are not drawn. */
 function loadCells(): GridCell[] {
   if (cells) return cells;
-  const csv = readFileSync(resolve(dataDir(), "grid_500m_tashkent.csv"), "utf8");
-  const scores = new Map(cellsFromGridCsv(csv, { precomputed: true }).map((c) => [
+  // те же ячейки, что у шорт-листа и карточки: конкуренты/кластер по точкам Overture (PATCH-01)
+  const scores = new Map(loadWorld(dataDir()).cells.map((c) => [
     c.id, Object.fromEntries(Format.options.map((f) => [f, scoreCell(c, f).score])) as Record<Format, number>,
   ]));
   const geo = JSON.parse(readFileSync(resolve(dataDir(), "grid_500m_tashkent.geojson"), "utf8")) as {

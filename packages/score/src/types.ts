@@ -3,7 +3,13 @@ import type { ComponentKey, Format, SourceRef } from "@nuqta/contracts";
 export const COMPONENT_KEYS: readonly ComponentKey[] = ["resident", "daytime", "pyatak", "wealth", "momentum", "competition"];
 
 /** Компонента ячейки: процентиль по городу + сырое значение + источник (для UI). */
-export type ComponentValue = { percentile: number; raw: number | null; rawUnit: string; source: SourceRef };
+export type ComponentValue = { percentile: number; raw: number | null; rawUnit: string; source: SourceRef; kind?: AgglomerationKind };
+
+/** PATCH-01: cluster — соседи того же формата помогают до насыщения; rival — конкурент рядом делит спрос. */
+export type AgglomerationKind = "cluster" | "rival";
+export type Agglomeration =
+  | { kind: "cluster"; radiusM: number; nSat: number; cats: readonly string[]; unit: string }
+  | { kind: "rival"; radiusM: number; cats: readonly string[]; unit: string };
 
 export type Cell = {
   id: string;
@@ -17,9 +23,8 @@ export type Cell = {
 };
 
 export type FormatWeights = {
+  /** competition — компонента «конкуренты/кластер» 0–100 по таблице FORMAT_AGGLOMERATION (уже с нужным знаком). */
   weights: Record<ComponentKey, number>;
-  /** true — вклад конкуренции = 100 − процентиль (меньше конкурентов лучше). false — процентиль как есть (унаследовано от контроля docs/08 §3). */
-  invertCompetition: boolean;
 };
 
 export type ComponentReport = {
@@ -30,6 +35,8 @@ export type ComponentReport = {
   raw: number | null;
   rawUnit: string;
   source: SourceRef;
+  /** только у competition: cluster | rival (PATCH-01) */
+  kind?: AgglomerationKind;
 };
 
 export type ScoredCell = {

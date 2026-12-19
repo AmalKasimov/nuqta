@@ -95,7 +95,7 @@ describe("интервью без модели (фолбэк = демо)", () =>
     expect(r.done.scripted).toBe(true);
     const sl = r.cards[1]!;
     if (sl.type !== "shortlist") throw new Error();
-    expect(sl.places.map((p) => p.score)).toEqual([72, 72, 71, 70]);
+    expect(sl.places.map((p) => p.score)).toEqual([70, 70, 70, 70]);
     expect(ungroundedNumbers(r.text, rec.results, msg)).toEqual([]);
     for (const card of r.cards) expect(cardUngrounded(card, msg, rec.results)).toEqual([]);
   });

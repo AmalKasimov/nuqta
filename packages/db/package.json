@@ -13,6 +13,7 @@
     "@nuqta/contracts": "workspace:^",
     "@nuqta/fixtures": "workspace:^",
     "@nuqta/measure": "workspace:^",
+    "@nuqta/places": "workspace:^",
     "@nuqta/score": "workspace:^"
   }
 }
