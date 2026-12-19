@@ -7,18 +7,19 @@
 Общее:
 - База: `/api/*` в `apps/web` (Next.js route handlers, Node runtime). Ответы JSON, ошибки `{ error: { code, message } }` + HTTP-код.
 - Без авторизации: заголовок `x-session-id` (uuid, фронт генерирует и хранит). Демо-org — `DEMO_ORG_ID`.
-- Каждое число, которое видит пользователь, приходит с источником: `Fact = { label: string; value: number | string; unit?: string; approx?: boolean; source: SourceRef }`, `SourceRef = { id: string; name: string; asOf: string }` (например `{ id: "siat-246", name: "SIAT", asOf: "2026" }`).
+- Каждое число, которое видит пользователь, приходит с источником: `Fact = { label: string; value: number | string; unit?: string; approx?: boolean; tag?: { text: string; tone: "good" | "bad" | "neutral" }; source: SourceRef }` (`tag` — метка факта по docs/09: «много конкурентов», «выше среднего по району»), `SourceRef = { id: string; name: string; asOf: string }` (например `{ id: "siat-246", name: "SIAT", asOf: "2026" }`).
 - Языки: `?lang=ru|uz` (по умолчанию ru, uz — латиница) у всех GET-роутов и `lang` в теле POST. Тексты фактов, reason, verdict и заголовки секций бэкенд отдаёт уже на нужном языке.
 - `DATA_SOURCE=fixtures|supabase`: обе реализации отдают одинаковые формы. Контрактный тест (`pnpm test contracts`) гоняет все роуты в обоих режимах.
 
 ## 1. Чат — главный роут
 
 `POST /api/chat` — стрим (SSE, `text/event-stream`).
-Запрос: `{ sessionId: string, message: string, lang?: "ru" | "uz", action?: CardAction }`. `action` приходит, когда человек нажал кнопку в карточке (тогда `message` может быть пустым).
+Запрос: `{ sessionId: string, message: string, lang?: "ru" | "uz", action?: CardAction, slots?: Partial<Slots>, deep?: boolean }`. `action` приходит, когда человек нажал кнопку в карточке (тогда `message` может быть пустым). `slots` фронт хранит и шлёт обратно (docs/09: сервер без состояния интервью). `deep: true` — анализ на `claude-opus-5-5`.
 События:
 - `event: text` — `{ delta: string }` (короткий ответ бота, 1–2 предложения)
 - `event: card` — `{ card: Card }`
-- `event: done` — `{ messageId: string }`
+- `event: slots` — `{ slots: Slots, filled: number, total: number, phase: "collect" | "analyze" }` после каждого хода, перед `done` — фронт рисует сегменты прогресса
+- `event: done` — `{ messageId: string, scripted?: true }` (`scripted` — модель не ответила, ход собран правилами)
 - `event: error` — `{ code, message }`
 
 ```ts
@@ -29,7 +30,14 @@ type Card =
   | { type: "measure_offer"; id: string; placeId: string; options: MeasureOption[] }
   | { type: "measure_result"; id: string; measurementId: string; summary: MeasureSummary }
   | { type: "passport"; id: string; passport: PassportSummary }
-  | { type: "question"; id: string; question: Question };
+  | { type: "question"; id: string; slot: string; text: string; options: { label: string; value: string; icon?: string }[]; allowFree: boolean };
+
+// docs/09: слоты интервью. mode: pick — подобрать место, address — проверить свой адрес, landlord — паспорт точки.
+type Slots = {
+  mode?: "pick" | "address" | "landlord"; format?: Format | "other"; area?: string[] | "any"; address?: string;
+  point?: { lat: number; lon: number } /* только из геокодера */; rentBudget?: { minUsd?: number; maxUsd?: number };
+  sqm?: { min?: number; max?: number }; hours?: "morning" | "day" | "evening" | "24h"; areaM2?: number; freeFrom?: string;
+};
 
 type ParsedField = { key: "format" | "districts" | "budget_usd" | "rent_max_usd" | "hours" | "seating"; value: string | number | string[]; origin: "from_text" | "suggested"; confirmed: boolean };
 type Question = { key: string; text: string; options: { label: string; value: string }[] };
@@ -40,11 +48,13 @@ type PlaceSummary = { placeId: string; title: string; score: number; verdict: st
 type MeasureOption = { days: 1 | 3 | 7 | 30; label: string; gives: string; price: Fact /* USD, тариф Nuqta: 49 / 129 / 249 / 690 */ };
 type MeasureSummary = { passersWeekday: Fact; passersWeekend?: Fact; peak: Fact; foodClusterShare: Fact; sparkline: number[] /* 7..23 ч */; demo: boolean };
 type PassportSummary = { passportId: string; title: string; areaM2: number; freeFrom: string; facts: Fact[]; shareUrl: string };
-type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure" | "order_measure" | "open_measurement" | "share_passport" | "edit_field" | "answer" | "simulate_measure" /* демо: перемотать заказ до готового */; payload: Record<string, unknown> };
+type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure" | "order_measure" | "open_measurement" | "share_passport" | "edit_field" | "answer" | "simulate_measure" /* демо: перемотать заказ до готового */ | "show_results" /* «Хватит, покажи» */; payload: Record<string, unknown> };
 ```
 
-**Как устроен:** Claude (`claude-sonnet-5-5`) с tool use. Инструменты — функции бэкенда (раздел 2), Claude сам ничего не считает и каждую цифру берёт из результата инструмента. Карточки собирает бэкенд из результатов инструментов, а не Claude из текста: так цифры в карточке всегда совпадают с данными. Короткие строки (`reason`, `verdict`) — `claude-haiku-5-5` по переданным числам или шаблон.
-**Демо-режим:** нет ключа, таймаут 15 с или сеть упала → `lib/chat/scripted.ts` отдаёт тот же сценарий из фикстур, в `done` флаг `scripted: true`.
+**Кнопки (payload):** `answer {slot, value}` — ответ чипсой на `question` (value из `options`); `show_results {}`; `open_place {placeId}`; `offer_measure {placeId}`; `order_measure {placeId, days, startDate?}` — без даты бэкенд отвечает вопросом `slot: "startDate"` (чипсы «Завтра / Послезавтра / С понедельника»); после заказа — вопрос `slot: "simulate"` с кнопкой «Перемотать до результата (демо)», её `answer` отдаёт `measure_result`; `simulate_measure {measurementId}`; `open_measurement {measurementId}`; `compare {}` (по последнему шорт-листу); `share_passport {}`; `edit_field {key}`.
+
+**Как устроен (docs/09):** фаза 1 — сбор слотов: правила + `claude-haiku-5-5` (инструмент `set_slots`; числа и адрес обязаны быть в тексте сообщения), по одному вопросу за ход, не больше 4 вопросов до результата. Фаза 2 — анализ: карточки собирает бэкенд из DataSource (шорт-лист, карточка адреса, паспорт), текст 1–2 предложения пишет `claude-sonnet-5-5` (`deep` → `claude-opus-5-5`) только по числам результата; свободный вопрос после результата — Sonnet с tool use (раздел 2). Вывод карточки места одной строкой (`verdict`) — Sonnet по числам или шаблон («Сильное место для кофейни», «Кофейня рискованно: N конкурентов рядом»).
+**Без модели:** нет ключа, таймаут или сеть упала → тот же поток правилами (`lib/chat/flow.ts`) на живых данных, события те же, в `done` флаг `scripted: true`.
 **История:** `GET /api/chat/history?sessionId=` → `{ messages: { id, role: "user" | "bot", text, cards: Card[], createdAt }[] }`.
 
 ## 2. Инструменты Claude = REST-роуты (фронт тоже может звать их напрямую)
@@ -58,7 +68,7 @@ type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure
 | `offer_measurement` | `GET /api/places/:id/measure-options` | — | `{ options: MeasureOption[] }` |
 | `order_measurement` | `POST /api/measurements` | `{ placeId, days, startDate }` | `{ measurementId, status: "scheduled" }` |
 | `get_measurement` | `GET /api/measurements/:id` | — | `MeasurementDetail` (ниже) |
-| `start_passport` | `POST /api/passports` | `{ address, areaM2, freeFrom }` | `{ passportId, placeId, shareToken }` |
+| `start_passport` | `POST /api/passports` | `{ address, areaM2, freeFrom, lat?, lon? }` (точка из геокодера; без неё в паспорте только данные арендодателя) | `{ passportId, placeId, shareToken }` |
 
 Остальные роуты для вторичных экранов:
 - `GET /api/map/grid?format=` → GeoJSON FeatureCollection ячеек 500 м: `properties: { id, score, district }` (упрощённая геометрия, ≤ 1,5 МБ, кэш).
@@ -90,6 +100,9 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 ```
 
 ## 3. Контрольные значения (тесты бэкенда)
+- `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }` (запрос демо) → 72 / 72 / 71 / 70: C01529 отсеян медианой аренды OLX в 1 км > $700, четвёртый — C01396. Заголовки — ориентиры («Чиланзар, у ТЦ Integro»), никогда не id ячейки.
 - `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"] }` → 4 лучших: C01395 / EVOS Chilanzar (72), C01331 (72), C01330 (71), C01529 (71) — веса «кофейня» из kb/product.md, конкуренция штрафует (в скор идёт 100 − перцентиль числа конкурентов). Порядок — по точному скору (72,45 > 71,70), при полном равенстве — по `daytime`; причина пишется в `reason`.
-- `GET /api/places/<EVOS>` → жители 500 м в тысячах (≈9 600, `approx: true`), общепит в радиусе 500 м = 11, банкоматов 32, камер МВД 8.
+- `GET /api/places/<EVOS>` → жители 500 м в тысячах (≈9 547, дасиметрия по ячейкам, `approx: true`), общепит в радиусе 500 м = 12, банкоматов 32, камер МВД 8; `formats` — все 4 по убыванию.
+- `GET /api/places/:id/measure-options` → цены 49 / 129 / 249 / 690 $.
+- `POST /api/measurements/:id/simulate` своей сессии → `status: "done"`, `demo: true`; чужой сессии → 404.
 - `GET /api/measurements/<демо>` → `demo: true`, сумма `hourly.weekday` ≈ 9 840.
