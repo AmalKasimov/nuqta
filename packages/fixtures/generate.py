@@ -94,6 +94,6 @@ passport=dict(passportId="pp-katortol-12",title="Катортол, 12",areaM2=48
   requests=[dict(id="rq-1",format="minimarket",date="2026-12-17",status="new"),dict(id="rq-2",format="coffee",date="2026-12-18",status="in_progress"),dict(id="rq-3",format="lavash",date="2026-12-19",status="new")])
 users=[dict(id="user-dilshod",name="Дилшод",role="entrepreneur"),dict(id="user-aziz",name="Азиз",role="landlord")]
 os.makedirs(out,exist_ok=True)
-for n,o in [("shortlist-coffee-chilonzor",shortlist),("places",details),("measurement-demo-evos",meas),("measure-options",options),("passport-katortol-12",dict(passport=passport,placeId="katortol-12",shareToken="kt12-demo",ownerId="user-aziz")),("users",users)]:
+for n,o in [("shortlist-coffee-chilonzor",shortlist),("places",details),("passport-katortol-12",dict(passport=passport,placeId="katortol-12",shareToken="kt12-demo",ownerId="user-aziz")),("users",users)]:
     json.dump(o,open(f"{out}/{n}.json","w"),ensure_ascii=False,indent=2)
 print([t["score"] for t in teasers], sum(hw), sum(he), hw.index(max(hw))+7)

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@nuqta/contracts": "workspace:^",
+    "@nuqta/measure": "workspace:^",
     "zod": "^4.6.7"
   },
   "devDependencies": {

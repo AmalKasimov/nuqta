@@ -1,20 +1,34 @@
 // Адаптер DATA_SOURCE=fixtures: отдаёт сид из @nuqta/fixtures, состояние сессий — в памяти процесса.
 import { randomUUID } from "node:crypto";
 import type {
-  CompareResponse, Fact, Format, MeasurementsListResponse, PassportDetail, PlaceDetail, PlaceTeaser,
+  CompareResponse, Fact, Format, Lang, MeasurementsListResponse, PassportDetail, PlaceDetail, PlaceTeaser,
 } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
+import {
+  DEMO_MEASUREMENTS, addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
+  type MeasurementData,
+} from "@nuqta/measure";
+import { now } from "../clock";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
 
-type Ordered = { measurementId: string; placeId: string; day: string; days: number };
+type Ordered = { sessionId: string; data: MeasurementData };
 
 export function createFixturesSource(): DataSource {
   const savedPlaces = new Map<string, Map<string, PlaceTeaser>>();
-  const ordered = new Map<string, Ordered[]>();
+  const ordered = new Map<string, Ordered>(); // measurementId → заказ сессии
+  const demoById = new Map(DEMO_MEASUREMENTS.map((m) => [m.measurementId, m]));
+  const measurementData = (id: string): MeasurementData => {
+    const m = demoById.get(id) ?? ordered.get(id)?.data;
+    if (!m) throw new DataError("not_found", `measurement ${id} not found`);
+    return m;
+  };
   const passports = new Map<string, { detail: PassportDetail; placeId: string; shareToken: string }>([
     [fx.passportKatortol.passport.passportId, { detail: fx.passportKatortol.passport, placeId: fx.passportKatortol.placeId, shareToken: fx.passportKatortol.shareToken }],
   ]);
+
+  const withMeasurement = (d: PassportDetail, lang: Lang): PassportDetail =>
+    d.measurement ? { ...d, measurement: renderMeasurement(measurementData(d.measurement.measurementId), lang) } : d;
 
   const place = (id: string): PlaceDetail => {
     const p = fx.places.find((x) => x.placeId === id);
@@ -70,36 +84,42 @@ export function createFixturesSource(): DataSource {
       return { rows, bestIndex: scores.indexOf(Math.max(...scores)) };
     },
 
-    async getMeasureOptions(placeId) {
+    async getMeasureOptions(placeId, lang = "ru") {
       place(placeId);
-      return { options: fx.measureOptions };
+      return { options: measureOptions(lang) };
     },
 
-    async simulateMeasurement() {
-      // wave 2: заполнить заказ синтетикой из packages/measure
-      throw new DataError("not_configured", "simulateMeasurement is not implemented in fixtures mode yet");
+    async simulateMeasurement(sessionId, id, lang = "ru") {
+      const o = ordered.get(id);
+      if (!o || o.sessionId !== sessionId) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      const { measurementId, placeTitle, days, from } = o.data;
+      o.data = syntheticMeasurement({ measurementId, placeTitle, days, from });
+      return renderMeasurement(o.data, lang);
     },
 
     async orderMeasurement(sessionId, req) {
-      place(req.placeId);
+      const p = place(req.placeId);
       const measurementId = randomUUID();
-      const list = ordered.get(sessionId) ?? [];
-      list.push({ measurementId, placeId: req.placeId, day: req.startDate, days: req.days });
-      ordered.set(sessionId, list);
+      ordered.set(measurementId, {
+        sessionId,
+        data: scheduledMeasurement({
+          measurementId, placeTitle: p.title, days: req.days, from: req.startDate,
+          to: addDays(req.startDate, req.days - 1), asOf: now().toISOString().slice(0, 10),
+        }),
+      });
       return { measurementId, status: "scheduled" };
     },
 
-    async getMeasurement(id) {
-      if (id === fx.measurementDemoEvos.measurementId) return fx.measurementDemoEvos;
-      throw new DataError("not_found", `measurement ${id} not found`);
+    async getMeasurement(id, lang = "ru") {
+      return renderMeasurement(measurementData(id), lang);
     },
 
     async listMeasurements(sessionId): Promise<MeasurementsListResponse> {
-      const demo = fx.measurementDemoEvos;
-      const own = (ordered.get(sessionId) ?? []).map((o) => ({
-        measurementId: o.measurementId, placeTitle: place(o.placeId).title, day: o.day, days: o.days, status: "scheduled" as const,
-      }));
-      return { items: [{ measurementId: demo.measurementId, placeTitle: demo.placeTitle, day: demo.from, days: demo.days, status: "done" }, ...own] };
+      const demo = demoById.get(fx.measurementDemoEvos.measurementId)!;
+      const own = [...ordered.values()].filter((o) => o.sessionId === sessionId).map(({ data: m }) => m);
+      return {
+        items: [demo, ...own].map((m) => ({ measurementId: m.measurementId, placeTitle: m.placeTitle, day: m.from, days: m.days, status: m.status })),
+      };
     },
 
     async listPlaces(sessionId) {
@@ -118,16 +138,16 @@ export function createFixturesSource(): DataSource {
       return { passportId, placeId, shareToken };
     },
 
-    async getPassport(id) {
+    async getPassport(id, lang = "ru") {
       const p = passports.get(id);
       if (!p) throw new DataError("not_found", `passport ${id} not found`);
-      return p.detail;
+      return withMeasurement(p.detail, lang);
     },
 
-    async getPublicPassport(token) {
+    async getPublicPassport(token, lang = "ru") {
       const p = [...passports.values()].find((x) => x.shareToken === token);
       if (!p) throw new DataError("not_found", `passport token ${token} not found`);
-      const { requests: _requests, ...pub } = p.detail;
+      const { requests: _requests, ...pub } = withMeasurement(p.detail, lang);
       return pub;
     },
   };

@@ -1,0 +1,97 @@
+import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, SourceRef } from "@nuqta/contracts";
+import { DICT } from "./i18n";
+import { HOURS, type MeasurementData } from "./types";
+
+export const TARIFF_USD = { 1: 49, 3: 129, 7: 249, 30: 690 } as const;
+export const TARIFF_AS_OF = "2026-12-20";
+const ZONES = ["line-sidewalk", "zone-entrance", "zone-food", "zone-stop"] as const;
+const ZONE_KIND = { "line-sidewalk": "line", "zone-entrance": "zone", "zone-food": "zone", "zone-stop": "zone" } as const;
+
+/** Стабильные ключи KPI — порядок в MeasurementDetail.kpis. */
+export const KPI_KEYS = ["passersWeekday", "passersWeekend", "peak", "foodCluster", "carsPerDay"] as const;
+export type KpiKey = (typeof KPI_KEYS)[number];
+
+const sum = (xs: (number | null)[]) => (xs.some((x) => x !== null) ? xs.reduce<number>((a, b) => a + (b ?? 0), 0) : null);
+
+export function peakHour(hourly: MeasurementData["hourly"]): string | null {
+  const merged = hourly.weekday.map((v, i) => (v ?? 0) + (hourly.weekend[i] ?? 0));
+  if (merged.every((v) => v === 0)) return null;
+  const h = 7 + merged.indexOf(Math.max(...merged));
+  return `${h}–${h + 1}`;
+}
+
+export function measurementSource(m: Pick<MeasurementData, "measurementId" | "asOf" | "status">, lang: Lang): SourceRef {
+  const d = DICT[lang];
+  return m.status === "done"
+    ? { id: "nuqta-camera-demo", name: d.source, asOf: m.asOf }
+    : { id: "nuqta-measurement-pending", name: d.sourcePending, asOf: m.asOf };
+}
+
+export function renderMeasurement(m: MeasurementData, lang: Lang = "ru"): MeasurementDetail {
+  const d = DICT[lang];
+  const source = measurementSource(m, lang);
+  const fact = (label: string, value: number | string | null, unit?: string, approx?: boolean): Fact =>
+    ({ label, value: value ?? "—", ...(unit && value !== null ? { unit } : {}), ...(approx && value !== null ? { approx } : {}), source });
+  const kpi: Record<KpiKey, Fact> = {
+    passersWeekday: fact(d.passersWeekday, sum(m.hourly.weekday), d.perDay, true),
+    passersWeekend: fact(d.passersWeekend, sum(m.hourly.weekend), d.perDay, true),
+    peak: fact(d.peak, peakHour(m.hourly)),
+    foodCluster: fact(d.foodCluster, m.foodClusterPct, "%"),
+    carsPerDay: fact(d.carsPerDay, m.carsPerDay, d.carsUnit, true),
+  };
+  const nullHours = [...m.hourly.weekday, ...m.hourly.weekend].filter((v) => v === null).length;
+  const cal = m.calibration;
+  return {
+    measurementId: m.measurementId,
+    placeTitle: m.placeTitle,
+    days: m.days,
+    from: m.from,
+    to: m.to,
+    status: m.status,
+    demo: m.demo,
+    calibration: cal
+      ? { manualCount: cal.manualCount, cameraCount: cal.cameraCount, errorPct: Math.round((Math.abs(cal.manualCount - cal.cameraCount) / cal.manualCount) * 1000) / 10 }
+      : null,
+    hourly: { weekday: [...m.hourly.weekday], weekend: [...m.hourly.weekend] },
+    kpis: KPI_KEYS.map((k) => kpi[k]),
+    cars: m.cars.map((c) => ({ model: c.model === "other" ? d.other : c.model, share: c.share })),
+    incomeIndex: fact(d.incomeIndex, m.incomeIndex, undefined, true),
+    audience: m.audience.map((a) => ({ ...a })),
+    womenShare: m.womenShare,
+    zones: ZONES.map((id) => ({ id, label: d.zones[id], kind: ZONE_KIND[id] })),
+    quality: { hoursNoData: nullHours, cameraOkPct: m.cameraOkPct },
+  };
+}
+
+/** Итог для карточки чата measure_result: по ключам KPI, не по позиции. */
+export function measurementSummary(detail: MeasurementDetail): MeasureSummary {
+  const k = (key: KpiKey) => detail.kpis[KPI_KEYS.indexOf(key)]!;
+  const weekend = k("passersWeekend");
+  const hourly = detail.hourly.weekday.some((v) => v !== null) ? detail.hourly.weekday : detail.hourly.weekend;
+  return {
+    passersWeekday: k("passersWeekday"),
+    ...(weekend.value !== "—" ? { passersWeekend: weekend } : {}),
+    peak: k("peak"),
+    foodClusterShare: k("foodCluster"),
+    sparkline: hourly.map((v) => v ?? 0),
+    demo: detail.demo,
+  };
+}
+
+export function measureOptions(lang: Lang = "ru"): MeasureOption[] {
+  const d = DICT[lang];
+  const source: SourceRef = { id: "nuqta-tariff", name: d.tariff, asOf: TARIFF_AS_OF };
+  return ([1, 3, 7, 30] as const).map((days) => ({
+    days, label: d.options[days].label, gives: d.options[days].gives,
+    price: { label: d.price, value: TARIFF_USD[days], unit: "$", source },
+  }));
+}
+
+/** Заказанный, ещё не снятый замер: часы null (нет данных — не ноль, docs/07 B5). */
+export function scheduledMeasurement(p: { measurementId: string; placeTitle: string; days: number; from: string; to: string; asOf: string }): MeasurementData {
+  return {
+    ...p, status: "scheduled", demo: false, calibration: null,
+    hourly: { weekday: Array(HOURS).fill(null), weekend: Array(HOURS).fill(null) },
+    foodClusterPct: null, carsPerDay: null, cars: [], incomeIndex: null, audience: [], womenShare: null, cameraOkPct: 0,
+  };
+}

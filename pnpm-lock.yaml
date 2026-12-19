@@ -41,6 +41,9 @@ importers:
       '@nuqta/fixtures':
         specifier: workspace:^
         version: link:../../packages/fixtures
+      '@nuqta/measure':
+        specifier: workspace:^
+        version: link:../../packages/measure
       '@nuqta/score':
         specifier: workspace:^
         version: link:../../packages/score
@@ -90,6 +93,9 @@ importers:
       '@nuqta/contracts':
         specifier: workspace:^
         version: link:../contracts
+      '@nuqta/measure':
+        specifier: workspace:^
+        version: link:../measure
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -97,6 +103,12 @@ importers:
       '@nuqta/score':
         specifier: workspace:^
         version: link:../score
+
+  packages/measure:
+    dependencies:
+      '@nuqta/contracts':
+        specifier: workspace:^
+        version: link:../contracts
 
   packages/score:
     dependencies:
