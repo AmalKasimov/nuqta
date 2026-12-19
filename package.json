@@ -14,6 +14,7 @@
     "ingest:all": "tsx scripts/ingest/index.ts --all"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "tsx": "^4.23.16",
