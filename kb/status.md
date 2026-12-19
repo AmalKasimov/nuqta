@@ -14,7 +14,7 @@
 | services/cv | ✅ | синтетика | be-cv-ai | 18 pytest |
 
 ## Известные ограничения (говорить пользователю)
-- Прод: https://nuqta-backend.vercel.app (DATA_SOURCE=supabase, живой Claude, база Supabase `nuqta`, eu-central-1). На проекте включена Vercel Deployment Protection: без входа в аккаунт Vercel ссылка не открывается.
+- Прод: https://nuqta-backend.vercel.app открыт всем (DATA_SOURCE=supabase, живой Claude, база Supabase `nuqta`, eu-central-1). Deployment Protection — только на превью.
 - Облачная база без сетки (grid_cells, cell_scores): карта и места считаются из data/; `scripts/cloud-seed.py` — сид для облака. MAP_FROM_DB=1 включает карту из БД, если сетку залить.
 - Цифры замера камерой — синтетика (`demo: true`), реальный ролик не прогонялся.
 - Население 500 м — дасиметрия по ячейкам грида (EVOS ≈ 9 547); модель по зданиям давала 10 345, полного слоя зданий района в репо нет.
@@ -29,3 +29,13 @@
 - Overture places — из CSV, без живой выгрузки S3. SIAT 3377 — республиканская таблица, по районам фолбэк на data/districts_tashkent.csv.
 - Камер МВД 807 после дедупа (в docs — 833). Архив Open-Meteo отстаёт на ~5 дней.
 - Веса lavash/pharmacy/minimarket — предложение be-data, не калибровались.
+
+## Памятка для новой сессии (20.12.2026)
+- Репо: https://github.com/AmalKasimov/nuqta-backend (private), ветка `main`.
+- Прод: https://nuqta-backend.vercel.app — Vercel-проект `nuqta-backend` (root `apps/web`). Деплой: `vercel deploy --prod --yes` из корня (прод — только с «да» пользователя). Превью защищены, читать их: `vercel curl <url> --deployment <url>`.
+- Supabase: проект `nuqta` (id `pibuqrlcewlrrosxqlzg`), миграции 1–13 применены через коннектор Supabase. Проект trustloop на паузе, не удалять. Облачный сид — `supabase/seed-cloud.sql` (без сетки).
+- Ключи: локально в `.env.local` (не читать, только `set -a && . ./.env.local`), в Vercel — Production и Preview: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATA_SOURCE=supabase`.
+- Тесты: `pnpm test` (fixtures, 108), с облаком — `set -a && . ./.env.local && set +a && ANTHROPIC_API_KEY= pnpm test` (139), локальная БД — `eval "$(scripts/local-supabase/up.sh env)" && pnpm test` (134).
+- Защита /api/chat: 1000 символов; 20 запросов/10 мин на cookie `nuqta_sid`, 300/10 мин на IP; дневной бюджет токенов `CHAT_DAILY_TOKEN_BUDGET` (3M) в `llm_usage_daily`, дальше — правила. RLS на всех таблицах, anon читает только открытые справочники.
+- Лимит трат в консоли Anthropic ставит пользователь (console.anthropic.com → Settings → Limits).
+- Дальше: архив 2 — фронт под docs/08.
