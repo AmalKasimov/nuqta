@@ -1,69 +1,133 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { handleChat } from "@/lib/chat/handler";
+import { handleChat, meteredLlm } from "@/lib/chat/handler";
+import type { LlmClient } from "@/lib/chat/live";
 import { defaultDeps } from "@/lib/chat/turn";
-import { clientKey, createMemoryLimiter, createSupabaseLimiter } from "./rate-limit";
+import { clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget, createSupabaseLimiter, sessionFromCookie, SESSION_COOKIE } from "./rate-limit";
 
-const post = (body: unknown, ip = "1.2.3.4") =>
-  new Request("http://x/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `${ip}, 10.0.0.1` }, body: JSON.stringify(body) });
+const SID_A = "11111111-1111-4111-8111-111111111111";
+const SID_B = "22222222-2222-4222-8222-222222222222";
+const post = (body: unknown, opts: { ip?: string; sid?: string } = {}) =>
+  new Request("http://x/api/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json", "x-forwarded-for": `${opts.ip ?? "1.2.3.4"}, 10.0.0.1`,
+      ...(opts.sid ? { cookie: `foo=1; ${SESSION_COOKIE}=${opts.sid}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+const body = { sessionId: "rl", message: "кофейня на Чиланзаре" };
+const errOf = async (r: Response) => ((await r.json()) as { error: { code: string; message: string } }).error;
 
-describe("rate limit", () => {
-  it("memory: limit in window, then frees after the window", async () => {
+describe("chat limits", () => {
+  it("memory limiter: limit in window, frees after the window", async () => {
     let now = 0;
-    const l = createMemoryLimiter(2, 600, () => now);
-    expect((await l.hit("a")).allowed).toBe(true);
-    expect((await l.hit("a")).allowed).toBe(true);
-    const blocked = await l.hit("a");
-    expect(blocked).toEqual({ allowed: false, retryAfterS: 600 });
-    expect((await l.hit("b")).allowed).toBe(true);
+    const l = createMemoryLimiter(() => now);
+    expect((await l.hit("a", 2, 600)).allowed).toBe(true);
+    expect((await l.hit("a", 2, 600)).allowed).toBe(true);
+    expect(await l.hit("a", 2, 600)).toEqual({ allowed: false, retryAfterS: 600 });
+    expect((await l.hit("b", 2, 600)).allowed).toBe(true);
     now = 600_001;
-    expect((await l.hit("a")).allowed).toBe(true);
+    expect((await l.hit("a", 2, 600)).allowed).toBe(true);
   });
 
-  it("key: first x-forwarded-for address, hashed, no raw IP", () => {
-    const k = clientKey(post({}, "5.6.7.8"));
-    expect(k).toBe(clientKey(post({}, "5.6.7.8")));
-    expect(k).not.toBe(clientKey(post({}, "5.6.7.9")));
+  it("session cookie: valid uuid kept, missing or forged → new one", () => {
+    expect(sessionFromCookie(post({}, { sid: SID_A }))).toEqual({ sid: SID_A, isNew: false });
+    const fresh = sessionFromCookie(post({}, { sid: "x'; drop" }));
+    expect(fresh.isNew).toBe(true);
+    expect(fresh.sid).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("ip key: first x-forwarded-for address, hashed", () => {
+    const k = clientIpKey(post({}, { ip: "5.6.7.8" }));
+    expect(k).toBe(clientIpKey(post({}, { ip: "5.6.7.8" })));
+    expect(k).not.toBe(clientIpKey(post({}, { ip: "5.6.7.9" })));
     expect(k).not.toContain("5.6.7.8");
   });
 
-  it("/api/chat: 429 with a clear message and Retry-After after the limit", async () => {
-    const deps = { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(2, 600, () => 0) };
-    const body = { sessionId: "rl", message: "кофейня на Чиланзаре" };
-    expect((await handleChat(post(body), deps)).status).toBe(200);
-    expect((await handleChat(post(body), deps)).status).toBe(200);
-    const r = await handleChat(post({ ...body, lang: "uz" }), deps);
+  it("one NAT: 20 per session, other sessions on the same IP keep going", async () => {
+    const deps = { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) };
+    for (let i = 0; i < 20; i++) expect((await handleChat(post(body, { sid: SID_A }), deps)).status).toBe(200);
+    const r = await handleChat(post({ ...body, lang: "uz" }, { sid: SID_A }), deps);
     expect(r.status).toBe(429);
     expect(r.headers.get("retry-after")).toBe("600");
-    const j = (await r.json()) as { error: { code: string; message: string } };
-    expect(j.error.code).toBe("rate_limited");
-    expect(j.error.message).toContain("10 daqiqa");
-    expect((await handleChat(post(body, "9.9.9.9"), deps)).status).toBe(200);
+    const e = await errOf(r);
+    expect(e.code).toBe("rate_limited");
+    expect(e.message).toContain("10 daqiqa");
+    expect((await handleChat(post(body, { sid: SID_B }), deps)).status).toBe(200);
   });
 
-  it("/api/chat: message over 1000 chars → 400 too_long, limiter not touched", async () => {
+  it("IP ceiling 300/10 min catches cookie-less floods", async () => {
+    const deps = { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) };
+    for (let i = 0; i < 300; i++) expect((await handleChat(post(body), deps)).status).not.toBe(429);
+    const r = await handleChat(post(body), deps);
+    expect(r.status).toBe(429);
+  }, 60_000);
+
+  it("new visitor gets an HttpOnly session cookie", async () => {
+    const r = await handleChat(post(body), { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) });
+    expect(r.headers.get("set-cookie")).toMatch(new RegExp(`^${SESSION_COOKIE}=[0-9a-f-]{36};.*HttpOnly`));
+    const known = await handleChat(post(body, { sid: SID_A }), { ...defaultDeps({}), llm: null });
+    expect(known.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("message over 1000 chars → 400 too_long, limiter untouched", async () => {
     let hits = 0;
     const deps = { ...defaultDeps({}), llm: null, limiter: { hit: async () => (hits++, { allowed: true, retryAfterS: 0 }) } };
     const r = await handleChat(post({ sessionId: "rl", message: "а".repeat(1001) }), deps);
     expect(r.status).toBe(400);
-    const j = (await r.json()) as { error: { code: string; message: string } };
-    expect(j.error.code).toBe("too_long");
-    expect(j.error.message).toContain("1000");
+    const e = await errOf(r);
+    expect(e.code).toBe("too_long");
+    expect(e.message).toContain("1000");
     expect(hits).toBe(0);
   });
 
-  it("/api/chat: limiter down → request goes through", async () => {
+  it("limiter down → request goes through", async () => {
     const deps = { ...defaultDeps({}), llm: null, limiter: { hit: async () => { throw new Error("db down"); } } };
-    expect((await handleChat(post({ sessionId: "rl", message: "кофейня" }), deps)).status).toBe(200);
+    expect((await handleChat(post(body), deps)).status).toBe(200);
   });
 
-  it.runIf(Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY))("supabase rate_hit: blocks after the limit", async () => {
+  it("token budget: usage is counted; over budget the model is not called", async () => {
+    let calls = 0;
+    const llm: LlmClient = {
+      messages: { create: async () => (calls++, { content: [], usage: { input_tokens: 70, output_tokens: 30 } } as unknown as Anthropic.Message) },
+    };
+    const budget = createMemoryBudget(150, () => 0);
+    const m = meteredLlm(llm, budget);
+    await m.messages.create({} as Anthropic.MessageCreateParamsNonStreaming);
+    expect(await budget.available()).toBe(true);
+    await m.messages.create({} as Anthropic.MessageCreateParamsNonStreaming);
+    expect(await budget.available()).toBe(false);
+    calls = 0;
+    const r = await handleChat(post(body), { ...defaultDeps({}), llm, budget });
+    expect(r.status).toBe(200);
+    await r.text();
+    expect(calls).toBe(0);
+  });
+
+  it("memory budget resets on a new UTC day", async () => {
+    let now = Date.UTC(2026, 11, 20, 23, 0);
+    const b = createMemoryBudget(10, () => now);
+    await b.add(10);
+    expect(await b.available()).toBe(false);
+    now = Date.UTC(2026, 11, 21, 0, 1);
+    expect(await b.available()).toBe(true);
+  });
+
+  const cloud = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  it.runIf(cloud)("supabase rate_hit blocks after the limit; tokens_today/tokens_add work", async () => {
     const { createSupabaseClient } = await import("@/lib/data/supabase");
-    const l = createSupabaseLimiter(createSupabaseClient(), 2, 60);
+    const db = createSupabaseClient();
+    const l = createSupabaseLimiter(db);
     const key = `test-${Math.random().toString(36).slice(2)}`;
-    expect((await l.hit(key)).allowed).toBe(true);
-    expect((await l.hit(key)).allowed).toBe(true);
-    const r = await l.hit(key);
+    expect((await l.hit(key, 2, 60)).allowed).toBe(true);
+    expect((await l.hit(key, 2, 60)).allowed).toBe(true);
+    const r = await l.hit(key, 2, 60);
     expect(r.allowed).toBe(false);
     expect(r.retryAfterS).toBeGreaterThan(0);
+    const b = createSupabaseBudget(db, Number.MAX_SAFE_INTEGER);
+    await b.add(1);
+    expect(await b.available()).toBe(true);
+    expect(await createSupabaseBudget(db, 0).available()).toBe(false);
   });
 });

@@ -1,25 +1,51 @@
-// Ограничение частоты /api/chat: каждый ход может звать Claude, поэтому запросы с одного IP считаются в окне.
-// supabase-режим — счётчик в таблице rate_hits (у serverless-инстансов нет общей памяти), fixtures и тесты — в памяти.
-import { createHash } from "node:crypto";
+// Ограничения /api/chat (каждый ход может звать Claude).
+// Основной лимит — по анонимной сессии из cookie: на хакатоне все сидят за одним NAT, лимит по IP блокировал бы зал.
+// По IP — только широкий потолок (от скрипта, который сбрасывает cookie). Плюс дневной бюджет токенов на весь сервис.
+// supabase-режим — счётчики в БД (у serverless-инстансов нет общей памяти), fixtures и тесты — в памяти.
+import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const CHAT_RATE = { limit: 20, windowS: 600 } as const;
+export const CHAT_LIMITS = {
+  session: { limit: 20, windowS: 600 },
+  ip: { limit: 300, windowS: 600 },
+} as const;
+/** Токенов Claude в сутки на весь сервис (вход + выход); env CHAT_DAILY_TOKEN_BUDGET. Дальше — ответы правилами. */
+export const DEFAULT_DAILY_TOKEN_BUDGET = 3_000_000;
+
+export const SESSION_COOKIE = "nuqta_sid";
+const SESSION_RE = /^[0-9a-f-]{36}$/;
 
 export type RateResult = { allowed: boolean; retryAfterS: number };
 export interface RateLimiter {
-  hit(key: string): Promise<RateResult>;
+  hit(key: string, limit: number, windowS: number): Promise<RateResult>;
+}
+export interface TokenBudget {
+  /** true — модели можно звать сегодня. */
+  available(): Promise<boolean>;
+  add(tokens: number): Promise<void>;
+}
+
+/** Анонимная сессия из cookie; нет или подделана — новая (её надо поставить в ответ). */
+export function sessionFromCookie(req: Request): { sid: string; isNew: boolean } {
+  const m = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`).exec(req.headers.get("cookie") ?? "");
+  const v = m?.[1] ? decodeURIComponent(m[1]) : "";
+  return SESSION_RE.test(v) ? { sid: v, isNew: false } : { sid: randomUUID(), isNew: true };
+}
+
+export function sessionCookie(sid: string): string {
+  return `${SESSION_COOKIE}=${sid}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`;
 }
 
 /** IP клиента: первый адрес в x-forwarded-for (Vercel ставит его сам), иначе x-real-ip. Хранится только хэш. */
-export function clientKey(req: Request): string {
+export function clientIpKey(req: Request): string {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-  return createHash("sha256").update(`nuqta-chat:${ip}`).digest("hex").slice(0, 32);
+  return `ip:${createHash("sha256").update(`nuqta-chat:${ip}`).digest("hex").slice(0, 32)}`;
 }
 
-export function createMemoryLimiter(limit: number, windowS: number, nowMs: () => number): RateLimiter {
+export function createMemoryLimiter(nowMs: () => number): RateLimiter {
   const hits = new Map<string, number[]>();
   return {
-    async hit(key) {
+    async hit(key, limit, windowS) {
       const now = nowMs();
       const fresh = (hits.get(key) ?? []).filter((t) => t > now - windowS * 1000);
       if (fresh.length >= limit) {
@@ -33,13 +59,48 @@ export function createMemoryLimiter(limit: number, windowS: number, nowMs: () =>
   };
 }
 
-export function createSupabaseLimiter(db: SupabaseClient, limit: number, windowS: number): RateLimiter {
+export function createSupabaseLimiter(db: SupabaseClient): RateLimiter {
   return {
-    async hit(key) {
+    async hit(key, limit, windowS) {
       const { data, error } = await db.rpc("rate_hit", { p_key: key, p_window_s: windowS, p_limit: limit });
       if (error) throw new Error(`supabase: ${error.message}`);
       const row = (data as { allowed: boolean; retry_after_s: number }[])[0]!;
       return { allowed: row.allowed, retryAfterS: row.retry_after_s };
+    },
+  };
+}
+
+/** Бюджет на сутки (UTC) в памяти процесса. */
+export function createMemoryBudget(limit: number, nowMs: () => number): TokenBudget {
+  let day = "";
+  let used = 0;
+  const roll = () => {
+    const d = new Date(nowMs()).toISOString().slice(0, 10);
+    if (d !== day) [day, used] = [d, 0];
+  };
+  return {
+    async available() {
+      roll();
+      return used < limit;
+    },
+    async add(tokens) {
+      roll();
+      used += tokens;
+    },
+  };
+}
+
+export function createSupabaseBudget(db: SupabaseClient, limit: number): TokenBudget {
+  return {
+    async available() {
+      const { data, error } = await db.rpc("tokens_today");
+      if (error) throw new Error(`supabase: ${error.message}`);
+      return Number(data ?? 0) < limit;
+    },
+    async add(tokens) {
+      if (tokens <= 0) return;
+      const { error } = await db.rpc("tokens_add", { p_tokens: tokens });
+      if (error) throw new Error(`supabase: ${error.message}`);
     },
   };
 }

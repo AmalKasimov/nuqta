@@ -5,7 +5,10 @@ import { wallClockMs } from "@/lib/clock";
 import { resolveKind } from "@/lib/data";
 import { createSupabaseClient } from "@/lib/data/supabase";
 import { errorResponse } from "@/lib/http";
-import { CHAT_RATE, clientKey, createMemoryLimiter, createSupabaseLimiter, type RateLimiter } from "@/lib/rate-limit";
+import {
+  CHAT_LIMITS, DEFAULT_DAILY_TOKEN_BUDGET, clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget,
+  createSupabaseLimiter, sessionCookie, sessionFromCookie, type RateLimiter, type TokenBudget,
+} from "@/lib/rate-limit";
 import type { LlmClient } from "./live";
 import { nominatimGeocoder, parseRequest } from "./parse";
 import { t } from "./prompts/strings";
@@ -15,17 +18,40 @@ export function createLlm(env: Record<string, string | undefined> = process.env)
   return env.ANTHROPIC_API_KEY ? (new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) as unknown as LlmClient) : null;
 }
 
-const g = globalThis as { __nuqtaChatLimiter?: RateLimiter };
+const g = globalThis as { __nuqtaChatLimiter?: RateLimiter; __nuqtaChatBudget?: TokenBudget };
 function chatLimiter(): RateLimiter {
-  return (g.__nuqtaChatLimiter ??= resolveKind() === "supabase"
-    ? createSupabaseLimiter(createSupabaseClient(), CHAT_RATE.limit, CHAT_RATE.windowS)
-    : createMemoryLimiter(CHAT_RATE.limit, CHAT_RATE.windowS, wallClockMs));
+  return (g.__nuqtaChatLimiter ??= resolveKind() === "supabase" ? createSupabaseLimiter(createSupabaseClient()) : createMemoryLimiter(wallClockMs));
+}
+function chatBudget(env: Record<string, string | undefined> = process.env): TokenBudget {
+  const limit = Number(env.CHAT_DAILY_TOKEN_BUDGET) || DEFAULT_DAILY_TOKEN_BUDGET;
+  return (g.__nuqtaChatBudget ??= resolveKind() === "supabase" ? createSupabaseBudget(createSupabaseClient(), limit) : createMemoryBudget(limit, wallClockMs));
 }
 
 export function routeDeps(): ChatDeps {
   const d = defaultDeps();
-  return { ...d, llm: createLlm(), geocode: nominatimGeocoder(), limiter: chatLimiter() };
+  return { ...d, llm: createLlm(), geocode: nominatimGeocoder(), limiter: chatLimiter(), budget: chatBudget() };
 }
+
+/** Модель с учётом токенов: каждый ответ Claude прибавляет input+output к дневному бюджету сервиса. */
+export function meteredLlm(llm: LlmClient, budget: TokenBudget): LlmClient {
+  return {
+    messages: {
+      async create(body, opts) {
+        const r = await llm.messages.create(body, opts);
+        const used = (r.usage?.input_tokens ?? 0) + (r.usage?.output_tokens ?? 0);
+        void budget.add(used).catch((e: unknown) => console.error("token budget add failed", e));
+        return r;
+      },
+    },
+  };
+}
+
+/** Лимит недоступен (БД) — пропускаем: чат важнее, но пишем в лог. */
+const failOpen = <T,>(p: Promise<T>, fallback: T, what: string) =>
+  p.catch((e: unknown) => {
+    console.error(`${what} unavailable`, e);
+    return fallback;
+  });
 
 const SSE_HEADERS = { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive" };
 
@@ -40,33 +66,43 @@ export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Pr
       : Response.json({ error: { code: "bad_request", message: t(rawLang, "errorBadRequest") } }, { status: 400 });
   }
   const body = parsed.data;
+  const lang = body.lang ?? "ru";
+  const { sid, isNew } = sessionFromCookie(req);
+  const extra: Record<string, string> = isNew ? { "set-cookie": sessionCookie(sid) } : {};
   if (deps.limiter) {
-    // База лимита недоступна — пропускаем (чат важнее), но пишем в лог.
-    const r = await deps.limiter.hit(clientKey(req)).catch((e: unknown) => {
-      console.error("rate limit unavailable", e);
-      return { allowed: true, retryAfterS: 0 };
-    });
-    if (!r.allowed) {
-      const min = Math.ceil(r.retryAfterS / 60);
+    const open = { allowed: true, retryAfterS: 0 };
+    const [bySession, byIp] = await Promise.all([
+      failOpen(deps.limiter.hit(`sid:${sid}`, CHAT_LIMITS.session.limit, CHAT_LIMITS.session.windowS), open, "rate limit"),
+      failOpen(deps.limiter.hit(clientIpKey(req), CHAT_LIMITS.ip.limit, CHAT_LIMITS.ip.windowS), open, "rate limit"),
+    ]);
+    const blocked = [bySession, byIp].find((r) => !r.allowed);
+    if (blocked) {
+      const min = Math.ceil(blocked.retryAfterS / 60);
       return Response.json(
-        { error: { code: "rate_limited", message: t(body.lang ?? "ru", "errorRateLimited", { min }) } },
-        { status: 429, headers: { "retry-after": String(r.retryAfterS) } },
+        { error: { code: "rate_limited", message: t(lang, "errorRateLimited", { min }) } },
+        { status: 429, headers: { "retry-after": String(blocked.retryAfterS), ...extra } },
       );
     }
+  }
+  // Дневной бюджет токенов исчерпан — отвечаем правилами, без модели.
+  let turnDeps = deps;
+  if (deps.llm && deps.budget) {
+    const ok = await failOpen(deps.budget.available(), true, "token budget");
+    turnDeps = { ...deps, llm: ok ? meteredLlm(deps.llm, deps.budget) : null };
   }
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        for await (const e of chatTurn(deps, body)) controller.enqueue(enc.encode(encodeSse(e)));
+        for await (const e of chatTurn(turnDeps, body)) controller.enqueue(enc.encode(encodeSse(e)));
       } catch {
-        controller.enqueue(enc.encode(encodeSse({ event: "error", data: { code: "internal", message: t(body.lang ?? "ru", "errorInternal") } })));
+        controller.enqueue(enc.encode(encodeSse({ event: "error", data: { code: "internal", message: t(lang, "errorInternal") } })));
       } finally {
         controller.close();
       }
     },
   });
-  return new Response(stream, { headers: SSE_HEADERS });
+  return new Response(stream, { headers: { ...SSE_HEADERS, ...extra } });
 }
 
 export async function handleHistory(req: Request, deps: ChatDeps = defaultDeps()): Promise<Response> {
