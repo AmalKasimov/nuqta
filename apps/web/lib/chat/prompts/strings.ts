@@ -15,6 +15,8 @@ type Dict = {
   ungrounded: string;
   errorInternal: string;
   errorBadRequest: string;
+  errorTooLong: string;
+  errorRateLimited: string;
   questionFormat: string;
   questionDistrict: string;
   questionDistrictGeo: string;
@@ -44,6 +46,8 @@ export const STRINGS: Record<Lang, Dict> = {
     ungrounded: "Показываю данные из карточек ниже.",
     errorInternal: "Не получилось обработать запрос. Попробуйте ещё раз.",
     errorBadRequest: "Некорректный запрос.",
+    errorTooLong: "Сообщение слишком длинное: до {max} символов. Сократите, пожалуйста.",
+    errorRateLimited: "Слишком много сообщений подряд. Подождите {min} мин. и попробуйте снова.",
     questionFormat: "Какой формат бизнеса вы хотите открыть?",
     questionDistrict: "В каком районе искать?",
     questionDistrictGeo: "Не нашёл этот адрес точно. В каком районе искать?",
@@ -71,6 +75,8 @@ export const STRINGS: Record<Lang, Dict> = {
     ungrounded: "Quyidagi kartochkalardagi ma'lumotlarni ko'rsataman.",
     errorInternal: "So'rovni bajarib bo'lmadi. Qayta urinib ko'ring.",
     errorBadRequest: "Noto'g'ri so'rov.",
+    errorTooLong: "Xabar juda uzun: {max} belgigacha. Qisqartiring.",
+    errorRateLimited: "Xabarlar juda ko'p. {min} daqiqa kutib, qayta urinib ko'ring.",
     questionFormat: "Qaysi biznes formatini ochmoqchisiz?",
     questionDistrict: "Qaysi tumandan qidiray?",
     questionDistrictGeo: "Bu manzilni aniq topa olmadim. Qaysi tumandan qidiray?",

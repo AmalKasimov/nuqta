@@ -29,7 +29,7 @@ const withoutIds = (key: string, value: unknown) => (/^(id|\w+Id)$/.test(key) ? 
 /** Текст ответа, только если модель закончила сама (не упёрлась в лимит). */
 const finishedText = (res: Anthropic.Message): string =>
   res.stop_reason === "max_tokens" ? "" : res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
-const MAX_STEPS = 8;
+const MAX_STEPS = 5; // ходов с инструментами за одно сообщение: потолок расхода токенов
 const HISTORY_LIMIT = 12;
 
 /** Минимум от Anthropic SDK, который нам нужен (в тестах подменяется моком). */

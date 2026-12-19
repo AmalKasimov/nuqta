@@ -157,9 +157,11 @@ export const Card = z.discriminatedUnion("type", [
 export type Card = z.infer<typeof Card>;
 
 // ---------- POST /api/chat (SSE) ----------
+/** Длина сообщения в чат: длиннее — 400 `too_long` (защита бюджета модели). */
+export const CHAT_MESSAGE_MAX = 1000;
 export const ChatRequest = z
   .object({
-    sessionId: z.string().min(1), message: z.string(), lang: Lang.optional(), action: CardAction.optional(),
+    sessionId: z.string().min(1).max(100), message: z.string().max(CHAT_MESSAGE_MAX), lang: Lang.optional(), action: CardAction.optional(),
     slots: Slots.optional(),
     /** «Глубокий отчёт»: анализ на claude-opus-5-5 вместо claude-sonnet-5-5. */
     deep: z.boolean().optional(),

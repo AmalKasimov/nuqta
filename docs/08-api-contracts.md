@@ -14,6 +14,7 @@
 ## 1. Чат — главный роут
 
 `POST /api/chat` — стрим (SSE, `text/event-stream`).
+Лимиты: `message` до 1000 символов (длиннее → 400 `{ error: { code: "too_long", message } }`); 20 запросов за 10 минут с одного IP (дальше → 429 `{ error: { code: "rate_limited", message } }` и заголовок `Retry-After` в секундах). Тексты ошибок — на языке запроса.
 Запрос: `{ sessionId: string, message: string, lang?: "ru" | "uz", action?: CardAction, slots?: Partial<Slots>, deep?: boolean }`. `action` приходит, когда человек нажал кнопку в карточке (тогда `message` может быть пустым). `slots` фронт хранит и шлёт обратно (docs/09: сервер без состояния интервью). `deep: true` — анализ на `claude-opus-5-5`.
 События:
 - `event: text` — `{ delta: string }` (короткий ответ бота, 1–2 предложения)

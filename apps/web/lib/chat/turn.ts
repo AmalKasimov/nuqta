@@ -5,6 +5,7 @@ import { ChatEventSchemas, type ChatEventName, type ChatRequest, type PlaceDetai
 import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
 import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
+import type { RateLimiter } from "../rate-limit";
 import { HAIKU, OPUS, SONNET, haikuSlots, liveTurn, modelSay, modelVerdict, type LlmClient } from "./live";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
@@ -16,6 +17,8 @@ export type ChatDeps = {
   newId: () => string;
   timeoutMs: number;
   geocode?: Geocoder;
+  /** Лимит запросов по IP; нет — без лимита (тесты, скрипты). */
+  limiter?: RateLimiter;
 };
 
 export type SseEvent = { [K in ChatEventName]: { event: K; data: import("zod").infer<(typeof ChatEventSchemas)[K]> } }[ChatEventName];
