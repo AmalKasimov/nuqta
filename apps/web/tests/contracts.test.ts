@@ -18,7 +18,7 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sl = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"] }));
     // docs/08 §3: 4 лучших и их скоры
     const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
-    expect(cells).toEqual([["C01530", 76], ["C01400", 76], ["C01466", 75], ["C01395", 71]]);
+    expect(cells).toEqual([["C01395", 72], ["C01331", 72], ["C01330", 71], ["C01529", 71]]);
     const evos = PlaceDetail.parse(await ds.getPlace(EVOS_PLACE_ID, "coffee"));
     const facts = evos.sections.flatMap((s) => s.facts);
     const residents = facts.find((f) => f.label.startsWith("Жители в 500"));

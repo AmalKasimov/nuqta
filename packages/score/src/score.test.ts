@@ -35,20 +35,19 @@ describe("weights", () => {
 
 describe("shortlist coffee / Chilonzor (docs/08 §3)", () => {
   const q = { format: "coffee" as const, districts: ["Chilonzor"] };
-  it("топ-3 по скору — контрольные ячейки и значения", () => {
+  it("топ-4 — контрольные ячейки и значения; EVOS (C01395) первый без якоря", () => {
     const top = shortlist(cells, q).map((e) => [e.cellId, e.score]);
-    expect(top.slice(0, 3)).toEqual([["C01530", 76], ["C01400", 76], ["C01466", 75]]);
+    expect(top).toEqual([["C01395", 72], ["C01331", 72], ["C01330", 71], ["C01529", 71]]);
   });
-  it("С01530 = 76,5 точно, округляется вниз; ничья C01530/C01400 по 76 решается дневным потоком", () => {
+  it("конкуренция штрафует: ячейка с 3 кофейнями (C01530) ниже, чем без них", () => {
+    const crowded = scoreCell(cells.find((c) => c.id === "C01530")!, "coffee");
+    const evos = scoreCell(cells.find((c) => c.id === "C01395")!, "coffee");
+    expect(crowded.scoreExact).toBeLessThan(evos.scoreExact);
+  });
+  it("равные округлённые скоры упорядочены по точному (72,45 > 71,7)", () => {
     const e = shortlist(cells, q);
-    expect(e[0]!.scoreExact).toBe(76.5);
-    expect(e[0]!.score).toBe(76);
-    expect(e[1]!.reasonInputs.tieBrokenBy).toBe("daytime");
-    expect(e[1]!.reasonInputs.tiedWith).toBe("C01530");
-  });
-  it("с якорем EVOS (C01395) — ровно контрольная четвёрка, EVOS = 71", () => {
-    const top = shortlist(cells, { ...q, pinned: ["C01395"] }).map((e) => [e.cellId, e.score]);
-    expect(top).toEqual([["C01530", 76], ["C01400", 76], ["C01466", 75], ["C01395", 71]]);
+    expect(e[0]!.scoreExact).toBe(72.45);
+    expect(e[1]!.scoreExact).toBe(71.7);
   });
   it("у каждой компоненты есть сырое значение и источник", () => {
     for (const c of shortlist(cells, q)[0]!.components) {

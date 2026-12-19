@@ -89,6 +89,6 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 ```
 
 ## 3. Контрольные значения (тесты бэкенда)
-- `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"] }` → 4 лучших: C01530 (76), C01400 (76), C01466 (75), C01395 / EVOS Chilanzar (71) — веса «кофейня» из kb/product.md. Ничьи разрешаются по `daytime`, причина пишется в `reason`.
+- `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"] }` → 4 лучших: C01395 / EVOS Chilanzar (72), C01331 (72), C01330 (71), C01529 (71) — веса «кофейня» из kb/product.md, конкуренция штрафует (в скор идёт 100 − перцентиль числа конкурентов). Порядок — по точному скору (72,45 > 71,70), при полном равенстве — по `daytime`; причина пишется в `reason`.
 - `GET /api/places/<EVOS>` → жители 500 м в тысячах (≈9 600, `approx: true`), общепит в радиусе 500 м = 11, банкоматов 32, камер МВД 8.
 - `GET /api/measurements/<демо>` → `demo: true`, сумма `hourly.weekday` ≈ 9 840.

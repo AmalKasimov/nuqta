@@ -6,7 +6,7 @@ describe("docs/08 §3 control values", () => {
   it("coffee / Chilonzor shortlist", () => {
     const ps = shortlistCoffeeChilonzor.response.places;
     expect(ps.map((p) => [places.find((d) => d.placeId === p.placeId)?.cellId, p.score])).toEqual([
-      ["C01530", 76], ["C01400", 76], ["C01466", 75], ["C01395", 71],
+      ["C01395", 72], ["C01331", 72], ["C01330", 71], ["C01529", 71],
     ]);
   });
 

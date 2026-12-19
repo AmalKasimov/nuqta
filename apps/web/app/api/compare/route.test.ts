@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { CompareResponse } from "@nuqta/contracts";
 import { get, loadRoute, modes } from "../_lib/test-utils";
 
-const IDS = "cell-C01530,cell-C01400,evos-chilanzar";
+const IDS = "evos-chilanzar,cell-C01331,cell-C01330";
 
 describe.each(modes)("GET /api/compare [%s]", (mode) => {
   let route: typeof import("./route");
@@ -17,7 +17,7 @@ describe.each(modes)("GET /api/compare [%s]", (mode) => {
   });
 
   it("400 with fewer than 2 ids", async () => {
-    expect((await route.GET(get("/api/compare?ids=cell-C01530"))).status).toBe(400);
+    expect((await route.GET(get("/api/compare?ids=cell-C01331"))).status).toBe(400);
     expect((await route.GET(get("/api/compare"))).status).toBe(400);
   });
 });

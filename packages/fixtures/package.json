@@ -11,5 +11,8 @@
   "dependencies": {
     "@nuqta/contracts": "workspace:^",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nuqta/score": "workspace:^"
   }
 }

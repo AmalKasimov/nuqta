@@ -18,25 +18,30 @@ S = {
  "dasy": {"id":"nuqta-dasymetric","name":"Дасиметрия Nuqta (SIAT 246 × здания Overture)","asOf":"2026-12-16"},
  "meta": {"id":"meta-hrsl","name":"Meta HRSL, доли","asOf":"2019"},
 }
+INV = {"competition"}  # s_competition — перцентиль числа конкурентов; в скор идёт 100 − p (решение 20.12)
 LBL = {"resident":"Жители рядом","daytime":"Дневной поток","pyatak":"Пятак (общепит в ячейке)","wealth":"Платёжеспособность","momentum":"Динамика района","competition":"Мало конкурентов"}
 SRC = {"resident":S["dasy"],"daytime":S["overture"],"pyatak":S["overture"],"wealth":S["siatwage"],"momentum":S["siat2157"],"competition":S["overture"]}
-def comp(r): return {k: float(r["s_"+k]) for k in W}
+def comp(r): return {k: (100-float(r["s_"+k]) if k in INV else float(r["s_"+k])) for k in W}
 def coffee(r): return sum(W[k]*v for k,v in comp(r).items())
-cells = [("C01530",None),("C01400",None),("C01466",None),("C01395","evos-chilanzar")]
+EVOS_CELL = "C01395"
+chil = [r for r in rows.values() if r["district"] == "Chilonzor" and r["s_resident"]]
+ranked = sorted(chil, key=lambda r: (-coffee(r), -float(r["s_daytime"]), r["cell_id"]))
+cells = [(r["cell_id"], "evos-chilanzar" if r["cell_id"] == EVOS_CELL else None) for r in ranked[:4]]
 places=[]
 for i,(cid,pid) in enumerate(cells):
-    r = rows[cid]; c = comp(r); sc = round(coffee(r)-0.0001)  # 76.5 -> 76 (контроль docs/08 §3)
+    r = rows[cid]; c = comp(r); sc = round(coffee(r)-0.0001)  # половина вниз (76.5 -> 76), как roundHalfDown в packages/score
     evos = pid is not None
     lat, lon = (41.27941, 69.19804) if evos else (float(r["lat"]), float(r["lon"]))
     title = "EVOS Chilanzar" if evos else f"Чиланзар, квартал {cid}"
     places.append(dict(cid=cid, placeId=pid or f"cell-{cid}", title=title, lat=lat, lon=lon, score=sc, c=c, r=r))
-reasons = {
- "C01530":"Самый высокий дневной поток в выборке (97) и почти нет кофеен рядом.",
- "C01400":"Скор как у первого места; ниже по дневному потоку (93 против 97), поэтому второй.",
- "C01466":"Сильный дневной поток (93) и мало конкурентов.",
- "C01395":"Много жителей и дневной поток 94, но рядом уже есть общепит — конкуренция выше.",
-}
-teasers=[dict(placeId=p["placeId"],n=i+1,title=p["title"],score=p["score"],reason=reasons[p["cid"]],lat=p["lat"],lon=p["lon"]) for i,p in enumerate(places)]
+def reason(i, p):
+    c, r = p["c"], p["r"]
+    cafes = int(float(r["coffee_cafe"]))
+    txt = f"Дневной поток {c['daytime']:.0f} из 100, жители рядом {c['resident']:.0f} из 100, кофеен в квартале: {cafes}."
+    if i > 0 and places[i-1]["score"] == p["score"]:
+        txt += (f" Скор как у №{i}, но точный ниже ({coffee(r):.2f} против {coffee(places[i-1]['r']):.2f}).").replace(".", ",").rstrip(",") + "."
+    return txt
+teasers=[dict(placeId=p["placeId"],n=i+1,title=p["title"],score=p["score"],reason=reason(i,p),lat=p["lat"],lon=p["lon"]) for i,p in enumerate(places)]
 lats=[p["lat"] for p in places]; lons=[p["lon"] for p in places]
 mm=dict(bbox=[min(lons)-0.005,min(lats)-0.005,max(lons)+0.005,max(lats)+0.005],pins=[dict(placeId=t["placeId"],n=t["n"],lat=t["lat"],lon=t["lon"]) for t in teasers],cells=[dict(id=p["cid"],score=p["score"]) for p in places])
 shortlist=dict(request=dict(format="coffee",districts=["Chilonzor"],rentMaxUsd=700),response=dict(requestId="req-demo-coffee-chilonzor",shortlistId="sl-demo-coffee-chilonzor",places=teasers,map=mm))
@@ -59,7 +64,8 @@ for p in places:
     secs=[dict(key="people",title="Люди рядом",facts=people),dict(key="nearby",title="Что рядом",facts=nearby,**({"list":lst} if lst else {})),
           dict(key="money",title="Деньги",facts=[F("Средняя зарплата МСБ в районе",float(r["avg_monthly_wage_msb_mln"]),S["siatwage"],"млн сум/мес")]),
           dict(key="district",title="Район",facts=[F("Население района",int(float(d["population_k"])*1000),S["siat246"],"чел."),F("Рост торговых субъектов за год",float(d["trade_growth_pct"]),S["siat2157"],"%"),F("Новые МСБ на 1000 жителей",float(d["new_small_biz_per_1000"]),S["siat2157"])])]
-    verdict={"C01530":"Хорошее место для кофейни с собой: людей днём много, конкурентов почти нет.","C01400":"Почти так же хорошо, как лидер: сильный поток и мало кофеен.","C01466":"Надёжный вариант: поток высокий, конкуренция низкая.","C01395":"Живой угол с большим потоком, но общепита вокруг уже много."}[p["cid"]]
+    c=p["c"]; cafes=int(float(r["coffee_cafe"]))
+    verdict=(f"Подходит для кофейни с собой: дневной поток {c['daytime']:.0f} из 100" + (", кофеен в квартале нет." if cafes==0 else f", но кофеен в квартале уже {cafes}."))
     details.append(dict(placeId=p["placeId"],title=p["title"],address=("Чиланзар, у EVOS Chilanzar" if evos else ""),district="Chilonzor",lat=p["lat"],lon=p["lon"],cellId=p["cid"],score=p["score"],verdict=verdict,
       components=[dict(key=k,label=LBL[k],value=v,source=SRC[k]) for k,v in p["c"].items()],sections=secs,formats=[dict(format="coffee",score=p["score"])],
       **({"measurement":{"measurementId":"ms-demo-evos-7d","status":"done"}} if evos else {})))
@@ -82,7 +88,7 @@ options=[dict(days=1,label="1 день",gives="Суточный профиль �
 landlord={"id":"landlord-aziz","name":"Данные арендодателя","asOf":"2026-12-19"}
 passport=dict(passportId="pp-katortol-12",title="Катортол, 12",areaM2=48,freeFrom="2027-01-01",
   facts=[F("Площадь",48,landlord,"м²"),F("Жители в 500 м",9600,S["dasy"],"чел.",True),F("Общепит в 500 м",11,S["overture"])],shareUrl="/p/kt12-demo",
-  formats=[dict(format="coffee",score=71)],
+  formats=[dict(format="coffee",score=next(p["score"] for p in places if p["cid"]==EVOS_CELL))],
   requests=[dict(id="rq-1",format="minimarket",date="2026-12-17",status="new"),dict(id="rq-2",format="coffee",date="2026-12-18",status="in_progress"),dict(id="rq-3",format="lavash",date="2026-12-19",status="new")])
 users=[dict(id="user-dilshod",name="Дилшод",role="entrepreneur"),dict(id="user-aziz",name="Азиз",role="landlord")]
 os.makedirs(out,exist_ok=True)
