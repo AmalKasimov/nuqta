@@ -1,0 +1,268 @@
+// Контракты API бэкенд → фронт. Источник правды — docs/08-api-contracts.md.
+// Меняет только оркестратор, с записью в kb/product.md «Решения».
+import { z } from "zod";
+
+// ---------- Общее ----------
+export const Lang = z.enum(["ru", "uz"]);
+export type Lang = z.infer<typeof Lang>;
+
+export const SourceRef = z.object({ id: z.string().min(1), name: z.string().min(1), asOf: z.string().min(1) });
+export type SourceRef = z.infer<typeof SourceRef>;
+
+export const Fact = z.object({
+  label: z.string().min(1),
+  value: z.union([z.number(), z.string()]),
+  unit: z.string().optional(),
+  approx: z.boolean().optional(),
+  source: SourceRef,
+});
+export type Fact = z.infer<typeof Fact>;
+
+export const ApiError = z.object({ error: z.object({ code: z.string().min(1), message: z.string() }) });
+export type ApiError = z.infer<typeof ApiError>;
+
+export const Format = z.enum(["coffee", "lavash", "pharmacy", "minimarket"]);
+export type Format = z.infer<typeof Format>;
+
+const Lat = z.number().min(-90).max(90);
+const Lon = z.number().min(-180).max(180);
+const Score = z.number().min(0).max(100);
+const Share = z.number().min(0).max(1);
+
+// ---------- Карточки чата (§1) ----------
+export const ParsedFieldKey = z.enum(["format", "districts", "budget_usd", "rent_max_usd", "hours", "seating"]);
+export const ParsedField = z.object({
+  key: ParsedFieldKey,
+  value: z.union([z.string(), z.number(), z.array(z.string())]),
+  origin: z.enum(["from_text", "suggested"]),
+  confirmed: z.boolean(),
+});
+export type ParsedField = z.infer<typeof ParsedField>;
+
+export const Question = z.object({
+  key: z.string().min(1),
+  text: z.string().min(1),
+  options: z.array(z.object({ label: z.string(), value: z.string() })),
+});
+export type Question = z.infer<typeof Question>;
+
+export const MiniMap = z.object({
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  pins: z.array(z.object({ placeId: z.string(), n: z.number().int().positive(), lat: Lat, lon: Lon })),
+  cells: z.array(z.object({ id: z.string(), score: Score })).optional(),
+});
+export type MiniMap = z.infer<typeof MiniMap>;
+
+export const PlaceTeaser = z.object({
+  placeId: z.string().min(1),
+  n: z.number().int().positive(),
+  title: z.string().min(1),
+  score: Score,
+  reason: z.string().min(1),
+  lat: Lat,
+  lon: Lon,
+});
+export type PlaceTeaser = z.infer<typeof PlaceTeaser>;
+
+export const CardActionKind = z.enum([
+  "open_place", "compare", "open_map", "offer_measure", "order_measure",
+  "open_measurement", "share_passport", "edit_field", "answer",
+]);
+export const CardAction = z.object({ kind: CardActionKind, payload: z.record(z.string(), z.unknown()) });
+export type CardAction = z.infer<typeof CardAction>;
+
+export const PlaceSummary = z.object({
+  placeId: z.string().min(1),
+  title: z.string().min(1),
+  score: Score,
+  verdict: z.string().min(1),
+  facts: z.array(Fact).min(3).max(4),
+  actions: z.array(CardAction),
+});
+export type PlaceSummary = z.infer<typeof PlaceSummary>;
+
+export const MeasureDays = z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)]);
+export type MeasureDays = z.infer<typeof MeasureDays>;
+export const MeasureOption = z.object({ days: MeasureDays, label: z.string().min(1), gives: z.string().min(1) });
+export type MeasureOption = z.infer<typeof MeasureOption>;
+
+export const MeasureSummary = z.object({
+  passersWeekday: Fact,
+  passersWeekend: Fact.optional(),
+  peak: Fact,
+  foodClusterShare: Fact,
+  sparkline: z.array(z.number()), // часы 7..23
+  demo: z.boolean(),
+});
+export type MeasureSummary = z.infer<typeof MeasureSummary>;
+
+export const PassportSummary = z.object({
+  passportId: z.string().min(1),
+  title: z.string().min(1),
+  areaM2: z.number().positive(),
+  freeFrom: z.string().min(1),
+  facts: z.array(Fact),
+  shareUrl: z.string().min(1),
+});
+export type PassportSummary = z.infer<typeof PassportSummary>;
+
+export const Card = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("parsed"), id: z.string(), fields: z.array(ParsedField), missing: z.array(Question) }),
+  z.object({ type: z.literal("shortlist"), id: z.string(), requestId: z.string(), format: Format, map: MiniMap, places: z.array(PlaceTeaser) }),
+  z.object({ type: z.literal("place"), id: z.string(), place: PlaceSummary }),
+  z.object({ type: z.literal("measure_offer"), id: z.string(), placeId: z.string(), options: z.array(MeasureOption) }),
+  z.object({ type: z.literal("measure_result"), id: z.string(), measurementId: z.string(), summary: MeasureSummary }),
+  z.object({ type: z.literal("passport"), id: z.string(), passport: PassportSummary }),
+  z.object({ type: z.literal("question"), id: z.string(), question: Question }),
+]);
+export type Card = z.infer<typeof Card>;
+
+// ---------- POST /api/chat (SSE) ----------
+export const ChatRequest = z
+  .object({ sessionId: z.string().min(1), message: z.string(), lang: Lang.optional(), action: CardAction.optional() })
+  .refine((r) => r.message.trim().length > 0 || r.action !== undefined, { message: "message or action required" });
+export type ChatRequest = z.infer<typeof ChatRequest>;
+
+export const ChatTextEvent = z.object({ delta: z.string() });
+export const ChatCardEvent = z.object({ card: Card });
+export const ChatDoneEvent = z.object({ messageId: z.string().min(1), scripted: z.boolean().optional() });
+export const ChatErrorEvent = z.object({ code: z.string().min(1), message: z.string() });
+export const ChatEventSchemas = { text: ChatTextEvent, card: ChatCardEvent, done: ChatDoneEvent, error: ChatErrorEvent } as const;
+export type ChatEventName = keyof typeof ChatEventSchemas;
+
+export const ChatHistoryResponse = z.object({
+  messages: z.array(z.object({
+    id: z.string(), role: z.enum(["user", "bot"]), text: z.string(), cards: z.array(Card), createdAt: z.string(),
+  })),
+});
+export type ChatHistoryResponse = z.infer<typeof ChatHistoryResponse>;
+
+// ---------- §2 инструменты = REST ----------
+export const ParseRequestBody = z.object({ text: z.string().min(1) });
+export const ParseRequestResponse = z.object({ fields: z.array(ParsedField), missing: z.array(Question) });
+export type ParseRequestResponse = z.infer<typeof ParseRequestResponse>;
+
+export const ShortlistRequest = z.object({
+  format: Format,
+  districts: z.array(z.string()).optional(),
+  rentMaxUsd: z.number().positive().optional(),
+  near: z.object({ lat: Lat, lon: Lon, radiusM: z.number().positive() }).optional(),
+});
+export type ShortlistRequest = z.infer<typeof ShortlistRequest>;
+
+export const ShortlistResponse = z.object({
+  requestId: z.string().min(1),
+  shortlistId: z.string().min(1),
+  places: z.array(PlaceTeaser).min(3).max(4),
+  map: MiniMap,
+  relaxed: z.object({ rentMaxUsd: z.number(), extraPlaces: z.number().int() }).optional(),
+});
+export type ShortlistResponse = z.infer<typeof ShortlistResponse>;
+
+export const ComponentKey = z.enum(["resident", "daytime", "pyatak", "wealth", "momentum", "competition"]);
+export type ComponentKey = z.infer<typeof ComponentKey>;
+export const SectionKey = z.enum(["people", "nearby", "money", "district", "rent", "sources"]);
+
+export const PlaceDetail = z.object({
+  placeId: z.string().min(1),
+  title: z.string().min(1),
+  address: z.string(),
+  district: z.string().min(1),
+  lat: Lat,
+  lon: Lon,
+  cellId: z.string().min(1),
+  score: Score,
+  verdict: z.string().min(1),
+  components: z.array(z.object({ key: ComponentKey, label: z.string().min(1), value: Score, source: SourceRef })),
+  sections: z.array(z.object({
+    key: SectionKey,
+    title: z.string().min(1),
+    facts: z.array(Fact),
+    list: z.array(z.object({ name: z.string(), distanceM: z.number().nonnegative(), category: z.string() })).optional(),
+  })),
+  formats: z.array(z.object({ format: Format, score: Score })),
+  measurement: z.object({ measurementId: z.string(), status: z.string() }).optional(),
+});
+export type PlaceDetail = z.infer<typeof PlaceDetail>;
+
+export const CompareResponse = z.object({
+  rows: z.array(z.object({ key: z.string(), label: z.string(), values: z.array(Fact.nullable()) })),
+  bestIndex: z.number().int().nonnegative(),
+});
+export type CompareResponse = z.infer<typeof CompareResponse>;
+
+export const MeasureOptionsResponse = z.object({ options: z.array(MeasureOption) });
+export type MeasureOptionsResponse = z.infer<typeof MeasureOptionsResponse>;
+
+export const OrderMeasurementRequest = z.object({
+  placeId: z.string().min(1),
+  days: MeasureDays,
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type OrderMeasurementRequest = z.infer<typeof OrderMeasurementRequest>;
+export const OrderMeasurementResponse = z.object({ measurementId: z.string().min(1), status: z.literal("scheduled") });
+export type OrderMeasurementResponse = z.infer<typeof OrderMeasurementResponse>;
+
+export const AgeBand = z.enum(["15-24", "25-44", "45-64", "65+"]);
+export const MeasurementStatus = z.enum(["scheduled", "running", "done", "offline"]);
+export type MeasurementStatus = z.infer<typeof MeasurementStatus>;
+
+export const MeasurementDetail = z.object({
+  measurementId: z.string().min(1),
+  placeTitle: z.string().min(1),
+  days: z.number().int().positive(),
+  from: z.string(),
+  to: z.string(),
+  status: z.string(),
+  demo: z.boolean(),
+  calibration: z.object({ manualCount: z.number(), cameraCount: z.number(), errorPct: z.number() }).nullable(),
+  hourly: z.object({ weekday: z.array(z.number().nullable()), weekend: z.array(z.number().nullable()) }), // индекс 0 = 07:00
+  kpis: z.array(Fact),
+  cars: z.array(z.object({ model: z.string(), share: Share })),
+  incomeIndex: Fact,
+  audience: z.array(z.object({ ageBand: AgeBand, share: Share })),
+  womenShare: Share.nullable(),
+  zones: z.array(z.object({ id: z.string(), label: z.string(), kind: z.enum(["line", "zone"]) })),
+  quality: z.object({ hoursNoData: z.number().nonnegative(), cameraOkPct: z.number().min(0).max(100) }),
+});
+export type MeasurementDetail = z.infer<typeof MeasurementDetail>;
+
+export const StartPassportRequest = z.object({ address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1) });
+export type StartPassportRequest = z.infer<typeof StartPassportRequest>;
+export const StartPassportResponse = z.object({ passportId: z.string().min(1), placeId: z.string().min(1), shareToken: z.string().min(1) });
+export type StartPassportResponse = z.infer<typeof StartPassportResponse>;
+
+export const PassportDetail = PassportSummary.extend({
+  formats: z.array(z.object({ format: Format, score: Score })),
+  requests: z.array(z.object({ id: z.string(), format: Format, date: z.string(), status: z.enum(["new", "in_progress", "closed"]) })),
+  measurement: MeasurementDetail.optional(),
+});
+export type PassportDetail = z.infer<typeof PassportDetail>;
+/** GET /api/p/:token — публичная версия, без запросов арендаторов. */
+export const PublicPassport = PassportDetail.omit({ requests: true });
+export type PublicPassport = z.infer<typeof PublicPassport>;
+
+// ---------- Вторичные экраны ----------
+export const PlacesListResponse = z.array(PlaceTeaser);
+export const MeasurementsListResponse = z.object({
+  items: z.array(z.object({
+    measurementId: z.string(), placeTitle: z.string(), day: z.string(), days: z.number().int().positive(), status: MeasurementStatus,
+  })),
+});
+export type MeasurementsListResponse = z.infer<typeof MeasurementsListResponse>;
+
+const Geometry = z.object({ type: z.enum(["Polygon", "MultiPolygon"]), coordinates: z.array(z.unknown()) });
+export const GridFeatureCollection = z.object({
+  type: z.literal("FeatureCollection"),
+  features: z.array(z.object({
+    type: z.literal("Feature"), geometry: Geometry,
+    properties: z.object({ id: z.string(), score: Score, district: z.string() }),
+  })),
+});
+export const DistrictsFeatureCollection = z.object({
+  type: z.literal("FeatureCollection"),
+  features: z.array(z.object({
+    type: z.literal("Feature"), geometry: Geometry,
+    properties: z.object({ district: z.string(), population: z.number(), tradeGrowthPct: z.number(), bestScore: Score }),
+  })),
+});

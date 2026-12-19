@@ -1,0 +1,201 @@
+{
+  "measurementId": "ms-demo-evos-7d",
+  "placeTitle": "EVOS Chilanzar",
+  "days": 7,
+  "from": "2026-12-08",
+  "to": "2026-12-14",
+  "status": "done",
+  "demo": true,
+  "calibration": {
+    "manualCount": 212,
+    "cameraCount": 205,
+    "errorPct": 3.3
+  },
+  "hourly": {
+    "weekday": [
+      218,
+      445,
+      514,
+      475,
+      485,
+      574,
+      633,
+      583,
+      554,
+      603,
+      732,
+      949,
+      880,
+      801,
+      613,
+      455,
+      326
+    ],
+    "weekend": [
+      85,
+      163,
+      241,
+      326,
+      390,
+      468,
+      496,
+      503,
+      496,
+      510,
+      538,
+      630,
+      595,
+      567,
+      468,
+      368,
+      276
+    ]
+  },
+  "kpis": [
+    {
+      "label": "Прохожих в будний день",
+      "value": 9840,
+      "source": {
+        "id": "nuqta-camera-demo",
+        "name": "Замер Nuqta у двери (демо-данные)",
+        "asOf": "2026-12-14"
+      },
+      "unit": "чел./день",
+      "approx": true
+    },
+    {
+      "label": "Прохожих в выходной",
+      "value": 7120,
+      "source": {
+        "id": "nuqta-camera-demo",
+        "name": "Замер Nuqta у двери (демо-данные)",
+        "asOf": "2026-12-14"
+      },
+      "unit": "чел./день",
+      "approx": true
+    },
+    {
+      "label": "Пиковый час",
+      "value": "18–19",
+      "source": {
+        "id": "nuqta-camera-demo",
+        "name": "Замер Nuqta у двери (демо-данные)",
+        "asOf": "2026-12-14"
+      }
+    },
+    {
+      "label": "Сворачивают в кластер общепита",
+      "value": 14,
+      "source": {
+        "id": "nuqta-camera-demo",
+        "name": "Замер Nuqta у двери (демо-данные)",
+        "asOf": "2026-12-14"
+      },
+      "unit": "%"
+    },
+    {
+      "label": "Машин в день",
+      "value": 4300,
+      "source": {
+        "id": "nuqta-camera-demo",
+        "name": "Замер Nuqta у двери (демо-данные)",
+        "asOf": "2026-12-14"
+      },
+      "unit": "авто/день",
+      "approx": true
+    }
+  ],
+  "cars": [
+    {
+      "model": "Cobalt",
+      "share": 0.24
+    },
+    {
+      "model": "Spark",
+      "share": 0.21
+    },
+    {
+      "model": "Nexia 3",
+      "share": 0.14
+    },
+    {
+      "model": "Gentra",
+      "share": 0.11
+    },
+    {
+      "model": "Damas",
+      "share": 0.08
+    },
+    {
+      "model": "Matiz",
+      "share": 0.08
+    },
+    {
+      "model": "Malibu",
+      "share": 0.05
+    },
+    {
+      "model": "Tracker",
+      "share": 0.04
+    },
+    {
+      "model": "другое",
+      "share": 0.05
+    }
+  ],
+  "incomeIndex": {
+    "label": "Индекс дохода по машинам",
+    "value": 0.92,
+    "source": {
+      "id": "nuqta-camera-demo",
+      "name": "Замер Nuqta у двери (демо-данные)",
+      "asOf": "2026-12-14"
+    },
+    "approx": true
+  },
+  "audience": [
+    {
+      "ageBand": "15-24",
+      "share": 0.26
+    },
+    {
+      "ageBand": "25-44",
+      "share": 0.44
+    },
+    {
+      "ageBand": "45-64",
+      "share": 0.22
+    },
+    {
+      "ageBand": "65+",
+      "share": 0.08
+    }
+  ],
+  "womenShare": 0.48,
+  "zones": [
+    {
+      "id": "line-sidewalk",
+      "label": "Тротуар мимо двери",
+      "kind": "line"
+    },
+    {
+      "id": "zone-entrance",
+      "label": "Наш вход",
+      "kind": "zone"
+    },
+    {
+      "id": "zone-food",
+      "label": "Кластер общепита",
+      "kind": "zone"
+    },
+    {
+      "id": "zone-stop",
+      "label": "Остановка",
+      "kind": "zone"
+    }
+  ],
+  "quality": {
+    "hoursNoData": 0,
+    "cameraOkPct": 98
+  }
+}
