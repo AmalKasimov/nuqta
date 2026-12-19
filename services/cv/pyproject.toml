@@ -1,0 +1,15 @@
+[project]
+name = "nuqta-cv"
+version = "0.1.0"
+description = "Nuqta: подсчёт потока на устройстве, наружу только агрегаты по 15 минут"
+requires-python = ">=3.11,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+# Тяжёлые зависимости нужны только для реального видео; тесты и --synthetic работают без них.
+detect = ["ultralytics>=8.3", "opencv-python-headless>=4.10"]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

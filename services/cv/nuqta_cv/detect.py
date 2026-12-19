@@ -1,0 +1,70 @@
+"""Реальное видео: YOLO + ByteTrack (ultralytics, AGPL — для хакатона ок; для продакшна RF-DETR, Apache).
+Кадры идут потоком (stream=True), на диск ничего не пишется (save=False), вырезки для классификаторов живут только в памяти."""
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from typing import Any
+
+from .aggregate import Observation
+
+# COCO: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
+COCO_CLASSES = {0: "person", 1: "bike", 2: "car", 3: "moto", 5: "bus", 7: "truck"}
+# Классификатор: кроп (numpy BGR) → (метка, уверенность). Метка машины — модель; метка аудитории — "25-44_f".
+Classifier = Callable[[Any], tuple[str | None, float]]
+
+
+def yolo_classifier(weights: str) -> Classifier:
+    """Классификатор ultralytics (classify-веса). Весов в репо нет: без них модель «другое», возраст «неизвестно»."""
+    from ultralytics import YOLO
+
+    model = YOLO(weights)
+
+    def run(crop: Any) -> tuple[str | None, float]:
+        r = model.predict(crop, verbose=False, save=False)[0]
+        if r.probs is None:
+            return None, 0.0
+        return r.names[int(r.probs.top1)], float(r.probs.top1conf)
+
+    return run
+
+
+def observations(
+    video: str, *, start_ts: float, weights: str = "yolo11n.pt", conf: float = 0.3,
+    car_clf: Classifier | None = None, audience_clf: Classifier | None = None,
+) -> Iterator[tuple[float, list[Observation]]]:
+    """Кадр за кадром: (ts, наблюдения). Видео читается потоком, ничего не сохраняется."""
+    import cv2
+    from ultralytics import YOLO
+
+    cap = cv2.VideoCapture(video)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    cap.release()  # только метаданные
+    model = YOLO(weights)
+    stream = model.track(
+        source=video, stream=True, persist=True, tracker="bytetrack.yaml", conf=conf,
+        classes=list(COCO_CLASSES), verbose=False, save=False, save_txt=False, save_crop=False,
+    )
+    for i, r in enumerate(stream):
+        ts = start_ts + i / fps
+        out: list[Observation] = []
+        boxes = r.boxes
+        if boxes is not None and boxes.id is not None:
+            for xyxy, tid, cls_id in zip(boxes.xyxy.tolist(), boxes.id.int().tolist(), boxes.cls.int().tolist()):
+                cls = COCO_CLASSES.get(cls_id)
+                if cls is None:
+                    continue
+                x1, y1, x2, y2 = xyxy
+                kw: dict[str, Any] = {}
+                crop = None
+                if (cls == "car" and car_clf) or (cls == "person" and audience_clf):
+                    crop = r.orig_img[max(int(y1), 0):int(y2), max(int(x1), 0):int(x2)]
+                if cls == "car" and car_clf and crop is not None and crop.size:
+                    label, c = car_clf(crop)
+                    kw = {"make_model": label, "model_conf": c}
+                elif cls == "person" and audience_clf and crop is not None and crop.size:
+                    label, c = audience_clf(crop)
+                    if label and "_" in label:
+                        age, gender = label.split("_", 1)
+                        kw = {"age_band": age, "gender": gender, "attr_conf": c}
+                out.append(Observation(ts, int(tid), cls, ((x1 + x2) / 2, y2), **kw))
+        yield ts, out

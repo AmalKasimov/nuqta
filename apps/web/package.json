@@ -14,6 +14,7 @@
     "@types/react-dom": "^19.3.0"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@nuqta/contracts": "workspace:^",
     "@nuqta/db": "workspace:^",
     "@nuqta/fixtures": "workspace:^",

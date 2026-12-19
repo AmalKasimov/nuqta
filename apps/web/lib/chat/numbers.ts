@@ -1,0 +1,28 @@
+// Проверка «каждая цифра есть в результатах инструментов».
+const NUM_RE = /\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
+
+export function extractNumbers(text: string): number[] {
+  return [...text.matchAll(NUM_RE)].map((m) => Number(m[0].replace(/[\s ]/g, "").replace(",", "."))).filter(Number.isFinite);
+}
+
+/** Все числа из JSON-значения (числа и числа внутри строк) + длины массивов, индексы и доли в процентах. */
+export function collectNumbers(value: unknown, into = new Set<number>()): Set<number> {
+  if (typeof value === "number") {
+    into.add(value);
+    if (value > 0 && value < 1) into.add(Math.round(value * 100));
+  } else if (typeof value === "string") {
+    for (const n of extractNumbers(value)) into.add(n);
+  } else if (Array.isArray(value)) {
+    for (let i = 1; i <= value.length; i++) into.add(i);
+    for (const v of value) collectNumbers(v, into);
+  } else if (value && typeof value === "object") {
+    for (const v of Object.values(value)) collectNumbers(v, into);
+  }
+  return into;
+}
+
+export function ungroundedNumbers(text: string, ...sources: unknown[]): number[] {
+  const allowed = new Set<number>();
+  for (const s of sources) collectNumbers(s, allowed);
+  return extractNumbers(text).filter((n) => !allowed.has(n));
+}

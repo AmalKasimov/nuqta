@@ -1,0 +1,112 @@
+// parse_request: текст → ParsedField[] + Question[]. Правила + словарь; координаты не выдумываем:
+// «рядом с X» уходит в геокодер (Nominatim), не нашёл — вопрос с вариантами.
+import type { Format, Lang, ParsedField, ParseRequestResponse, Question } from "@nuqta/contracts";
+import {
+  DINE_IN_RE, DISTRICTS, FORMAT_WORDS, HOURS_RE, MONEY_RE, NEAR_RE, RENT_WORDS, ROUND_CLOCK, TAKEAWAY_RE,
+} from "./prompts/lexicon";
+import { STRINGS, t } from "./prompts/strings";
+
+export type GeoHit = { displayName: string; district?: string };
+export type Geocoder = (query: string) => Promise<GeoHit | null>;
+
+const FORMATS = Object.keys(FORMAT_WORDS) as Format[];
+
+function detectFormat(text: string): Format | undefined {
+  return FORMATS.find((f) => FORMAT_WORDS[f].test(text));
+}
+
+export function detectDistricts(text: string): string[] {
+  return DISTRICTS.filter((d) => d.re.test(text)).map((d) => d.name);
+}
+
+function toNumber(raw: string, suffix?: string): number {
+  const n = Number(raw.replace(/[\s ]/g, ""));
+  return suffix ? n * 1000 : n;
+}
+
+/** Суммы в долларах: делим на «аренда» (слово рядом слева) и бюджет. */
+export function detectMoney(text: string): { budget?: number; rent?: number } {
+  const out: { budget?: number; rent?: number } = {};
+  for (const m of text.matchAll(MONEY_RE)) {
+    const value = toNumber(m[1] ?? m[3] ?? "", m[2] ?? m[4]);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 25), m.index ?? 0);
+    if (RENT_WORDS.test(before)) out.rent ??= value;
+    else out.budget ??= value;
+  }
+  return out;
+}
+
+function detectHours(text: string): string | undefined {
+  if (ROUND_CLOCK.test(text)) return "00:00-24:00";
+  const m = HOURS_RE.exec(text);
+  if (m?.[1] && m[2]) return `${m[1].padStart(2, "0")}:00-${m[2].padStart(2, "0")}:00`;
+  return undefined;
+}
+
+function field(key: ParsedField["key"], value: ParsedField["value"]): ParsedField {
+  return { key, value, origin: "from_text", confirmed: false };
+}
+
+export function formatQuestion(lang: Lang): Question {
+  return {
+    key: "format",
+    text: t(lang, "questionFormat"),
+    options: FORMATS.map((f) => ({ label: STRINGS[lang].formats[f], value: f })),
+  };
+}
+
+export function districtQuestion(lang: Lang, geo = false): Question {
+  return {
+    key: "districts",
+    text: t(lang, geo ? "questionDistrictGeo" : "questionDistrict"),
+    options: DISTRICTS.slice(0, 6).map((d) => ({ label: d.name, value: d.name })),
+  };
+}
+
+export async function parseRequest(text: string, lang: Lang = "ru", geocode?: Geocoder): Promise<ParseRequestResponse> {
+  const fields: ParsedField[] = [];
+  const missing: Question[] = [];
+
+  const format = detectFormat(text);
+  if (format) fields.push(field("format", format));
+  else missing.push(formatQuestion(lang));
+
+  let districts = detectDistricts(text);
+  let geoFailed = false;
+  if (districts.length === 0) {
+    const near = NEAR_RE.exec(text)?.[1]?.trim();
+    if (near && geocode) {
+      const hit = await geocode(near).catch(() => null);
+      const byName = hit?.district ? detectDistricts(hit.district) : [];
+      if (byName.length) districts = byName;
+      else geoFailed = true;
+    }
+  }
+  if (districts.length) fields.push(field("districts", districts));
+  else missing.push(districtQuestion(lang, geoFailed));
+
+  const { budget, rent } = detectMoney(text);
+  if (budget !== undefined) fields.push(field("budget_usd", budget));
+  if (rent !== undefined) fields.push(field("rent_max_usd", rent));
+  const hours = detectHours(text);
+  if (hours) fields.push(field("hours", hours));
+  if (TAKEAWAY_RE.test(text)) fields.push(field("seating", "takeaway"));
+  else if (DINE_IN_RE.test(text)) fields.push(field("seating", "dine_in"));
+
+  return { fields, missing };
+}
+
+/** Nominatim: только Узбекистан, без выдумывания: нет результата — null. */
+export function nominatimGeocoder(fetchFn: typeof fetch = fetch, base = "https://nominatim.openstreetmap.org"): Geocoder {
+  return async (query) => {
+    const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uz&q=${encodeURIComponent(`${query}, Tashkent`)}`;
+    const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { display_name?: string; address?: Record<string, string> }[];
+    const row = rows[0];
+    if (!row?.display_name) return null;
+    const a = row.address ?? {};
+    return { displayName: row.display_name, district: a.city_district ?? a.suburb ?? a.county };
+  };
+}
