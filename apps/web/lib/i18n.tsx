@@ -3,10 +3,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { I18nProvider, type Locale, type Messages } from "@nuqta/ui-kit";
 import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
+// Тексты экранов по зонам агентов (docs/04): chat — fe-a, place — fe-b, measure — fe-c.
+import ruChat from "../messages/ru/chat.json";
+import ruPlace from "../messages/ru/place.json";
+import ruMeasure from "../messages/ru/measure.json";
+import uzChat from "../messages/uz/chat.json";
+import uzPlace from "../messages/uz/place.json";
+import uzMeasure from "../messages/uz/measure.json";
 
 import { LOCALE_COOKIE } from "./i18n-locale";
 export { LOCALE_COOKIE, parseLocale } from "./i18n-locale";
-export const dictionaries: Record<Locale, Messages> = { ru, uz };
+export const dictionaries: Record<Locale, Messages> = {
+  ru: { ...ru, ...ruChat, ...ruPlace, ...ruMeasure },
+  uz: { ...uz, ...uzChat, ...uzPlace, ...uzMeasure },
+};
 
 interface LocaleCtx {
   locale: Locale;

@@ -1,18 +1,14 @@
 "use client";
 import { useState } from "react";
-import { ToastProvider, useT } from "@nuqta/ui-kit";
+import { useT } from "@nuqta/ui-kit";
 import { Composer, Glow, Header, ModeSwitch, type Mode } from "@/components/shell";
-import { Drawer } from "@/components/shell";
+import { useShell } from "./AppShell";
 import { Pulse } from "@/components/motion";
 import { useLocaleState } from "@/lib/i18n";
 
 // Временная оболочка. Экраны S1–S12 верстают fe-a/b/c; здесь только Header + ModeSwitch + Composer + Glow, без вызовов API.
 export default function Page() {
-  return (
-    <ToastProvider>
-      <Shell />
-    </ToastProvider>
-  );
+  return <Shell />;
 }
 
 function Shell() {
@@ -20,12 +16,12 @@ function Shell() {
   const { locale, setLocale } = useLocaleState();
   const [mode, setMode] = useState<Mode>("pick");
   const [focused, setFocused] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const { openMenu } = useShell();
   return (
     <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
       <Glow active={focused} />
       <div className="relative z-10 flex flex-1 flex-col">
-        <Header onMenu={() => setMenu(true)} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
+        <Header onMenu={openMenu} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
         <div className="px-[var(--screen-pad)]">
           <ModeSwitch value={mode} onChange={setMode} />
         </div>
@@ -38,9 +34,6 @@ function Shell() {
         placeholder={mode === "pick" ? t("shell.composer.placeholderPick") : t("shell.composer.placeholderAddress")}
         onFocusChange={setFocused}
       />
-      <Drawer open={menu} onClose={() => setMenu(false)}>
-        <p className="text-ink-2">{t("drawer.empty")}</p>
-      </Drawer>
     </div>
   );
 }
