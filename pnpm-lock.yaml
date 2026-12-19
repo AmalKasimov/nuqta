@@ -64,7 +64,14 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/db: {}
+  packages/db:
+    dependencies:
+      '@nuqta/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      '@nuqta/fixtures':
+        specifier: workspace:^
+        version: link:../fixtures
 
   packages/fixtures:
     dependencies:
