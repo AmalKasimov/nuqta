@@ -48,3 +48,12 @@ export const INTENT = {
   passport: /паспорт|passport|pasport/i,
   order: /закаж|заказать|неделю|7 дней|order/i,
 };
+
+/** «первый», «второй», «№3», «3-й», «birinchi»… → индекс в шорт-листе (0 — по умолчанию). */
+const ORDINALS = [/перв|birinchi/i, /втор|ikkinchi/i, /трет|uchinchi/i, /четв|to'rtinchi/i];
+export function ordinalIndex(text: string): number {
+  const digit = /(?:^|\s)(?:№\s*)?([1-4])(?:\s|$|-?(?:й|ой|ый|chi))/i.exec(text)?.[1];
+  if (digit) return Number(digit) - 1;
+  const i = ORDINALS.findIndex((re) => re.test(text));
+  return i < 0 ? 0 : i;
+}

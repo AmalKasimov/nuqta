@@ -10,7 +10,8 @@ import {
 } from "./interview";
 import { narrate } from "./narrate";
 import type { Geocoder } from "./parse";
-import { INTENT } from "./prompts/lexicon";
+import { INTERVIEW } from "./prompts/interview-text";
+import { INTENT, ordinalIndex } from "./prompts/lexicon";
 import { fmtNum, t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 
@@ -144,7 +145,7 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
         const id = str(p.placeId), days = Number(p.days), date = str(p.startDate);
         if (!id || !days) break;
         if (date) return orderMeasure(ctx, id, days, date, phase());
-        return reply([startDateCard(newId(), lang, ctx.today, { placeId: id, days })], INTERVIEW_TEXT(lang));
+        return reply([startDateCard(newId(), lang, ctx.today, { placeId: id, days })], INTERVIEW[lang].startDate.short);
       }
       case "simulate_measure": {
         const id = str(p.measurementId);
@@ -190,7 +191,6 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
   return interview(ctx, slots, false, { retryAddress: failed });
 }
 
-const INTERVIEW_TEXT = (lang: Lang) => (lang === "uz" ? "Qachon boshlaymiz?" : "Когда начать?");
 
 async function orderMeasure(ctx: FlowCtx, placeId: string, days: number, date: string, slots: ChatSlotsEvent): Promise<FlowResult> {
   const { data, sessionId, lang, newId } = ctx;
@@ -212,8 +212,7 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
   const ev = progress(slots, "analyze");
   const sl = lastOf(ctx.history, "shortlist");
   const place = lastOf(ctx.history, "place");
-  const nth = /(?:^|\s)(?:№\s*)?([1-4])(?:\s|$|-?(?:й|ой|ый))|перв|втор|трет|четв/i.exec(message);
-  const idx = nth ? (nth[1] ? Number(nth[1]) - 1 : ["перв", "втор", "трет", "четв"].findIndex((w) => nth[0].toLowerCase().includes(w))) : 0;
+  const idx = ordinalIndex(message);
   const placeId = sl?.places[Math.max(0, idx)]?.placeId ?? place?.place.placeId;
   const base: FlowResult = { text: "", cards: [], slots: ev, freeform: true };
   if (INTENT.passport.test(message)) {

@@ -1,14 +1,14 @@
 // Живой режим: Claude с tool use. Инструменты исполняются через DataSource, карточки строит бэкенд.
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Card, CardAction, Lang, PlaceDetail, Slots } from "@nuqta/contracts";
-import { Format, Slots as SlotsSchema } from "@nuqta/contracts";
-import { DISTRICTS } from "./prompts/lexicon";
+import { Slots as SlotsSchema } from "@nuqta/contracts";
 import { narrate } from "./narrate";
 import { collectNumbers, extractNumbers } from "./numbers";
 import { extractSystemPrompt, lineSystemPrompt, sayPrompt, systemPrompt } from "./prompts/system";
 import { t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 import { runTool, TOOL_DEFS, type ToolDeps } from "./tools";
+import { SET_SLOTS } from "./prompts/tool-defs";
 export type TurnResult = { text: string; cards: Card[] };
 
 export const SONNET = "claude-sonnet-5-5";
@@ -109,25 +109,6 @@ export async function modelVerdict(client: LlmClient, d: PlaceDetail, lang: Lang
   return extractNumbers(line).every((n) => allowed.has(n)) ? line : undefined;
 }
 
-const SET_SLOTS = {
-  name: "set_slots",
-  description: "Записать слоты, которые явно есть в сообщении. Чего нет в тексте — не заполнять.",
-  input_schema: {
-    type: "object",
-    properties: {
-      mode: { type: "string", enum: ["pick", "address", "landlord"], description: "landlord — человек сдаёт помещение; address — проверить свой адрес; pick — подобрать место" },
-      format: { type: "string", enum: [...Format.options, "other"] },
-      districts: { type: "array", items: { type: "string", enum: DISTRICTS.map((d) => d.name) } },
-      any_area: { type: "boolean", description: "человек просит подобрать район сам" },
-      address: { type: "string", description: "адрес или ориентир дословно из текста" },
-      rent_max_usd: { type: "number" },
-      sqm_max: { type: "number" },
-      hours: { type: "string", enum: ["morning", "day", "evening", "24h"] },
-      area_m2: { type: "number", description: "площадь помещения арендодателя" },
-      free_from: { type: "string", description: "YYYY-MM-DD, если дата названа" },
-    },
-  },
-} as const;
 
 /** Haiku извлекает слоты (docs/09 фаза 1); заполняет только пустые, числа и адрес обязаны быть в тексте. */
 export async function haikuSlots(client: LlmClient, text: string, slots: Slots, pending: string | undefined, lang: Lang, signal?: AbortSignal): Promise<Slots> {

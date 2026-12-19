@@ -6,7 +6,7 @@ type Q = { text: string; options: Chip[] };
 type Dict = {
   format: Q; formatOther: string; area: Q; address: Q; addressRetry: string; rentBudget: Q; sqm: Q; hours: Q;
   areaM2: Q; freeFrom: { text: string; now: string; nextMonth: string; in3Months: string };
-  startDate: { text: string; tomorrow: string; dayAfter: string; monday: string };
+  startDate: { text: string; short: string; tomorrow: string; dayAfter: string; monday: string };
   simulate: { text: string; button: string };
   showResults: string;
 };
@@ -35,7 +35,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     ] },
     areaM2: { text: "Какая площадь помещения?", options: [{ label: "30 м²", value: "30" }, { label: "50 м²", value: "50" }, { label: "80 м²", value: "80" }] },
     freeFrom: { text: "С какого числа свободно?", now: "Уже свободно", nextMonth: "С 1-го числа", in3Months: "Через 3 месяца" },
-    startDate: { text: "Когда начать замер?", tomorrow: "Завтра", dayAfter: "Послезавтра", monday: "С понедельника" },
+    startDate: { text: "Когда начать замер?", short: "Когда начать?", tomorrow: "Завтра", dayAfter: "Послезавтра", monday: "С понедельника" },
     simulate: { text: "Замер заказан. Показать, как будет выглядеть результат?", button: "Перемотать до результата (демо)" },
     showResults: "Хватит, покажи",
   },
@@ -62,7 +62,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     ] },
     areaM2: { text: "Xona maydoni qancha?", options: [{ label: "30 m²", value: "30" }, { label: "50 m²", value: "50" }, { label: "80 m²", value: "80" }] },
     freeFrom: { text: "Qaysi sanadan bo'sh?", now: "Hozir bo'sh", nextMonth: "Oyning 1-sanasidan", in3Months: "3 oydan keyin" },
-    startDate: { text: "O'lchovni qachon boshlaymiz?", tomorrow: "Ertaga", dayAfter: "Indinga", monday: "Dushanbadan" },
+    startDate: { text: "O'lchovni qachon boshlaymiz?", short: "Qachon boshlaymiz?", tomorrow: "Ertaga", dayAfter: "Indinga", monday: "Dushanbadan" },
     simulate: { text: "O'lchov buyurtma qilindi. Natija qanday ko'rinishini ko'rsataymi?", button: "Natijagacha o'tkazish (demo)" },
     showResults: "Yetarli, ko'rsat",
   },
