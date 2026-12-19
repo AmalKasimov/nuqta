@@ -3,6 +3,8 @@ import { vi } from "vitest";
 
 export type Mode = "fixtures" | "supabase";
 export const modes: Mode[] = process.env.NEXT_PUBLIC_SUPABASE_URL ? ["fixtures", "supabase"] : ["fixtures"];
+/** Карта в supabase-режиме требует PostGIS; локальный стенд scripts/local-supabase без него (NUQTA_NO_POSTGIS=1). */
+export const mapModes: Mode[] = modes.filter((m) => m === "fixtures" || !process.env.NUQTA_NO_POSTGIS);
 export const SESSION = "route-test-session";
 
 /** Fresh module graph per mode, so getData() caches a source of that kind. */

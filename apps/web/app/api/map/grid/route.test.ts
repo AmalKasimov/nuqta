@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { GridFeatureCollection } from "@nuqta/contracts";
-import { get, loadRoute, modes } from "../../_lib/test-utils";
+import { get, loadRoute, mapModes as modes } from "../../_lib/test-utils";
 
 describe.each(modes)("GET /api/map/grid [%s]", (mode) => {
   let route: typeof import("./route");
