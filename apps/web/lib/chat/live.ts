@@ -24,6 +24,8 @@ export function replyParams(model: string, maxTokens: number): { model: string; 
   if (model === SONNET) return { model, max_tokens: maxTokens, thinking: { type: "between_tools" } } as never;
   return { model, max_tokens: maxTokens };
 }
+/** Технические id (measurementId, placeId, …) модели не нужны: без них она их и не перескажет. */
+const withoutIds = (key: string, value: unknown) => (/^(id|\w+Id)$/.test(key) ? undefined : value);
 /** Текст ответа, только если модель закончила сама (не упёрлась в лимит). */
 const finishedText = (res: Anthropic.Message): string =>
   res.stop_reason === "max_tokens" ? "" : res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
@@ -159,7 +161,7 @@ export async function haikuSlots(client: LlmClient, text: string, slots: Slots, 
 /** Текст ответа по результату анализа (1–2 предложения, «вы»). Цифра не из результата → undefined (остаётся шаблон). */
 export async function modelSay(client: LlmClient, analyzed: unknown, fallback: string, lang: Lang, model: string, signal?: AbortSignal): Promise<string | undefined> {
   const res = await client.messages.create(
-    { ...replyParams(model, 200), system: sayPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ result: analyzed, draft: fallback }) }] },
+    { ...replyParams(model, 200), system: sayPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ result: analyzed, draft: fallback }, withoutIds) }] },
     { signal },
   );
   const line = finishedText(res);

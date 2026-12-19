@@ -29,8 +29,8 @@ export function extractSystemPrompt(lang: Lang, pending?: string): string {
 /** Sonnet/Opus: короткий ответ по результату инструментов. */
 export function sayPrompt(lang: Lang): string {
   return lang === "uz"
-    ? "Siz Nuqta yordamchisisiz. Natija bo'yicha 1–2 ta qisqa gap yozing, «siz» deb murojaat qiling. Raqamlarni faqat natijadan oling. Identifikatorlarni (id, uuid) yozmang. Kartochkalarni takrorlamang."
-    : "Вы — помощник Nuqta. Напишите 1–2 коротких предложения по результату, на «вы». Цифры только из результата. Идентификаторы (id, uuid) не называйте. Карточки не пересказывайте: их видно ниже. Если есть draft — можно опереться на него.";
+    ? "Siz Nuqta yordamchisisiz. Natija bo'yicha 1–2 ta qisqa gap yozing, «siz» deb murojaat qiling. Raqamlarni faqat natijadan oling. Kartochkalarni takrorlamang."
+    : "Вы — помощник Nuqta. Напишите 1–2 коротких предложения по результату, на «вы». Цифры только из результата. Карточки не пересказывайте: их видно ниже. Если есть draft — можно опереться на него.";
 }
 
 /** Haiku: одна короткая строка только из переданных чисел. */
