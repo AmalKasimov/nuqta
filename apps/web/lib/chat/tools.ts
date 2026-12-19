@@ -19,7 +19,7 @@ const inputs = {
   offer_measurement: z.object({ placeId: z.string().min(1) }),
   order_measurement: z.object({ placeId: z.string().min(1), days: MeasureDays, startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   get_measurement: z.object({ measurementId: z.string().min(1) }),
-  start_passport: z.object({ address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1) }),
+  start_passport: z.object({ address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1), lat: z.number().optional(), lon: z.number().optional() }),
 } as const;
 
 export type ToolName = keyof typeof inputs;
@@ -35,22 +35,22 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     }
     case "find_shortlist": {
       const req = inputs.find_shortlist.parse(rawInput);
-      const r = await data.findShortlist(sessionId, req);
+      const r = await data.findShortlist(sessionId, req, lang);
       return { result: r, cards: [cards.shortlistCard(newId(), req.format, r)] };
     }
     case "get_place": {
       const { placeId, format } = inputs.get_place.parse(rawInput);
-      const d = await data.getPlace(placeId, format as Format | undefined);
+      const d = await data.getPlace(placeId, format as Format | undefined, lang);
       const verdict = await deps.verdict?.(d);
       return { result: d, cards: [cards.placeCard(newId(), d, verdict)] };
     }
     case "compare": {
       const { ids, format } = inputs.compare.parse(rawInput);
-      return { result: await data.compare(ids, format), cards: [] };
+      return { result: await data.compare(ids, format, lang), cards: [] };
     }
     case "offer_measurement": {
       const { placeId } = inputs.offer_measurement.parse(rawInput);
-      const r = await data.getMeasureOptions(placeId);
+      const r = await data.getMeasureOptions(placeId, lang);
       return { result: r, cards: [cards.measureOfferCard(newId(), placeId, r)] };
     }
     case "order_measurement": {
@@ -59,13 +59,13 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     }
     case "get_measurement": {
       const { measurementId } = inputs.get_measurement.parse(rawInput);
-      const m = await data.getMeasurement(measurementId);
+      const m = await data.getMeasurement(measurementId, lang);
       return { result: m, cards: [cards.measureResultCard(newId(), m)] };
     }
     case "start_passport": {
       const req = inputs.start_passport.parse(rawInput);
       const started = await data.startPassport(sessionId, req);
-      const detail = await data.getPassport(started.passportId);
+      const detail = await data.getPassport(started.passportId, lang);
       return { result: { ...started, passport: detail }, cards: [cards.passportCard(newId(), detail)] };
     }
     default:

@@ -9,11 +9,16 @@ export type Lang = z.infer<typeof Lang>;
 export const SourceRef = z.object({ id: z.string().min(1), name: z.string().min(1), asOf: z.string().min(1) });
 export type SourceRef = z.infer<typeof SourceRef>;
 
+/** Метка факта для карточки (docs/09): «много конкурентов», «выше среднего по району». tone — цвет метки. */
+export const FactTag = z.object({ text: z.string().min(1), tone: z.enum(["good", "bad", "neutral"]) });
+export type FactTag = z.infer<typeof FactTag>;
+
 export const Fact = z.object({
   label: z.string().min(1),
   value: z.union([z.number(), z.string()]),
   unit: z.string().optional(),
   approx: z.boolean().optional(),
+  tag: FactTag.optional(),
   source: SourceRef,
 });
 export type Fact = z.infer<typeof Fact>;
@@ -69,6 +74,8 @@ export const CardActionKind = z.enum([
   "open_measurement", "share_passport", "edit_field", "answer",
   /** Демо: «перемотать» заказанный замер до готового (синтетика, demo: true). payload: { measurementId } */
   "simulate_measure",
+  /** Интервью (docs/09): «Хватит, покажи» — перейти к анализу с тем, что собрано. */
+  "show_results",
 ]);
 export const CardAction = z.object({ kind: CardActionKind, payload: z.record(z.string(), z.unknown()) });
 export type CardAction = z.infer<typeof CardAction>;
@@ -109,6 +116,35 @@ export const PassportSummary = z.object({
 });
 export type PassportSummary = z.infer<typeof PassportSummary>;
 
+// ---------- Интервью (docs/09-chat-interview.md) ----------
+export const SlotKey = z.enum(["format", "area", "address", "rentBudget", "sqm", "hours", "areaM2", "freeFrom"]);
+export type SlotKey = z.infer<typeof SlotKey>;
+/** Слоты хранит фронт и шлёт обратно с каждым запросом; сервер без состояния. */
+export const Slots = z.object({
+  /** pick — «подобрать место»; address — «мой адрес»; landlord — паспорт точки для арендодателя. */
+  mode: z.enum(["pick", "address", "landlord"]).optional(),
+  /** other — формат, который мы пока не скорим (салон красоты и т. п.). */
+  format: z.union([Format, z.literal("other")]).optional(),
+  /** Районы (канонические имена) или "any" — «не знаю, подберите». */
+  area: z.union([z.array(z.string().min(1)).min(1), z.literal("any")]).optional(),
+  address: z.string().min(1).optional(),
+  /** Координаты адреса — только из геокодера, не выдумываются. */
+  point: z.object({ lat: Lat, lon: Lon }).optional(),
+  rentBudget: z.object({ minUsd: z.number().nonnegative().optional(), maxUsd: z.number().positive().optional() }).optional(),
+  sqm: z.object({ min: z.number().nonnegative().optional(), max: z.number().positive().optional() }).optional(),
+  hours: z.enum(["morning", "day", "evening", "24h"]).optional(),
+  /** Арендодатель: площадь помещения и дата, с которой свободно. */
+  areaM2: z.number().positive().optional(),
+  freeFrom: z.string().optional(),
+});
+export type Slots = z.infer<typeof Slots>;
+export const QuestionOption = z.object({ label: z.string().min(1), value: z.string().min(1), icon: z.string().optional() });
+export type QuestionOption = z.infer<typeof QuestionOption>;
+export const ChatSlotsEvent = z.object({
+  slots: Slots, filled: z.number().int().nonnegative(), total: z.number().int().positive(), phase: z.enum(["collect", "analyze"]),
+});
+export type ChatSlotsEvent = z.infer<typeof ChatSlotsEvent>;
+
 export const Card = z.discriminatedUnion("type", [
   z.object({ type: z.literal("parsed"), id: z.string(), fields: z.array(ParsedField), missing: z.array(Question) }),
   z.object({ type: z.literal("shortlist"), id: z.string(), requestId: z.string(), format: Format, map: MiniMap, places: z.array(PlaceTeaser) }),
@@ -116,13 +152,18 @@ export const Card = z.discriminatedUnion("type", [
   z.object({ type: z.literal("measure_offer"), id: z.string(), placeId: z.string(), options: z.array(MeasureOption) }),
   z.object({ type: z.literal("measure_result"), id: z.string(), measurementId: z.string(), summary: MeasureSummary }),
   z.object({ type: z.literal("passport"), id: z.string(), passport: PassportSummary }),
-  z.object({ type: z.literal("question"), id: z.string(), question: Question }),
+  z.object({ type: z.literal("question"), id: z.string(), slot: z.string().min(1), text: z.string().min(1), options: z.array(QuestionOption), allowFree: z.boolean() }),
 ]);
 export type Card = z.infer<typeof Card>;
 
 // ---------- POST /api/chat (SSE) ----------
 export const ChatRequest = z
-  .object({ sessionId: z.string().min(1), message: z.string(), lang: Lang.optional(), action: CardAction.optional() })
+  .object({
+    sessionId: z.string().min(1), message: z.string(), lang: Lang.optional(), action: CardAction.optional(),
+    slots: Slots.optional(),
+    /** «Глубокий отчёт»: анализ на claude-opus-5-5 вместо claude-sonnet-5-5. */
+    deep: z.boolean().optional(),
+  })
   .refine((r) => r.message.trim().length > 0 || r.action !== undefined, { message: "message or action required" });
 export type ChatRequest = z.infer<typeof ChatRequest>;
 
@@ -130,7 +171,7 @@ export const ChatTextEvent = z.object({ delta: z.string() });
 export const ChatCardEvent = z.object({ card: Card });
 export const ChatDoneEvent = z.object({ messageId: z.string().min(1), scripted: z.boolean().optional() });
 export const ChatErrorEvent = z.object({ code: z.string().min(1), message: z.string() });
-export const ChatEventSchemas = { text: ChatTextEvent, card: ChatCardEvent, done: ChatDoneEvent, error: ChatErrorEvent } as const;
+export const ChatEventSchemas = { text: ChatTextEvent, card: ChatCardEvent, slots: ChatSlotsEvent, done: ChatDoneEvent, error: ChatErrorEvent } as const;
 export type ChatEventName = keyof typeof ChatEventSchemas;
 
 export const ChatHistoryResponse = z.object({
@@ -230,7 +271,11 @@ export const MeasurementDetail = z.object({
 });
 export type MeasurementDetail = z.infer<typeof MeasurementDetail>;
 
-export const StartPassportRequest = z.object({ address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1) });
+export const StartPassportRequest = z.object({
+  address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1),
+  /** Точка адреса (геокодер). Без неё в паспорте только данные арендодателя, без фактов вокруг и скоров. */
+  lat: Lat.optional(), lon: Lon.optional(),
+});
 export type StartPassportRequest = z.infer<typeof StartPassportRequest>;
 export const StartPassportResponse = z.object({ passportId: z.string().min(1), placeId: z.string().min(1), shareToken: z.string().min(1) });
 export type StartPassportResponse = z.infer<typeof StartPassportResponse>;

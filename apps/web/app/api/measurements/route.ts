@@ -1,14 +1,14 @@
 import { OrderMeasurementRequest } from "@nuqta/contracts";
 import { getData } from "@/lib/data";
 import { errorResponse, sessionIdFrom } from "@/lib/http";
-import { readJson, sessionFor } from "../_lib/handlers";
+import { langBody, langParam, readJson, sessionFor } from "../_lib/handlers";
 
 export const runtime = "nodejs";
 
 /** GET /api/measurements?sessionId= */
 export async function GET(req: Request): Promise<Response> {
   try {
-    return Response.json(await getData().listMeasurements(sessionFor(req)));
+    return Response.json(await getData().listMeasurements(sessionFor(req), langParam(new URL(req.url))));
   } catch (e) {
     return errorResponse(e);
   }
@@ -18,7 +18,9 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   try {
     const sessionId = sessionIdFrom(req);
-    const body = OrderMeasurementRequest.parse(await readJson(req));
+    const raw = await readJson(req);
+    langBody(raw);
+    const body = OrderMeasurementRequest.parse(raw);
     return Response.json(await getData().orderMeasurement(sessionId, body));
   } catch (e) {
     return errorResponse(e);

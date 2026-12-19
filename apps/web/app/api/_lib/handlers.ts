@@ -1,5 +1,5 @@
 // Small helpers shared by the REST route handlers (docs/08 section 2).
-import { Format } from "@nuqta/contracts";
+import { Format, Lang } from "@nuqta/contracts";
 import { DataError } from "@/lib/data";
 import { sessionIdFrom } from "@/lib/http";
 
@@ -17,6 +17,24 @@ export function formatParam(url: URL): Format | undefined {
   if (raw === null) return undefined;
   const parsed = Format.safeParse(raw);
   if (!parsed.success) throw new DataError("bad_request", `format must be one of ${Format.options.join("|")}`);
+  return parsed.data;
+}
+
+/** `?lang=ru|uz` (docs/08): default ru; an unknown value is a 400. */
+export function langParam(url: URL): Lang {
+  return parseLang(url.searchParams.get("lang"));
+}
+
+/** `lang` in a POST body (docs/08): default ru; an unknown value is a 400. */
+export function langBody(body: unknown): Lang {
+  const raw = body && typeof body === "object" && "lang" in body ? (body as { lang: unknown }).lang : null;
+  return parseLang(raw);
+}
+
+function parseLang(raw: unknown): Lang {
+  if (raw === null || raw === undefined) return "ru";
+  const parsed = Lang.safeParse(raw);
+  if (!parsed.success) throw new DataError("bad_request", `lang must be one of ${Lang.options.join("|")}`);
   return parsed.data;
 }
 

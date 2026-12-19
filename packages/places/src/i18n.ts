@@ -1,0 +1,132 @@
+// Тексты карточек места на ru/uz. Данные, не логика: шаблоны собирает build.ts из чисел.
+import type { ComponentKey, Format, Lang } from "@nuqta/contracts";
+
+export const DISTRICT_NAMES: Record<string, { ru: string; uz: string }> = {
+  Chilonzor: { ru: "Чиланзар", uz: "Chilonzor" },
+  Yunusobod: { ru: "Юнусабад", uz: "Yunusobod" },
+  "Mirzo Ulugbek": { ru: "Мирзо-Улугбек", uz: "Mirzo Ulug'bek" },
+  Yakkasaroy: { ru: "Яккасарай", uz: "Yakkasaroy" },
+  Shayhontohur: { ru: "Шайхантахур", uz: "Shayxontohur" },
+  Mirobod: { ru: "Мирабад", uz: "Mirobod" },
+  Olmazor: { ru: "Алмазар", uz: "Olmazor" },
+  Sergeli: { ru: "Сергели", uz: "Sergeli" },
+  Yashnobod: { ru: "Яшнабад", uz: "Yashnobod" },
+  Uchtepa: { ru: "Учтепа", uz: "Uchtepa" },
+  Bektemir: { ru: "Бектемир", uz: "Bektemir" },
+  Yangihayot: { ru: "Янгихаёт", uz: "Yangihayot" },
+  "Yangi Toshkent": { ru: "Янги Ташкент", uz: "Yangi Toshkent" },
+};
+export const districtName = (d: string, lang: Lang) => DISTRICT_NAMES[d]?.[lang] ?? d;
+
+type Dict = {
+  near: (district: string, landmark: string) => string;
+  quarter: (district: string) => string;
+  formatNoun: Record<Format, string>;
+  formatGen: Record<Format, string>;
+  components: Record<ComponentKey, string>;
+  sections: { people: string; nearby: string; money: string; district: string; rent: string; sources: string };
+  f: {
+    residents: string; women: string; youth: string; buildings: string; apartments: string;
+    food: string; competitors300: (f: Format) => string; competitors500: (f: Format) => string; atms: string; cameras: string;
+    wage: string; districtPop: string; tradeGrowth: string; newMsb: string;
+    rentMedian: string; rentListings: string; rentUnknown: string; areaM2: string;
+  };
+  units: { people: string; pct: string; wage: string; usdMonth: string; m2: string; pcs: string };
+  tags: {
+    manyCompetitors: string; fewCompetitors: string; noCompetitors: string;
+    aboveDistrict: string; belowDistrict: string; atDistrict: string; strongCluster: string; weakCluster: string;
+    approxCoords: string;
+  };
+  verdict: { strong: (f: Format) => string; ok: (f: Format) => string; weak: (f: Format) => string; risky: (f: Format, n: number) => string };
+  reason: { top: (a: string, av: number, b: string, bv: number) => string; tie: (n: number, a: string, b: string) => string; rentUnknown: string };
+  sourceName: Record<string, string>;
+  scoreLabel: string;
+};
+
+const RU: Dict = {
+  near: (d, l) => `${d}, у ${l}`,
+  quarter: (d) => `${d}, центр квартала`,
+  formatNoun: { coffee: "кофейня", lavash: "лаваш", pharmacy: "аптека", minimarket: "минимаркет" },
+  formatGen: { coffee: "кофейни", lavash: "лавашной", pharmacy: "аптеки", minimarket: "минимаркета" },
+  components: { resident: "Жители рядом", daytime: "Дневной поток", pyatak: "Пятак (общепит рядом)", wealth: "Платёжеспособность", momentum: "Динамика района", competition: "Мало конкурентов" },
+  sections: { people: "Люди рядом", nearby: "Что рядом", money: "Деньги", district: "Район", rent: "Аренда", sources: "Источники" },
+  f: {
+    residents: "Жители в 500 м", women: "Женщины", youth: "Молодёжь 15–24", buildings: "Зданий в квартале 500 м", apartments: "Многоэтажек в квартале",
+    food: "Общепит в 500 м",
+    competitors300: (f) => `Конкуренты (${RU.formatNoun[f]}) в 300 м`, competitors500: (f) => `Конкуренты (${RU.formatNoun[f]}) в 500 м`,
+    atms: "Банкоматы в 500 м", cameras: "Камеры МВД в 500 м",
+    wage: "Средняя зарплата МСБ в районе", districtPop: "Население района", tradeGrowth: "Рост торговых субъектов за год", newMsb: "Новые МСБ на 1000 жителей",
+    rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Аренда рядом неизвестна", areaM2: "Площадь",
+  },
+  units: { people: "чел.", pct: "%", wage: "млн сум/мес", usdMonth: "$/мес", m2: "м²", pcs: "шт." },
+  tags: {
+    manyCompetitors: "много конкурентов", fewCompetitors: "мало конкурентов", noCompetitors: "конкурентов нет",
+    aboveDistrict: "выше среднего по району", belowDistrict: "ниже среднего по району", atDistrict: "на уровне района",
+    strongCluster: "сильный пятак", weakCluster: "слабый пятак", approxCoords: "координаты объявлений приблизительные",
+  },
+  verdict: {
+    strong: (f) => `Сильное место для ${RU.formatGen[f]}`,
+    ok: (f) => `Нормальное место для ${RU.formatGen[f]}, стоит проверить замером`,
+    weak: (f) => `Слабое место для ${RU.formatGen[f]}`,
+    risky: (f, n) => `${cap(RU.formatNoun[f])} рискованно: ${n} конкурентов рядом`,
+  },
+  reason: {
+    top: (a, av, b, bv) => `${a} ${av} из 100, ${b.toLowerCase()} ${bv} из 100.`,
+    tie: (n, a, b) => `Скор как у №${n}, но точный ниже (${a} против ${b}).`,
+    rentUnknown: "Аренда рядом неизвестна.",
+  },
+  sourceName: {
+    "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, банкоматы ЦБ",
+    "egov-mvd-cameras": "data.egov.uz, камеры МВД", "nuqta-dasymetric": "Дасиметрия Nuqta (SIAT 246 × здания Overture)", "meta-hrsl": "Meta HRSL, доли",
+    "siat-246": "SIAT, население районов", "siat-2157": "SIAT, субъекты торговли", "siat-3377": "SIAT, зарплата МСБ", "olx-rent": "OLX.uz, аренда коммерческой недвижимости",
+    "nuqta-score": "Скоринг Nuqta по гриду 500 м",
+  },
+  scoreLabel: "Скор",
+};
+
+const UZ: Dict = {
+  near: (d, l) => `${d}, ${l} yonida`,
+  quarter: (d) => `${d}, kvartal markazi`,
+  formatNoun: { coffee: "qahvaxona", lavash: "lavash", pharmacy: "dorixona", minimarket: "minimarket" },
+  formatGen: { coffee: "qahvaxona", lavash: "lavashxona", pharmacy: "dorixona", minimarket: "minimarket" },
+  components: { resident: "Yaqin aholi", daytime: "Kunduzgi oqim", pyatak: "Umumiy ovqatlanish yaqinda", wealth: "To'lov qobiliyati", momentum: "Tuman dinamikasi", competition: "Raqobatchilar kam" },
+  sections: { people: "Yaqindagi odamlar", nearby: "Yaqinda nima bor", money: "Pul", district: "Tuman", rent: "Ijara", sources: "Manbalar" },
+  f: {
+    residents: "500 m ichida aholi", women: "Ayollar", youth: "Yoshlar 15–24", buildings: "500 m kvartaldagi binolar", apartments: "Kvartaldagi ko'p qavatli uylar",
+    food: "500 m ichida ovqatlanish joylari",
+    competitors300: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 300 m ichida`, competitors500: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 500 m ichida`,
+    atms: "500 m ichida bankomatlar", cameras: "500 m ichida IIV kameralari",
+    wage: "Tumanda KOB o'rtacha ish haqi", districtPop: "Tuman aholisi", tradeGrowth: "Savdo subyektlari yillik o'sishi", newMsb: "1000 aholiga yangi KOB",
+    rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "Yaqin atrofda ijara noma'lum", areaM2: "Maydon",
+  },
+  units: { people: "kishi", pct: "%", wage: "mln so'm/oy", usdMonth: "$/oy", m2: "m²", pcs: "ta" },
+  tags: {
+    manyCompetitors: "raqobatchilar ko'p", fewCompetitors: "raqobatchilar kam", noCompetitors: "raqobatchilar yo'q",
+    aboveDistrict: "tuman o'rtachasidan yuqori", belowDistrict: "tuman o'rtachasidan past", atDistrict: "tuman darajasida",
+    strongCluster: "kuchli savdo nuqtasi", weakCluster: "kuchsiz savdo nuqtasi", approxCoords: "e'lon koordinatalari taxminiy",
+  },
+  verdict: {
+    strong: (f) => `${cap(UZ.formatGen[f])} uchun kuchli joy`,
+    ok: (f) => `${cap(UZ.formatGen[f])} uchun o'rtacha joy, o'lchov bilan tekshirish kerak`,
+    weak: (f) => `${cap(UZ.formatGen[f])} uchun kuchsiz joy`,
+    risky: (f, n) => `${cap(UZ.formatNoun[f])} xavfli: yaqinda ${n} ta raqobatchi`,
+  },
+  reason: {
+    top: (a, av, b, bv) => `${a} 100 dan ${av}, ${b.toLowerCase()} 100 dan ${bv}.`,
+    tie: (n, a, b) => `Ball №${n} bilan teng, lekin aniq ball pastroq (${a} va ${b}).`,
+    rentUnknown: "Yaqin atrofda ijara noma'lum.",
+  },
+  sourceName: {
+    "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, MB bankomatlari",
+    "egov-mvd-cameras": "data.egov.uz, IIV kameralari", "nuqta-dasymetric": "Nuqta dasimetriyasi (SIAT 246 × Overture binolari)", "meta-hrsl": "Meta HRSL, ulushlar",
+    "siat-246": "SIAT, tumanlar aholisi", "siat-2157": "SIAT, savdo subyektlari", "siat-3377": "SIAT, KOB ish haqi", "olx-rent": "OLX.uz, tijorat ko'chmas mulk ijarasi",
+    "nuqta-score": "Nuqta 500 m to'r bo'yicha skoringi",
+  },
+  scoreLabel: "Ball",
+};
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export const PLACE_DICT: Record<Lang, Dict> = { ru: RU, uz: UZ };

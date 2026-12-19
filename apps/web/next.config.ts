@@ -1,11 +1,17 @@
 import type { NextConfig } from "next";
 
+// Места, шорт-листы, паспорта и карта в обоих режимах считаются из data/ (@nuqta/places) — эти файлы едут в бандл Vercel.
+const DATA_FILES = [
+  "../../data/grid_500m_tashkent.csv",
+  "../../data/grid_500m_tashkent.geojson",
+  "../../data/districts_tashkent.csv",
+  "../../data/raw/derived/points.json",
+  "../../data/raw/derived/cell_population.csv",
+];
+
 const config: NextConfig = {
-  transpilePackages: ["@nuqta/contracts", "@nuqta/db", "@nuqta/fixtures", "@nuqta/score"],
-  // /api/map/* в режиме fixtures читает data/ с диска — включаем файлы в бандл Vercel.
+  transpilePackages: ["@nuqta/contracts", "@nuqta/db", "@nuqta/fixtures", "@nuqta/score", "@nuqta/measure", "@nuqta/places"],
   outputFileTracingRoot: new URL("../..", import.meta.url).pathname,
-  outputFileTracingIncludes: {
-    "/api/map/*": ["../../data/grid_500m_tashkent.geojson", "../../data/grid_500m_tashkent.csv", "../../data/districts_tashkent.csv"],
-  },
+  outputFileTracingIncludes: { "/api/**": DATA_FILES },
 };
 export default config;

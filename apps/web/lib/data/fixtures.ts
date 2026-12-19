@@ -1,20 +1,29 @@
-// Адаптер DATA_SOURCE=fixtures: отдаёт сид из @nuqta/fixtures, состояние сессий — в памяти процесса.
+// Адаптер DATA_SOURCE=fixtures: места и шорт-листы считает @nuqta/places из data/ (любой формат, район, адрес),
+// замеры — @nuqta/measure; состояние сессий (сохранённые места, заказы, паспорта) — в памяти процесса.
 import { randomUUID } from "node:crypto";
-import type {
-  CompareResponse, Fact, Format, Lang, MeasurementsListResponse, PassportDetail, PlaceDetail, PlaceTeaser,
-} from "@nuqta/contracts";
+import type { MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
 import {
   DEMO_MEASUREMENTS, addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
   type MeasurementData,
 } from "@nuqta/measure";
+import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
 import { now } from "../clock";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
 
 type Ordered = { sessionId: string; data: MeasurementData };
 
+export function shortlistIds(req: { format: string; districts?: string[]; rentMaxUsd?: number; near?: { lat: number; lon: number; radiusM: number } }) {
+  const key = [req.format, (req.districts ?? []).join("+") || "all", req.rentMaxUsd ?? "any", req.near ? `${req.near.lat.toFixed(4)},${req.near.lon.toFixed(4)},${req.near.radiusM}` : ""].join("|");
+  let h = 0;
+  for (const ch of key) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  const id = (h >>> 0).toString(36);
+  return { requestId: `req-${id}`, shortlistId: `sl-${id}` };
+}
+
 export function createFixturesSource(): DataSource {
+  const world = fx.world;
   const savedPlaces = new Map<string, Map<string, PlaceTeaser>>();
   const ordered = new Map<string, Ordered>(); // measurementId → заказ сессии
   const demoById = new Map(DEMO_MEASUREMENTS.map((m) => [m.measurementId, m]));
@@ -23,69 +32,44 @@ export function createFixturesSource(): DataSource {
     if (!m) throw new DataError("not_found", `measurement ${id} not found`);
     return m;
   };
-  const passports = new Map<string, { detail: PassportDetail; placeId: string; shareToken: string }>([
-    [fx.passportKatortol.passport.passportId, { detail: fx.passportKatortol.passport, placeId: fx.passportKatortol.placeId, shareToken: fx.passportKatortol.shareToken }],
-  ]);
-
-  const withMeasurement = (d: PassportDetail, lang: Lang): PassportDetail =>
-    d.measurement ? { ...d, measurement: renderMeasurement(measurementData(d.measurement.measurementId), lang) } : d;
-
-  const place = (id: string): PlaceDetail => {
-    const p = fx.places.find((x) => x.placeId === id);
-    if (!p) throw new DataError("not_found", `place ${id} not found`);
-    return p;
+  const passports = new Map<string, fx.PassportRecord>([[fx.passportKatortolRecord.passportId, fx.passportKatortolRecord]]);
+  const renderPassport = (r: fx.PassportRecord, lang: "ru" | "uz") => ({
+    ...fx.renderPassport(r, lang),
+    ...(r.measurementId ? { measurement: renderMeasurement(measurementData(r.measurementId), lang) } : {}),
+  });
+  const placeOrThrow = (id: string) => {
+    const ref = resolvePlace(world, id);
+    if (!ref) throw new DataError("not_found", `place ${id} not found`);
+    return ref;
   };
-  const scoreFor = (p: PlaceDetail, format: Format) => p.formats.find((f) => f.format === format)?.score;
 
   return {
     kind: "fixtures",
 
-    async findShortlist(sessionId, req) {
-      const { request, response } = fx.shortlistCoffeeChilonzor;
-      const districtOk = !req.districts?.length || req.districts.every((d) => request.districts?.includes(d));
-      if (req.format !== request.format || !districtOk || req.near) {
-        throw new DataError("not_found", "fixtures contain only the coffee / Chilonzor shortlist");
-      }
+    async findShortlist(sessionId, req, lang = "ru") {
+      const built = buildShortlist(world, req, lang);
+      if (!built) throw new DataError("not_found", "fewer than 3 scored places match this request");
       const saved = savedPlaces.get(sessionId) ?? new Map<string, PlaceTeaser>();
-      for (const t of response.places) saved.set(t.placeId, t);
+      for (const t of built.places) saved.set(t.placeId, t);
       savedPlaces.set(sessionId, saved);
-      return response;
+      return { ...shortlistIds(req), places: built.places, map: built.map, ...(built.relaxed ? { relaxed: built.relaxed } : {}) };
     },
 
-    async getPlace(id, format) {
-      const p = place(id);
-      if (format && scoreFor(p, format) === undefined) throw new DataError("not_found", `no ${format} score for ${id}`);
+    async getPlace(id, format = "coffee", lang = "ru") {
+      const p = buildPlace(world, id, format, lang);
+      if (!p) throw new DataError("not_found", `place ${id} not found`);
       return p;
     },
 
-    async compare(ids, format = "coffee"): Promise<CompareResponse> {
+    async compare(ids, format = "coffee", lang = "ru") {
       if (ids.length < 2) throw new DataError("bad_request", "compare needs at least 2 ids");
-      const ps = ids.map(place);
-      const keys = ps[0]!.components.map((c) => c.key);
-      const rows: CompareResponse["rows"] = [
-        {
-          key: "score",
-          label: "Скор",
-          values: ps.map((p): Fact | null => {
-            const s = scoreFor(p, format);
-            return s === undefined ? null : { label: "Скор", value: s, source: fx.SCORE_SOURCE };
-          }),
-        },
-        ...keys.map((key) => ({
-          key,
-          label: ps[0]!.components.find((c) => c.key === key)!.label,
-          values: ps.map((p): Fact | null => {
-            const c = p.components.find((x) => x.key === key);
-            return c ? { label: c.label, value: c.value, source: c.source } : null;
-          }),
-        })),
-      ];
-      const scores = ps.map((p) => scoreFor(p, format) ?? -1);
-      return { rows, bestIndex: scores.indexOf(Math.max(...scores)) };
+      const c = buildCompare(world, ids, format, lang);
+      if (!c) throw new DataError("not_found", `one of places ${ids.join(",")} not found`);
+      return c;
     },
 
     async getMeasureOptions(placeId, lang = "ru") {
-      place(placeId);
+      placeOrThrow(placeId);
       return { options: measureOptions(lang) };
     },
 
@@ -98,12 +82,13 @@ export function createFixturesSource(): DataSource {
     },
 
     async orderMeasurement(sessionId, req) {
-      const p = place(req.placeId);
+      placeOrThrow(req.placeId);
+      const title = buildPlace(world, req.placeId, "coffee", "ru")!.title;
       const measurementId = randomUUID();
       ordered.set(measurementId, {
         sessionId,
         data: scheduledMeasurement({
-          measurementId, placeTitle: p.title, days: req.days, from: req.startDate,
+          measurementId, placeTitle: title, days: req.days, from: req.startDate,
           to: addDays(req.startDate, req.days - 1), asOf: now().toISOString().slice(0, 10),
         }),
       });
@@ -126,28 +111,29 @@ export function createFixturesSource(): DataSource {
       return [...(savedPlaces.get(sessionId)?.values() ?? [])];
     },
 
-    async startPassport(_sessionId, req) {
+    async startPassport(sessionId, req) {
       const passportId = randomUUID();
       const shareToken = randomUUID().slice(0, 8);
-      const placeId = randomUUID();
-      const detail: PassportDetail = {
-        passportId, title: req.address, areaM2: req.areaM2, freeFrom: req.freeFrom, facts: [],
-        shareUrl: `/p/${shareToken}`, formats: [], requests: [],
-      };
-      passports.set(passportId, { detail, placeId, shareToken });
+      const hasPoint = req.lat !== undefined && req.lon !== undefined;
+      const placeId = hasPoint && passportFacts(world, req.lat!, req.lon!) ? pointPlaceId(req.lat!, req.lon!) : `pp-${passportId}`;
+      passports.set(passportId, {
+        passportId, title: req.address, areaM2: req.areaM2, freeFrom: req.freeFrom,
+        lat: hasPoint ? req.lat! : null, lon: hasPoint ? req.lon! : null, shareToken, ownerId: `session-${sessionId}`, placeId,
+        landlordSourceAsOf: now().toISOString().slice(0, 10), requests: [],
+      });
       return { passportId, placeId, shareToken };
     },
 
     async getPassport(id, lang = "ru") {
       const p = passports.get(id);
       if (!p) throw new DataError("not_found", `passport ${id} not found`);
-      return withMeasurement(p.detail, lang);
+      return renderPassport(p, lang);
     },
 
     async getPublicPassport(token, lang = "ru") {
       const p = [...passports.values()].find((x) => x.shareToken === token);
       if (!p) throw new DataError("not_found", `passport token ${token} not found`);
-      const { requests: _requests, ...pub } = withMeasurement(p.detail, lang);
+      const { requests: _requests, ...pub } = renderPassport(p, lang);
       return pub;
     },
   };

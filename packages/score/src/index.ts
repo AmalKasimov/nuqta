@@ -5,5 +5,6 @@ export { percentileRanks } from "./percentile";
 export { FORMAT_WEIGHTS } from "./weights";
 export { scoreCell } from "./score";
 export { shortlist, rankCells, compareScored } from "./shortlist";
+export type { CsvRow } from "./grid";
 export { cellsFromGridCsv, cellsFromGridRows, parseCsv, rawComponents, COMPONENT_SOURCES, COMPETITOR_COLUMN } from "./grid";
 export * from "./types";

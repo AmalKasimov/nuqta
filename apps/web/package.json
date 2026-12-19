@@ -19,6 +19,7 @@
     "@nuqta/db": "workspace:^",
     "@nuqta/fixtures": "workspace:^",
     "@nuqta/measure": "workspace:^",
+    "@nuqta/places": "workspace:^",
     "@nuqta/score": "workspace:^",
     "@supabase/supabase-js": "^2",
     "next": "^16.5.3",

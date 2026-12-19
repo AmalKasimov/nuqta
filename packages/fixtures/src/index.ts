@@ -1,31 +1,66 @@
-// Фикстуры = сид БД (CLAUDE.md). Числа open data — из data/ (см. generate.py), числа камеры — демо.
-// Меняет только оркестратор. Каждая фикстура проходит zod-схему из @nuqta/contracts при импорте.
+// Фикстуры = сид БД (CLAUDE.md). Места и шорт-лист собирает @nuqta/places из data/ (живой расчёт, не копия),
+// замеры и тариф — @nuqta/measure, паспорт и пользователи — data/*.json. Всё проходит zod-схемы при импорте.
 import { z } from "zod";
 import { EVOS_DEMO, KATORTOL_DEMO, measureOptions as renderOptions, renderMeasurement } from "@nuqta/measure";
+import { buildPlace, buildShortlist, passportFacts } from "@nuqta/places";
+import { loadWorld } from "@nuqta/places/node";
 import {
-  MeasureOption, MeasurementDetail, PassportDetail, PlaceDetail, ShortlistRequest, ShortlistResponse,
+  Fact, Format, Lang, MeasureOption, MeasurementDetail, PassportDetail, PlaceDetail, ShortlistRequest, ShortlistResponse,
 } from "@nuqta/contracts";
-import shortlistJson from "../data/shortlist-coffee-chilonzor.json" with { type: "json" };
-import placesJson from "../data/places.json" with { type: "json" };
 import passportJson from "../data/passport-katortol-12.json" with { type: "json" };
 import usersJson from "../data/users.json" with { type: "json" };
 
-export const shortlistCoffeeChilonzor = z
-  .object({ request: ShortlistRequest, response: ShortlistResponse })
-  .parse(shortlistJson);
-export const places = z.array(PlaceDetail).parse(placesJson);
-// Замеры и тариф — из @nuqta/measure (язык-нейтральные данные, рендер ru для сида).
+export const world = loadWorld();
+
+/** Запрос демо (docs/08 §3): кофейня, Чиланзар, аренда до $700. */
+export const DEMO_REQUEST: ShortlistRequest = { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 };
+const built = buildShortlist(world, DEMO_REQUEST, "ru")!;
+export const shortlistCoffeeChilonzor = z.object({ request: ShortlistRequest, response: ShortlistResponse }).parse({
+  request: DEMO_REQUEST,
+  response: { requestId: "req-demo-coffee-chilonzor", shortlistId: "sl-demo-coffee-chilonzor", places: built.places, map: built.map },
+});
+export const places = z.array(PlaceDetail).parse(built.places.map((t) => buildPlace(world, t.placeId, "coffee", "ru")));
+
 export const measurementDemoEvos = MeasurementDetail.parse(renderMeasurement(EVOS_DEMO, "ru"));
 export const measurementDemoKatortol = MeasurementDetail.parse(renderMeasurement(KATORTOL_DEMO, "ru"));
 export const measureOptions = z.array(MeasureOption).parse(renderOptions("ru"));
-export const passportKatortol = z
-  .object({ passport: PassportDetail, placeId: z.string(), shareToken: z.string(), ownerId: z.string() })
-  .parse({ ...passportJson, passport: { ...passportJson.passport, measurement: measurementDemoKatortol } });
+
+/** Паспорт в язык-нейтральном виде: факты и форматы считаются по точке при рендере. */
+export const PassportRecord = z.object({
+  passportId: z.string(), title: z.string(), areaM2: z.number().positive(), freeFrom: z.string(),
+  lat: z.number().nullable(), lon: z.number().nullable(), shareToken: z.string(), ownerId: z.string(), placeId: z.string(),
+  measurementId: z.string().optional(), landlordSourceAsOf: z.string(),
+  requests: PassportDetail.shape.requests,
+});
+export type PassportRecord = z.infer<typeof PassportRecord>;
+export const passportKatortolRecord = PassportRecord.parse(passportJson);
+
+const LANDLORD = { ru: { name: "Данные арендодателя", area: "Площадь", unit: "м²" }, uz: { name: "Ijaraga beruvchi ma'lumotlari", area: "Maydon", unit: "m²" } } as const;
+
+/** Рендер паспорта на языке lang (без замера — его подставляет адаптер). */
+export function renderPassport(r: PassportRecord, lang: Lang = "ru"): Omit<PassportDetail, "measurement"> {
+  const l = LANDLORD[lang];
+  const area = Fact.parse({ label: l.area, value: r.areaM2, unit: l.unit, source: { id: `landlord-${r.ownerId}`, name: l.name, asOf: r.landlordSourceAsOf } });
+  const around = r.lat !== null && r.lon !== null ? passportFacts(world, r.lat, r.lon, lang) : null;
+  return {
+    passportId: r.passportId, title: r.title, areaM2: r.areaM2, freeFrom: r.freeFrom,
+    facts: [area, ...(around?.facts ?? [])], shareUrl: `/p/${r.shareToken}`,
+    formats: around?.formats ?? [], requests: r.requests,
+  };
+}
+
+export const passportKatortol = {
+  passport: PassportDetail.parse({ ...renderPassport(passportKatortolRecord, "ru"), measurement: measurementDemoKatortol }),
+  placeId: passportKatortolRecord.placeId,
+  shareToken: passportKatortolRecord.shareToken,
+  ownerId: passportKatortolRecord.ownerId,
+};
 export const users = z
   .array(z.object({ id: z.string(), name: z.string(), role: z.enum(["entrepreneur", "landlord"]) }))
   .parse(usersJson);
 
 export const EVOS_PLACE_ID = "evos-chilanzar";
+export type { Format };
 
 /** Источник итогового скора (а не отдельной компоненты) — для Fact «Скор» в compare. */
 export const SCORE_SOURCE = { id: "nuqta-score", name: "Скоринг Nuqta по гриду 500 м", asOf: "2026-12-16" } as const;

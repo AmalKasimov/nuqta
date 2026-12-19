@@ -19,13 +19,21 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     // docs/08 §3: 4 лучших и их скоры
     const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
     expect(cells).toEqual([["C01395", 72], ["C01331", 72], ["C01330", 71], ["C01529", 71]]);
+    // Демо-запрос с арендой ≤ $700: C01529 отсеивается медианой OLX в 1 км, четвёртым становится C01396.
+    const demo = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }));
+    expect(demo.places.map((p) => p.score)).toEqual([72, 72, 71, 70]);
+    expect(demo.places.every((p) => !/C\d{5}/.test(p.title))).toBe(true);
+    // любой формат и район, uz
+    for (const format of ["lavash", "pharmacy", "minimarket"] as const) {
+      ShortlistResponse.parse(await ds.findShortlist(sid, { format, districts: ["Yunusobod"] }, "uz"));
+    }
     const evos = PlaceDetail.parse(await ds.getPlace(EVOS_PLACE_ID, "coffee"));
     const facts = evos.sections.flatMap((s) => s.facts);
     const residents = facts.find((f) => f.label.startsWith("Жители в 500"));
     expect(residents?.approx).toBe(true);
     expect(Number(residents?.value)).toBeGreaterThanOrEqual(1000);
     expect(facts.map((f) => [f.label, f.value])).toEqual(expect.arrayContaining([
-      ["Общепит в 500 м", 11], ["Банкоматы в 500 м", 32], ["Камеры МВД в 500 м", 8],
+      ["Общепит в 500 м", 12], ["Банкоматы в 500 м", 32], ["Камеры МВД в 500 м", 8],
     ]));
     CompareResponse.parse(await ds.compare(sl.places.slice(0, 3).map((p) => p.placeId), "coffee"));
     PlacesListResponse.parse(await ds.listPlaces(sid));
@@ -33,7 +41,14 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
 
   it("measurements", async () => {
     MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID));
-    OrderMeasurementResponse.parse(await ds.orderMeasurement(sid, { placeId: EVOS_PLACE_ID, days: 7, startDate: "2026-12-21" }));
+    const ordered = OrderMeasurementResponse.parse(await ds.orderMeasurement(sid, { placeId: EVOS_PLACE_ID, days: 7, startDate: "2026-12-21" }));
+    const pending = MeasurementDetail.parse(await ds.getMeasurement(ordered.measurementId));
+    expect(pending.status).toBe("scheduled");
+    expect(pending.kpis.every((k) => k.value === "—")).toBe(true);
+    const sim = MeasurementDetail.parse(await ds.simulateMeasurement(sid, ordered.measurementId, "uz"));
+    expect(sim).toMatchObject({ status: "done", demo: true });
+    await expect(ds.simulateMeasurement("other-session", ordered.measurementId)).rejects.toThrow();
+    expect(MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID)).options.map((o) => o.price.value)).toEqual([49, 129, 249, 690]);
     const demo = MeasurementDetail.parse(await ds.getMeasurement(measurementDemoEvos.measurementId));
     expect(demo.demo).toBe(true);
     expect(demo.hourly.weekday.reduce<number>((a, b) => a + (b ?? 0), 0)).toBe(9840);
@@ -42,7 +57,11 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
 
   it("passports", async () => {
     StartPassportResponse.parse(await ds.startPassport(sid, { address: "Test, 1", areaM2: 30, freeFrom: "2027-01-01" }));
-    PassportDetail.parse(await ds.getPassport(passportKatortol.passport.passportId));
+    const kt = PassportDetail.parse(await ds.getPassport(passportKatortol.passport.passportId));
+    expect(kt.formats).toHaveLength(4);
+    expect(kt.measurement?.demo).toBe(true);
+    const withPoint = StartPassportResponse.parse(await ds.startPassport(sid, { address: "Test, 2", areaM2: 40, freeFrom: "2027-02-01", lat: 41.31, lon: 69.28 }));
+    expect(PassportDetail.parse(await ds.getPassport(withPoint.passportId, "uz")).facts.length).toBeGreaterThan(1);
     const pub = PublicPassport.parse(await ds.getPublicPassport(passportKatortol.shareToken));
     expect(pub).not.toHaveProperty("requests");
   });

@@ -1,70 +1,33 @@
 {
-  "passport": {
-    "passportId": "pp-katortol-12",
-    "title": "Катортол, 12",
-    "areaM2": 48,
-    "freeFrom": "2027-01-01",
-    "facts": [
-      {
-        "label": "Площадь",
-        "value": 48,
-        "source": {
-          "id": "landlord-aziz",
-          "name": "Данные арендодателя",
-          "asOf": "2026-12-19"
-        },
-        "unit": "м²"
-      },
-      {
-        "label": "Жители в 500 м",
-        "value": 9600,
-        "source": {
-          "id": "nuqta-dasymetric",
-          "name": "Дасиметрия Nuqta (SIAT 246 × здания Overture)",
-          "asOf": "2026-12-16"
-        },
-        "unit": "чел.",
-        "approx": true
-      },
-      {
-        "label": "Общепит в 500 м",
-        "value": 11,
-        "source": {
-          "id": "overture-places",
-          "name": "Overture Maps, places",
-          "asOf": "2026-12-16"
-        }
-      }
-    ],
-    "shareUrl": "/p/kt12-demo",
-    "formats": [
-      {
-        "format": "coffee",
-        "score": 72
-      }
-    ],
-    "requests": [
-      {
-        "id": "rq-1",
-        "format": "minimarket",
-        "date": "2026-12-17",
-        "status": "new"
-      },
-      {
-        "id": "rq-2",
-        "format": "coffee",
-        "date": "2026-12-18",
-        "status": "in_progress"
-      },
-      {
-        "id": "rq-3",
-        "format": "lavash",
-        "date": "2026-12-19",
-        "status": "new"
-      }
-    ]
-  },
-  "placeId": "katortol-12",
+  "passportId": "pp-katortol-12",
+  "title": "Катортол, 12",
+  "areaM2": 48,
+  "freeFrom": "2027-01-01",
+  "lat": 41.27941,
+  "lon": 69.19804,
   "shareToken": "kt12-demo",
-  "ownerId": "user-aziz"
+  "ownerId": "user-aziz",
+  "placeId": "katortol-12",
+  "measurementId": "ms-demo-katortol-7d",
+  "landlordSourceAsOf": "2026-12-19",
+  "requests": [
+    {
+      "id": "rq-1",
+      "format": "minimarket",
+      "date": "2026-12-17",
+      "status": "new"
+    },
+    {
+      "id": "rq-2",
+      "format": "coffee",
+      "date": "2026-12-18",
+      "status": "in_progress"
+    },
+    {
+      "id": "rq-3",
+      "format": "lavash",
+      "date": "2026-12-19",
+      "status": "new"
+    }
+  ]
 }

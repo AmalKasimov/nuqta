@@ -4,12 +4,14 @@ import type {
   PlaceSummary, ShortlistResponse, Fact,
 } from "@nuqta/contracts";
 
+import { measurementSummary } from "@nuqta/measure";
+
 export type IdFn = () => string;
 
 export const parsedCard = (id: string, r: ParseRequestResponse): Card => ({ type: "parsed", id, fields: r.fields, missing: r.missing });
 
 export const questionCards = (newId: IdFn, r: ParseRequestResponse): Card[] =>
-  r.missing.slice(0, 1).map((question) => ({ type: "question" as const, id: newId(), question }));
+  r.missing.slice(0, 1).map((q) => ({ type: "question" as const, id: newId(), slot: q.key, text: q.text, options: q.options, allowFree: true }));
 
 export const shortlistCard = (id: string, format: Format, r: ShortlistResponse): Card => ({
   type: "shortlist", id, requestId: r.requestId, format, map: r.map, places: r.places,
@@ -38,18 +40,9 @@ export const measureOfferCard = (id: string, placeId: string, r: MeasureOptionsR
   type: "measure_offer", id, placeId, options: r.options,
 });
 
-/** kpis по порядку docs/08: будни, выходные, пик, доля в кластер общепита (проверяется тестом). */
+/** Итог по стабильным ключам KPI (@nuqta/measure), не по позиции. */
 export function measureResultCard(id: string, m: MeasurementDetail): Card {
-  const [weekday, weekend, peak, cluster] = m.kpis;
-  if (!weekday || !weekend || !peak || !cluster) throw new Error("measurement kpis must be [weekday, weekend, peak, foodCluster, ...]");
-  return {
-    type: "measure_result", id, measurementId: m.measurementId,
-    summary: {
-      passersWeekday: weekday, passersWeekend: weekend, peak, foodClusterShare: cluster,
-      sparkline: m.hourly.weekday.map((v) => v ?? 0), // нет данных рисуется нулём: контракт sparkline = number[]
-      demo: m.demo,
-    },
-  };
+  return { type: "measure_result", id, measurementId: m.measurementId, summary: measurementSummary(m) };
 }
 
 export const passportCard = (id: string, p: PassportDetail): Card => ({

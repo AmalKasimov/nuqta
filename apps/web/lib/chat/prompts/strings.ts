@@ -21,6 +21,12 @@ type Dict = {
   formats: Record<Format, string>;
   actionPrefix: string;
   tooManySteps: string;
+  scheduledIntro: string; // {title} {days} {date}
+  compareIntro: string; // {title} {score}
+  notFound: string;
+  relaxedIntro: string; // {rent}
+  mapIntro: string;
+  noPassport: string;
 };
 
 export const STRINGS: Record<Lang, Dict> = {
@@ -44,6 +50,12 @@ export const STRINGS: Record<Lang, Dict> = {
     formats: { coffee: "Кофейня", lavash: "Лаваш", pharmacy: "Аптека", minimarket: "Магазин у дома" },
     actionPrefix: "Пользователь нажал кнопку",
     tooManySteps: "Слишком много шагов обработки.",
+    scheduledIntro: "Замер у «{title}» заказан: {days} дн. с {date}.",
+    compareIntro: "По скору лучше всех {title}: {score}.",
+    notFound: "По такому запросу не нашёл хотя бы трёх мест с данными. Попробуйте другой район.",
+    relaxedIntro: "С арендой до ${rent} мест мало, показываю лучшие без этого фильтра.",
+    mapIntro: "Открываю карту района.",
+    noPassport: "Паспорта точки пока нет. Напишите, что сдаёте помещение, и я его соберу.",
   },
   uz: {
     parsedIntro: "Sizni shunday tushundim. Hammasi to'g'rimi, tekshiring.",
@@ -65,6 +77,12 @@ export const STRINGS: Record<Lang, Dict> = {
     formats: { coffee: "Qahvaxona", lavash: "Lavash", pharmacy: "Dorixona", minimarket: "Uy yonidagi do'kon" },
     actionPrefix: "Foydalanuvchi tugmani bosdi",
     tooManySteps: "Juda ko'p qadam.",
+    scheduledIntro: "«{title}» yonida o'lchov buyurtma qilindi: {days} kun, {date} dan.",
+    compareIntro: "Ball bo'yicha eng yaxshisi {title}: {score}.",
+    notFound: "Bu so'rov bo'yicha ma'lumotli kamida uchta joy topilmadi. Boshqa tumanni sinab ko'ring.",
+    relaxedIntro: "${rent} gacha ijara bilan joylar kam, bu filtrsiz eng yaxshilarini ko'rsataman.",
+    mapIntro: "Tuman xaritasini ochaman.",
+    noPassport: "Nuqta pasporti hali yo'q. Xonani ijaraga berishingizni yozing, men uni yig'aman.",
   },
 };
 

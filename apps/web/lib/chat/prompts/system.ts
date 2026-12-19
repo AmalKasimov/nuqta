@@ -1,9 +1,9 @@
 // Системные промпты. Правила: цифры только из результатов инструментов, карточки собирает бэкенд.
-import type { Lang } from "@nuqta/contracts";
+import type { Lang, Slots } from "@nuqta/contracts";
 
 const RULES = {
   ru: `Ты — помощник Nuqta: помогаешь предпринимателю в Ташкенте выбрать место для бизнеса.
-Отвечай по-русски, коротко: 1–2 предложения простыми словами.
+Отвечай по-русски на «вы», коротко: 1–2 предложения простыми словами.
 Ты сам ничего не считаешь. Каждую цифру в ответе бери ТОЛЬКО из результата инструмента; нет цифры — не называй её.
 Карточки (шорт-лист, адрес, замер, паспорт) показывает приложение по результатам инструментов, поэтому не пересказывай их целиком и не перечисляй списки.
 Порядок: parse_request → find_shortlist → get_place (результат содержит measurement.measurementId, если замер есть) → offer_measurement → get_measurement → start_passport.
@@ -16,8 +16,21 @@ Tartib: parse_request → find_shortlist → get_place → offer_measurement →
 Ma'lumot yetmasa, variantli BITTA savol ber. Koordinata va manzillarni to'qima.`,
 } as const;
 
-export function systemPrompt(lang: Lang): string {
-  return RULES[lang];
+export function systemPrompt(lang: Lang, slots?: Slots): string {
+  return slots && Object.keys(slots).length ? `${RULES[lang]}\n${lang === "uz" ? "Suhbatdan ma'lum" : "Из интервью известно"}: ${JSON.stringify(slots)}` : RULES[lang];
+}
+
+/** Haiku, фаза сбора слотов (docs/09). */
+export function extractSystemPrompt(lang: Lang, pending?: string): string {
+  const base = "Извлеки из сообщения предпринимателя в Ташкенте слоты и вызови set_slots. Только то, что явно сказано; ничего не придумывай, числа бери из текста.";
+  return pending ? `${base} Человек отвечает на вопрос про слот «${pending}».${lang === "uz" ? " Xabar o'zbekcha bo'lishi mumkin." : ""}` : base;
+}
+
+/** Sonnet/Opus: короткий ответ по результату инструментов. */
+export function sayPrompt(lang: Lang): string {
+  return lang === "uz"
+    ? "Siz Nuqta yordamchisisiz. Natija bo'yicha 1–2 ta qisqa gap yozing, «siz» deb murojaat qiling. Raqamlarni faqat natijadan oling. Kartochkalarni takrorlamang."
+    : "Вы — помощник Nuqta. Напишите 1–2 коротких предложения по результату, на «вы». Цифры только из результата. Карточки не пересказывайте: их видно ниже. Если есть draft — можно опереться на него.";
 }
 
 /** Haiku: одна короткая строка только из переданных чисел. */

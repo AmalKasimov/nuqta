@@ -1,6 +1,6 @@
 import { getData } from "@/lib/data";
 import { errorResponse } from "@/lib/http";
-import { formatParam } from "../../_lib/handlers";
+import { formatParam, langParam } from "../../_lib/handlers";
 
 export const runtime = "nodejs";
 
@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
     const { id } = await ctx.params;
-    return Response.json(await getData().getPlace(id, formatParam(new URL(req.url))));
+    const url = new URL(req.url);
+    return Response.json(await getData().getPlace(id, formatParam(url), langParam(url)));
   } catch (e) {
     return errorResponse(e);
   }

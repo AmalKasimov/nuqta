@@ -1,11 +1,12 @@
-// Один ход чата: live (если есть клиент) с таймаутом 15 с → иначе/при сбое scripted. Отдаёт готовые SSE-события.
+// Один ход чата (docs/09): детерминированный flow (интервью → анализ) + поверх Haiku (слоты) и Sonnet/Opus (текст, инструменты).
+// Модель недоступна или вышел таймаут — ответ flow как есть, done.scripted = true. Отдаёт готовые SSE-события.
 import { randomUUID } from "node:crypto";
-import { ChatEventSchemas, type ChatEventName, type ChatRequest, type Lang } from "@nuqta/contracts";
+import { ChatEventSchemas, type ChatEventName, type ChatRequest, type PlaceDetail } from "@nuqta/contracts";
 import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
-import { haikuVerdict, liveTurn, type LlmClient } from "./live";
+import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
+import { OPUS, SONNET, haikuSlots, liveTurn, modelSay, modelVerdict, type LlmClient } from "./live";
 import type { Geocoder } from "./parse";
-import { scriptedTurn, type TurnResult } from "./scripted";
 import { getChatStore, type ChatStore } from "./store";
 
 export type ChatDeps = {
@@ -29,21 +30,15 @@ export function defaultDeps(env: Record<string, string | undefined> = process.en
   };
 }
 
-async function runLive(deps: ChatDeps, req: ChatRequest, lang: Lang, history: Awaited<ReturnType<ChatStore["list"]>>): Promise<TurnResult> {
-  const llm = deps.llm!;
+/** Вызов модели с таймаутом; ошибка/таймаут → undefined (остаётся детерминированный ответ). */
+async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): Promise<T | undefined> {
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), deps.timeoutMs);
+  const timer = setTimeout(() => ac.abort(), ms);
   try {
-    const run = liveTurn(
-      llm,
-      { message: req.message, action: req.action, history, lang, signal: ac.signal },
-      {
-        data: deps.data(), sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode,
-        verdict: (d) => haikuVerdict(llm, d, lang, ac.signal).catch(() => undefined),
-      },
-    );
-    const aborted = new Promise<never>((_, rej) => ac.signal.addEventListener("abort", () => rej(new Error("chat timeout"))));
-    return await Promise.race([run, aborted]);
+    const aborted = new Promise<never>((_, rej) => ac.signal.addEventListener("abort", () => rej(new Error("timeout"))));
+    return await Promise.race([fn(ac.signal), aborted]);
+  } catch {
+    return undefined;
   } finally {
     clearTimeout(timer);
   }
@@ -57,22 +52,53 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
   const lang = req.lang ?? "ru";
   const history = await deps.store.list(req.sessionId);
   await deps.store.append(req.sessionId, { id: deps.newId(), role: "user", text: req.message, cards: [], createdAt: now().toISOString() });
+  const llm = deps.llm ?? null;
+  let usedModel = false;
+  const extractMs = Math.min(deps.timeoutMs, 6000);
 
-  let result: TurnResult;
-  let scripted = false;
-  try {
-    if (!deps.llm) throw new Error("no llm");
-    result = await runLive(deps, req, lang, history);
-  } catch {
-    scripted = true;
-    result = await scriptedTurn({ message: req.message, action: req.action, history, lang, newId: deps.newId });
+  const ctx: FlowCtx = {
+    data: deps.data(), sessionId: req.sessionId, lang, newId: deps.newId, today: now(), history, geocode: deps.geocode,
+    ...(llm ? {
+      extract: async (text, slots, pending) => {
+        const r = await withTimeout(extractMs, (signal) => haikuSlots(llm, text, slots, pending, lang, signal));
+        if (r) usedModel = true;
+        return r ?? slots;
+      },
+    } : {}),
+  };
+  let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
+  const model = req.deep ? OPUS : SONNET;
+
+  if (llm && result.freeform) {
+    // После результата свободный вопрос — Sonnet с инструментами (docs/09 фаза 2).
+    const live = await withTimeout(deps.timeoutMs, (signal) => liveTurn(
+      llm,
+      { message: req.message, history, lang, signal, model, slots: result.slots.slots },
+      { data: ctx.data, sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode, verdict: (d) => modelVerdict(llm, d, lang, signal).catch(() => undefined) },
+    ));
+    if (live && (live.text || live.cards.length)) {
+      usedModel = true;
+      result = { ...result, text: live.text, cards: live.cards.length ? live.cards : result.cards };
+    }
+  } else if (llm && result.analyzed !== undefined) {
+    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, model, signal));
+    const place = result.cards.find((c) => c.type === "place");
+    if (place?.type === "place" && result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed) {
+      const v = await withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, result.analyzed as PlaceDetail, lang, signal));
+      if (v) place.place.verdict = v;
+    }
+    if (text) {
+      usedModel = true;
+      result = { ...result, text };
+    }
   }
 
   const messageId = deps.newId();
   for (const delta of chunks(result.text)) yield { event: "text", data: { delta } };
   for (const card of result.cards) yield { event: "card", data: { card } };
+  yield { event: "slots", data: result.slots };
   await deps.store.append(req.sessionId, { id: messageId, role: "bot", text: result.text, cards: result.cards, createdAt: now().toISOString() });
-  yield { event: "done", data: scripted ? { messageId, scripted: true } : { messageId } };
+  yield { event: "done", data: usedModel ? { messageId } : { messageId, scripted: true } };
 }
 
 /** Кодирует событие в SSE-кадр, валидируя payload схемой из контрактов. */

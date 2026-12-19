@@ -6,7 +6,7 @@ import {
 } from "./prompts/lexicon";
 import { STRINGS, t } from "./prompts/strings";
 
-export type GeoHit = { displayName: string; district?: string };
+export type GeoHit = { displayName: string; district?: string; lat?: number; lon?: number };
 export type Geocoder = (query: string) => Promise<GeoHit | null>;
 
 const FORMATS = Object.keys(FORMAT_WORDS) as Format[];
@@ -103,10 +103,14 @@ export function nominatimGeocoder(fetchFn: typeof fetch = fetch, base = "https:/
     const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uz&q=${encodeURIComponent(`${query}, Tashkent`)}`;
     const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
-    const rows = (await res.json()) as { display_name?: string; address?: Record<string, string> }[];
+    const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> }[];
     const row = rows[0];
     if (!row?.display_name) return null;
     const a = row.address ?? {};
-    return { displayName: row.display_name, district: a.city_district ?? a.suburb ?? a.county };
+    const lat = Number(row.lat), lon = Number(row.lon);
+    return {
+      displayName: row.display_name, district: a.city_district ?? a.suburb ?? a.county,
+      ...(Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : {}),
+    };
   };
 }

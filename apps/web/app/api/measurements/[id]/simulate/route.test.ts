@@ -1,0 +1,26 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { MeasurementDetail, OrderMeasurementResponse } from "@nuqta/contracts";
+import { EVOS_PLACE_ID } from "@nuqta/fixtures";
+import { ctx, loadRoute, modes } from "../../../_lib/test-utils";
+
+const post = (body: unknown, sid = "sim-s") =>
+  new Request("http://x/api", { method: "POST", headers: { "content-type": "application/json", "x-session-id": sid }, body: JSON.stringify(body) });
+
+describe.each(modes)("POST /api/measurements/:id/simulate [%s]", (mode) => {
+  let order: typeof import("../../route");
+  let sim: typeof import("./route");
+  beforeAll(async () => {
+    // один граф модулей → один getData() на оба роута, как в процессе Next
+    [order, sim] = await loadRoute(mode, () => Promise.all([import("../../route"), import("./route")]));
+  });
+
+  it("order → simulate → done demo measurement in uz; other session → 404; bad lang → 400", async () => {
+    const o = OrderMeasurementResponse.parse(await (await order.POST(post({ placeId: EVOS_PLACE_ID, days: 3, startDate: "2026-12-21" }))).json());
+    const res = await sim.POST(post({ lang: "uz" }), ctx({ id: o.measurementId }));
+    expect(res.status).toBe(200);
+    const m = MeasurementDetail.parse(await res.json());
+    expect(m).toMatchObject({ status: "done", demo: true, days: 3 });
+    expect((await sim.POST(post({}, "someone-else"), ctx({ id: o.measurementId }))).status).toBe(404);
+    expect((await sim.POST(post({ lang: "en" }), ctx({ id: o.measurementId }))).status).toBe(400);
+  });
+});
