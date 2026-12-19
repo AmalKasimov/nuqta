@@ -6,7 +6,7 @@
 | packages/contracts | ✅ | — | оркестратор | zod по docs/08, 1:1 |
 | packages/fixtures | ✅ | грид/районы — реальные (data/), камера — демо | оркестратор | `generate.py`; контроль docs/08 §3 в тесте |
 | lib/data (fixtures) | ✅ | фикстуры | оркестратор | сессии в памяти процесса |
-| lib/data (supabase) + REST | ⏳ | — | be-db | |
+| lib/data (supabase) + REST | ✅ fixtures / 🟡 supabase | сид из фикстур | be-db | 30 тестов; supabase-режим проверен на Postgres 14 + PostgREST без PostGIS; `db:reset` не запускался (нет supabase CLI) |
 | ingest, калибровка, скоринг | ⏳ | — | be-data | |
 | /api/chat, services/cv | ⏳ | — | be-cv-ai | |
 
@@ -15,3 +15,6 @@
 - В фикстурах скор только для формата «кофейня» (веса lavash/pharmacy/minimarket — после packages/score).
 - Скор 76,5 у C01530 округляется вниз до 76 (контроль docs/08 §3); правило округления закрепит be-data.
 - Цифры замера камерой — демо (`demo: true`).
+- Карта: скор ячеек пока из колонки `score` грида (старые веса), 923 из 2 522 ячеек без скора не показываются; ждём packages/score.
+- Границы районов — выпуклая оболочка ячеек (в data/ нет полигонов); Yangi Toshkent без скоров отсутствует.
+- Заказанный замер в supabase-режиме отдаёт пустой MeasurementDetail до агрегации из agg_*.
