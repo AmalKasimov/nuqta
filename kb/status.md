@@ -14,7 +14,7 @@
 | services/cv | ✅ | синтетика | be-cv-ai | 18 pytest |
 
 ## Известные ограничения (говорить пользователю)
-- Supabase cloud и деплой не проверены: нет `.env.local`, supabase CLI и vercel CLI. Supabase-режим проверен на локальном Postgres 14 + PostgREST без PostGIS: `/api/map/*` в этом режиме там не проверялся (RPC карты требуют PostGIS).
+- Задеплоено на Vercel (DATA_SOURCE=fixtures, без ключа Claude): https://nuqta-backend-7vgujuukh-vortex-e356.vercel.app, проект защищён Vercel Deployment Protection. Проверены места, чат (шорт-лист 72/72/71/70), карта, паспорт uz, lang=en → 400, заказ → перемотка 5/5. Fixtures держат сессии в памяти инстанса: на serverless при холодном старте заказ может потеряться — для продакшна DATA_SOURCE=supabase. Supabase cloud не проверен: нет ключей и supabase CLI. Supabase-режим проверен на локальном Postgres 14 + PostgREST без PostGIS: `/api/map/*` в этом режиме там не проверялся (RPC карты требуют PostGIS).
 - Живой Claude не запускался (нет ключа): Haiku-слоты, текст Sonnet и tool use проверены моками; без ключа чат работает правилами (`scripted: true`).
 - Цифры замера камерой — синтетика (`demo: true`), реальный ролик не прогонялся.
 - Население 500 м — дасиметрия по ячейкам грида (EVOS ≈ 9 547); модель по зданиям давала 10 345, полного слоя зданий района в репо нет.
