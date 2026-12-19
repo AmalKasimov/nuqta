@@ -7,6 +7,7 @@ import {
   type Fact, type Format,
 } from "@nuqta/contracts";
 import { DEMO_ORG_ID_DEFAULT } from "@nuqta/db";
+import { SCORE_SOURCE } from "@nuqta/fixtures";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
 
@@ -17,9 +18,16 @@ const CAMERA_HOURS = 17; // 07:00..23:00
 
 export function createSupabaseClient(env: Record<string, string | undefined> = process.env): SupabaseClient {
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw new DataError("not_configured", "NEXT_PUBLIC_SUPABASE_URL and a Supabase key are required for DATA_SOURCE=supabase");
+  // Server-only: RLS has no anon policies for writes or child tables, so the anon key cannot work. Service role is required.
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new DataError("not_configured", "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for DATA_SOURCE=supabase");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+const SESSION_RE = /^[A-Za-z0-9_-]{1,128}$/;
+function session(id: string): string {
+  if (!SESSION_RE.test(id)) throw new DataError("bad_request", "x-session-id must match [A-Za-z0-9_-]{1,128}");
+  return id;
 }
 
 const demoOrg = () => process.env.DEMO_ORG_ID || DEMO_ORG_ID_DEFAULT;
@@ -44,7 +52,8 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     const chosen = format ? scores.find((s) => s.format === format) : (scores.find((s) => s.format === "coffee") ?? scores[0]);
     if (!chosen) throw new DataError("not_found", `no ${format} score for ${id}`);
     const sections = [...(a.address_sections as Row[])].sort((x, y) => x.sort - y.sort);
-    const ms = check<Row[]>(await db.from("measurements").select("id, status").eq("address_id", id).order("created_at", { ascending: false }).limit(1));
+    // Only the static demo measurement is linked (as in fixtures); a session's own orders are not exposed to other sessions.
+    const ms = check<Row[]>(await db.from("measurements").select("id, status").eq("address_id", id).eq("demo", true).order("created_at", { ascending: false }).limit(1));
     return PlaceDetail.parse({
       placeId: a.id, title: a.title, address: a.address, district: a.district, lat: a.lat, lon: a.lon, cellId: a.cell_id,
       score: Number(chosen.score), verdict: a.verdict, components: chosen.components,
@@ -66,9 +75,9 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       calibration: m.calibration ?? null,
       hourly: { weekday: noHours, weekend: noHours },
       kpis: [], cars: [], audience: [], womenShare: null,
-      incomeIndex: { label: "income_index", value: "n/a", source: { id: "nuqta-camera", name: "Nuqta camera measurement", asOf: m.starts_on } },
+      incomeIndex: { label: "income_index", value: "n/a", source: { id: "nuqta-measurement-pending", name: "Measurement not completed", asOf: m.starts_on } },
       zones: (m.lines_zones as Row[]).map((z) => ({ id: z.id, label: z.label, kind: z.kind })),
-      quality: { hoursNoData: 0, cameraOkPct: 0 },
+      quality: { hoursNoData: noHours.length * 2, cameraOkPct: 0 }, // every hour is "no data", not zero
     });
   }
 
@@ -105,7 +114,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       if (rows.length < 3) throw new DataError("not_found", "fewer than 3 places match the request");
 
       const request = check<Row>(await db.from("requests").insert({
-        org_id: demoOrg(), session_id: sessionId, format: req.format, districts: req.districts ?? null,
+        org_id: demoOrg(), session_id: session(sessionId), format: req.format, districts: req.districts ?? null,
         rent_max_usd: req.rentMaxUsd ?? null, near: req.near ?? null,
       }).select("id").single())!;
       const shortlist = check<Row>(await db.from("shortlists").insert({ org_id: demoOrg(), request_id: request.id, session_id: sessionId }).select("id").single())!;
@@ -139,7 +148,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
           key: "score", label: "Скор",
           values: ps.map((p): Fact | null => {
             const s = scoreFor(p);
-            return s === undefined ? null : { label: "Скор", value: s, source: p.components[0]!.source };
+            return s === undefined ? null : { label: "Скор", value: s, source: SCORE_SOURCE };
           }),
         },
         ...keys.map((key) => ({
@@ -165,7 +174,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       const a = check<Row>(await db.from("addresses").select("id").eq("id", req.placeId).maybeSingle());
       if (!a) throw new DataError("not_found", `place ${req.placeId} not found`);
       const m = check<Row>(await db.from("measurements").insert({
-        org_id: demoOrg(), session_id: sessionId, address_id: req.placeId, days: req.days,
+        org_id: demoOrg(), session_id: session(sessionId), address_id: req.placeId, days: req.days,
         starts_on: req.startDate, ends_on: addDays(req.startDate, req.days - 1), status: "scheduled",
       }).select("id").single())!;
       return OrderMeasurementResponse.parse({ measurementId: m.id, status: "scheduled" });
@@ -175,7 +184,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
     async listMeasurements(sessionId) {
       const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, addresses(title)")
-        .or(`session_id.eq.${sessionId},demo.eq.true`).order("created_at", { ascending: true })) ?? [];
+        .or(`session_id.eq.${session(sessionId)},demo.eq.true`).order("created_at", { ascending: true })) ?? [];
       const sorted = [...rows.filter((r) => r.demo), ...rows.filter((r) => !r.demo)];
       return MeasurementsListResponse.parse({
         items: sorted.map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, day: r.starts_on, days: r.days, status: r.status })),
@@ -184,7 +193,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
     async listPlaces(sessionId) {
       const lists = check<Row[]>(await db.from("shortlists").select("created_at, shortlist_items(n, score, reason, address_id, addresses(title, lat, lon))")
-        .eq("session_id", sessionId).order("created_at", { ascending: false })) ?? [];
+        .eq("session_id", session(sessionId)).order("created_at", { ascending: false })) ?? [];
       const seen = new Map<string, PlaceTeaser>();
       for (const l of lists) {
         for (const it of l.shortlist_items as Row[]) {
@@ -203,7 +212,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       const premise = check<Row>(await db.from("premises").insert({ address_id: address.id, area_m2: req.areaM2, free_from: freeFromDate }).select("id").single())!;
       const shareToken = randomUUID().slice(0, 8);
       const p = check<Row>(await db.from("passports").insert({
-        org_id: demoOrg(), session_id: sessionId, address_id: address.id, premise_id: premise.id, token: shareToken,
+        org_id: demoOrg(), session_id: session(sessionId), address_id: address.id, premise_id: premise.id, token: shareToken,
         title: req.address, area_m2: req.areaM2, free_from: req.freeFrom,
       }).select("id").single())!;
       return StartPassportResponse.parse({ passportId: p.id, placeId: address.id, shareToken });
@@ -222,22 +231,9 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 // ---- map layers (GET /api/map/*), same output as the fixtures loader in app/api/map/_lib ----
 
 export async function fetchGridFromDb(client: SupabaseClient = createSupabaseClient()) {
-  const rows = check<Row[]>(await client.rpc("map_grid")) ?? [];
-  return {
-    type: "FeatureCollection" as const,
-    features: rows.map((r) => ({
-      type: "Feature" as const, geometry: r.geom_json, properties: { id: r.id as string, score: Number(r.score), district: r.district as string },
-    })),
-  };
+  return check<unknown>(await client.rpc("map_grid"));
 }
 
 export async function fetchDistrictsFromDb(client: SupabaseClient = createSupabaseClient()) {
-  const rows = check<Row[]>(await client.rpc("map_districts")) ?? [];
-  return {
-    type: "FeatureCollection" as const,
-    features: rows.map((r) => ({
-      type: "Feature" as const, geometry: r.geom_json,
-      properties: { district: r.district as string, population: Number(r.population), tradeGrowthPct: Number(r.trade_growth_pct), bestScore: Number(r.best_score) },
-    })),
-  };
+  return check<unknown>(await client.rpc("map_districts"));
 }
