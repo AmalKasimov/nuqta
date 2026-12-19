@@ -52,7 +52,8 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     if (!ref) throw new DataError("not_found", `place ${placeId} not found`);
     const d = buildPlace(world, placeId, "coffee", "ru")!;
     check(await db.from("addresses").upsert({
-      id: placeId, org_id: demoOrg(), title: d.title, address: d.address, district: d.district, cell_id: d.cellId, lat: d.lat, lon: d.lon, verdict: d.verdict,
+      id: placeId, org_id: demoOrg(), title: d.title, address: d.address, district: d.district, lat: d.lat, // cell_id: FK to grid_cells, which the cloud demo DB does not hold
+      lon: d.lon, verdict: d.verdict,
     }, { onConflict: "id", ignoreDuplicates: true }));
     return d.title;
   }

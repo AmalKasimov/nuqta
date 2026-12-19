@@ -1,10 +1,10 @@
 // Grid and district layers for GET /api/map/*. Scores per format come from packages/score in both modes:
-// fixtures mode scores data/grid_500m_tashkent.csv here, supabase mode reads cell_scores (seeded by the same scorer).
+// Scores data/grid_500m_tashkent.csv here in both modes (same scorer as places). MAP_FROM_DB=1 reads cell_scores instead
+// (needs grid_cells + cell_scores seeded, ~2 MB; the cloud demo DB keeps only user data).
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DistrictsFeatureCollection, Format, GridFeatureCollection } from "@nuqta/contracts";
 import { cellsFromGridCsv, scoreCell } from "@nuqta/score";
-import { resolveKind } from "@/lib/data";
 import { fetchDistrictsFromDb, fetchGridFromDb } from "@/lib/data/supabase";
 
 type Ring = [number, number][];
@@ -70,7 +70,7 @@ function convexHull(points: [number, number][]): Ring {
 }
 
 export async function buildGrid(format: Format) {
-  if (resolveKind() === "supabase") return GridFeatureCollection.parse(await fetchGridFromDb(format));
+  if (process.env.MAP_FROM_DB === "1") return GridFeatureCollection.parse(await fetchGridFromDb(format));
   return GridFeatureCollection.parse({
     type: "FeatureCollection",
     features: loadCells().map((c) => ({
@@ -80,7 +80,7 @@ export async function buildGrid(format: Format) {
 }
 
 export async function buildDistricts(format: Format) {
-  if (resolveKind() === "supabase") return DistrictsFeatureCollection.parse(await fetchDistrictsFromDb(format));
+  if (process.env.MAP_FROM_DB === "1") return DistrictsFeatureCollection.parse(await fetchDistrictsFromDb(format));
   const all = loadCells();
   const features = readCsv("districts_tashkent.csv").flatMap((d) => {
     const own = all.filter((c) => c.district === d.district);
