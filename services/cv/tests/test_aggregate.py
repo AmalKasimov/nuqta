@@ -1,0 +1,109 @@
+from nuqta_cv.aggregate import (
+    ATTR_CONF_MIN, OTHER_MODEL, UNKNOWN, Aggregator, Observation, percentile,
+)
+from nuqta_cv.derived import hourly, passers, zone_share
+
+T0 = 1_800_000_000 // 900 * 900  # начало окна
+
+
+def walk(agg, tid, cls, ts, xs, y, **kw):
+    for i, x in enumerate(xs):
+        agg.observe(Observation(ts + i, tid, cls, (x, y), **kw))
+
+
+def crossing_row(tables, cls="person", direction=None):
+    return [r for r in tables.agg_15m if r["line_or_zone_id"] == "sidewalk" and r["class"] == cls and (direction is None or r["direction"] == direction)]
+
+
+def test_line_crossing_counted_once_per_track_and_direction(lz):
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 1, "person", T0, [100, 600, 700, 600, 700], 300)  # туда-сюда-туда: каждое направление максимум по разу
+    walk(agg, 2, "person", T0, [1200, 700, 100], 300)
+    t = agg.finish()
+    rows = crossing_row(t)
+    by_dir = {r["direction"]: r["count"] for r in rows}
+    assert by_dir == {"L2R": 1, "R2L": 2}  # трек 1: по разу в каждую сторону, трек 2: R2L
+    assert passers(t, "sidewalk") == 3
+
+
+def test_zone_entry_dwell_and_share(lz):
+    agg = Aggregator("m1", "cam", lz)
+    for tid in range(1, 11):  # 10 прохожих
+        walk(agg, tid, "person", T0, [100, 700], 300)
+    # двое заходят в «кластер общепита», стоят 30 с
+    for tid in (1, 2):
+        for i in range(0, 31):
+            agg.observe(Observation(T0 + 10 + i, tid, "person", (1000, 300)))
+        agg.observe(Observation(T0 + 41, tid, "person", (1000, 600)))
+    t = agg.finish()
+    enter = [r for r in t.agg_15m if r["line_or_zone_id"] == "food_cluster"]
+    assert enter[0]["count"] == 2 and enter[0]["direction"] == "enter"
+    assert enter[0]["dwell_p50"] == 31.0
+    assert zone_share(t, "food_cluster", "sidewalk") == round(2 / 10, 4)
+
+
+def test_windows_reset_track_ids_and_flush(lz):
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 1, "person", T0, [100, 700], 300)
+    walk(agg, 1, "person", T0 + 900, [100, 700], 300)  # тот же id в новом окне — снова новый человек
+    t = agg.finish()
+    rows = crossing_row(t)
+    assert [r["ts_15m"] for r in rows] == ["2027-01-15T08:00:00Z", "2027-01-15T08:15:00Z"]
+    assert all(r["count"] == 1 for r in rows)
+    assert len(t.measurement_quality_15m) == 2
+
+
+def test_cars_low_conf_become_other_and_parked_detected(lz):
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 1, "car", T0, [0, 200], 100, make_model="Cobalt", model_conf=0.9)
+    walk(agg, 2, "car", T0, [0, 200], 100, make_model="Spark", model_conf=0.59)  # < 0,6 → другое
+    walk(agg, 3, "car", T0, [0, 200], 100, make_model="Lamborghini", model_conf=0.99)  # вне справочника → другое
+    for i in range(0, 90, 5):  # стоит 90 с на месте
+        agg.observe(Observation(T0 + i, 4, "car", (500, 100), make_model="Cobalt", model_conf=0.8))
+    t = agg.finish()
+    cars = {(r["make_model"], r["parked_or_passing"]): r["count"] for r in t.agg_cars_15m}
+    assert cars == {("Cobalt", "passing"): 1, ("Cobalt", "parked"): 1, (OTHER_MODEL, "passing"): 2}
+
+
+def test_people_attributes_threshold_and_cell_suppression(lz):
+    agg = Aggregator("m1", "cam", lz)
+    tid = 0
+    for _ in range(5):  # ровно 5 — остаётся
+        tid += 1
+        walk(agg, tid, "person", T0, [100, 700], 300, age_band="25-44", gender="f", attr_conf=ATTR_CONF_MIN)
+    for _ in range(4):  # 4 < 5 — подавляется
+        tid += 1
+        walk(agg, tid, "person", T0, [100, 700], 300, age_band="15-24", gender="m", attr_conf=0.95)
+    for _ in range(6):  # conf < 0,7 → неизвестно
+        tid += 1
+        walk(agg, tid, "person", T0, [100, 700], 300, age_band="65+", gender="m", attr_conf=0.69)
+    t = agg.finish()
+    cells = {(r["age_band"], r["gender"]): r["count"] for r in t.agg_people_15m}
+    assert cells == {("25-44", "f"): 5, (UNKNOWN, UNKNOWN): 6}
+    assert t.suppressed_cells == 1
+
+
+def test_quality_marks_no_data_hours_not_zero(lz):
+    agg = Aggregator("m1", "cam", lz)
+    for i in range(100):  # окно 1: 100 % кадров
+        agg.record_frame(T0 + i, True)
+    walk(agg, 1, "person", T0, [100, 700], 300)
+    for i in range(100):  # окно 2 (другой час нет, тот же час): 50 % кадров
+        agg.record_frame(T0 + 900 + i, i % 2 == 0)
+    t = agg.finish()
+    ok = [r["camera_ok"] for r in t.measurement_quality_15m]
+    assert ok == [True, False]
+    assert hourly(t, "sidewalk") == {}  # час с плохим окном — «нет данных», а не число
+
+
+def test_output_has_no_track_ids_or_frames(lz):
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 99, "person", T0, [100, 700], 300)
+    blob = repr(agg.finish().as_dict())
+    assert "track" not in blob and "99" not in blob.replace("2027", "")
+
+
+def test_percentile_nearest_rank():
+    assert percentile([], 50) is None
+    assert percentile([10, 20, 30, 40], 50) == 20
+    assert percentile([10, 20, 30, 40], 90) == 40
