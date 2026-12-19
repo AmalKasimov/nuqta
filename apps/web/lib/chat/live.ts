@@ -37,7 +37,7 @@ export type LlmClient = {
   messages: { create(body: Anthropic.MessageCreateParamsNonStreaming, opts?: { signal?: AbortSignal }): Promise<Anthropic.Message> };
 };
 
-type Input = { message: string; action?: CardAction; history: StoredMessage[]; lang: Lang; signal?: AbortSignal; model?: string; slots?: Slots };
+type Input = { message: string; action?: CardAction; history: StoredMessage[]; lang: Lang; signal?: AbortSignal; model?: string; slots?: Slots; context?: { placeId: string; measurementId?: string } };
 
 function historyMessages(history: StoredMessage[]): Anthropic.MessageParam[] {
   const out: Anthropic.MessageParam[] = [];
@@ -77,7 +77,7 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps):
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.messages.create(
-      { ...replyParams(input.model ?? SONNET, 700), system: systemPrompt(lang, input.slots), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
+      { ...replyParams(input.model ?? SONNET, 700), system: systemPrompt(lang, input.slots, input.context), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
       { signal },
     );
     const textParts = res.content.flatMap((b) => (b.type === "text" ? [b.text] : []));

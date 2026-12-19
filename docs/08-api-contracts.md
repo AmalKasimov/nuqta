@@ -56,7 +56,12 @@ type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure
 
 **Как устроен (docs/09):** фаза 1 — сбор слотов: правила + `claude-haiku-5-5` (инструмент `set_slots`; числа и адрес обязаны быть в тексте сообщения), по одному вопросу за ход, не больше 4 вопросов до результата. Фаза 2 — анализ: карточки собирает бэкенд из DataSource (шорт-лист, карточка адреса, паспорт), текст 1–2 предложения пишет `claude-haiku-5-5` (`deep` → `claude-opus-5-5`) только по числам результата; свободный вопрос после результата — `claude-sonnet-5-5` с tool use (раздел 2). Вывод карточки места одной строкой (`verdict`) — Haiku по числам или шаблон («Сильное место для кофейни», «Кофейня рискованно: N конкурентов рядом»).
 **Без модели:** нет ключа, таймаут или сеть упала → тот же поток правилами (`lib/chat/flow.ts`) на живых данных, события те же, в `done` флаг `scripted: true`.
-**История:** `GET /api/chat/history?sessionId=` → `{ messages: { id, role: "user" | "bot", text, cards: Card[], createdAt }[] }`.
+**История:** `GET /api/chat/history?sessionId=[&threadId=]` → `{ messages: { id, role: "user" | "bot", text, cards: Card[], createdAt }[] }` (без `threadId` — главный чат-интервью; чужой тред → 404).
+
+**Чат места (docs/09):** тот же `POST /api/chat` с `threadId` (uuid, генерирует фронт) и `context: { placeId, measurementId? }` в первом сообщении треда; дальше сервер берёт контекст из `chat_threads`. Интервью нет, фаза сразу `analyze`: Sonnet с инструментами (`get_place`, `get_measurement`), без модели — правила: вопрос про поток/выходные/пик при замере → `measure_result`, иначе карточка места. Чужой или неизвестный тред без `context` → `event: error { code: "thread_not_found" }`.
+- `GET /api/chat/threads?sessionId=` → `{ threads: { threadId, placeId, measurementId?, title, createdAt, updatedAt }[] }` — свежие сверху, для сайдбара (S7).
+- `GET /api/geocode?q=` → `{ results: { label, district?, lat, lon }[] }` (≤ 3, Nominatim в рамке Ташкента, кэш на сервере). `q` короче 3 символов → пусто без запроса наружу. Nominatim — не чаще 1 запроса в секунду: фронт шлёт после паузы ввода ~400 мс.
+- Шаги экрана «анализирую» (S4) API не шлёт: фронт ведёт их сам, пока ждёт ответ.
 
 ## 2. Инструменты Claude = REST-роуты (фронт тоже может звать их напрямую)
 

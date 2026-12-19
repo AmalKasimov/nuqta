@@ -12,7 +12,8 @@ export const MAX_QUESTIONS = 4;
 /** Слоты, которые спрашиваем, по режиму: обязательные + (для подбора) площадь, если влезает в 4 вопроса. */
 export function plan(mode: NonNullable<Slots["mode"]>): { required: SlotName[]; optional: SlotName[] } {
   switch (mode) {
-    case "address": return { required: ["address", "format"], optional: [] };
+    // docs/09 (Ilian 22:07): «Мой адрес» тоже доспрашивает аренду, площадь и часы — что не сказано, в пределах 4 вопросов.
+    case "address": return { required: ["address", "format"], optional: ["rentBudget", "sqm", "hours"] };
     case "landlord": return { required: ["address", "areaM2", "freeFrom"], optional: [] };
     default: return { required: ["format", "area", "rentBudget"], optional: ["sqm"] };
   }
@@ -33,7 +34,9 @@ export function nextSlot(slots: Slots, asked: number): SlotName | null {
   if (missing) return asked >= MAX_QUESTIONS ? null : missing;
   // Необязательное спрашиваем, только если уже идёт диалог (не тормозим полный первый запрос) и вопросов меньше 3.
   const opt = optional.find((k) => !isFilled(slots, k));
-  return opt && asked >= 1 && asked < MAX_QUESTIONS - 1 ? opt : null;
+  if (!opt) return null;
+  if (slots.mode === "address") return asked < MAX_QUESTIONS ? opt : null;
+  return asked >= 1 && asked < MAX_QUESTIONS - 1 ? opt : null;
 }
 
 /** Все обязательные заполнены (без них анализ невозможен: формат и где). */

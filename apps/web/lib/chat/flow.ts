@@ -18,6 +18,8 @@ import type { StoredMessage } from "./store";
 export type FlowCtx = {
   data: DataSource; sessionId: string; lang: Lang; newId: () => string; today: Date; history: StoredMessage[];
   geocode?: Geocoder;
+  /** Чат места: тред про конкретный адрес/замер — без интервью, сразу ответы по месту. */
+  context?: { placeId: string; measurementId?: string };
   /** Haiku: дополнить слоты из текста (только незаполненные). */
   extract?: (text: string, slots: Slots, pending?: string) => Promise<Slots>;
 };
@@ -104,7 +106,8 @@ async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { ret
 export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult> {
   const { data, lang, newId } = ctx;
   let slots: Slots = { ...incoming };
-  const phase = (): ChatSlotsEvent => progress(slots, hadResult(ctx.history) ? "analyze" : "collect");
+  const inPlace = !!ctx.context;
+  const phase = (): ChatSlotsEvent => progress(slots, inPlace || hadResult(ctx.history) ? "analyze" : "collect");
   const reply = (out: Card[], text?: string, analyzed?: unknown): FlowResult => ({ text: text ?? narrate(out, lang), cards: out, slots: phase(), analyzed });
 
   if (action) {
@@ -182,6 +185,7 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
   if (ctx.extract) slots = await ctx.extract(message, slots, pending).catch(() => slots);
   const changed = JSON.stringify(slots) !== before;
 
+  if (inPlace) return followUp(ctx, message, slots);
   if (hadResult(ctx.history) && !pending && !(changed && (slots.format !== JSON.parse(before).format || JSON.stringify(slots.area) !== JSON.stringify(JSON.parse(before).area)))) {
     return followUp(ctx, message, slots);
   }
@@ -213,8 +217,15 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
   const sl = lastOf(ctx.history, "shortlist");
   const place = lastOf(ctx.history, "place");
   const idx = ordinalIndex(message);
-  const placeId = sl?.places[Math.max(0, idx)]?.placeId ?? place?.place.placeId;
+  const placeId = ctx.context?.placeId ?? sl?.places[Math.max(0, idx)]?.placeId ?? place?.place.placeId;
   const base: FlowResult = { text: "", cards: [], slots: ev, freeform: true };
+  const mId = ctx.context?.measurementId;
+  // Чат места с замером: вопрос про поток/людей/выходные — карточка результата замера.
+  if (mId && (INTENT.measure.test(message) || INTENT.flow.test(message))) {
+    const m = await data.getMeasurement(mId, lang);
+    const out = [cards.measureResultCard(newId(), m)];
+    return { ...base, cards: out, text: narrate(out, lang), analyzed: m };
+  }
   if (INTENT.passport.test(message)) {
     const pp = lastOf(ctx.history, "passport");
     if (pp) return { ...base, cards: [cards.passportCard(newId(), await data.getPassport(pp.passport.passportId, lang))], text: narrate([], lang) };

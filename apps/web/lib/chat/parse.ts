@@ -98,6 +98,32 @@ export async function parseRequest(text: string, lang: Lang = "ru", geocode?: Ge
 }
 
 /** Nominatim: только Узбекистан, без выдумывания: нет результата — null. */
+/** Подсказки адреса (S2): до 3 вариантов в Ташкенте с районом. Nominatim — не чаще 1 запроса/с: фронт ждёт паузу ввода, сервер кэширует. */
+export type GeoSuggest = (query: string) => Promise<{ label: string; district?: string; lat: number; lon: number }[]>;
+export function nominatimSuggest(fetchFn: typeof fetch = fetch, base = "https://nominatim.openstreetmap.org"): GeoSuggest {
+  const cache = new Map<string, Awaited<ReturnType<GeoSuggest>>>();
+  return async (query) => {
+    const q = query.trim().toLowerCase();
+    const hit = cache.get(q);
+    if (hit) return hit;
+    const url = `${base}/search?format=jsonv2&addressdetails=1&limit=3&countrycodes=uz&viewbox=69.1,41.42,69.45,41.18&bounded=1&q=${encodeURIComponent(query)}`;
+    const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> }[];
+    const out = rows.flatMap((r) => {
+      const lat = Number(r.lat), lon = Number(r.lon);
+      if (!r.display_name || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+      const a = r.address ?? {};
+      const street = [a.road, a.house_number].filter(Boolean).join(", ");
+      const district = a.city_district ?? a.suburb ?? a.county;
+      return [{ label: street || r.display_name.split(",").slice(0, 2).join(",").trim(), ...(district ? { district } : {}), lat, lon }];
+    }).slice(0, 3);
+    if (cache.size > 500) cache.clear();
+    cache.set(q, out);
+    return out;
+  };
+}
+
 export function nominatimGeocoder(fetchFn: typeof fetch = fetch, base = "https://nominatim.openstreetmap.org"): Geocoder {
   return async (query) => {
     const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uz&q=${encodeURIComponent(`${query}, Tashkent`)}`;

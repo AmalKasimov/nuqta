@@ -16,8 +16,14 @@ Tartib: parse_request → find_shortlist → get_place → offer_measurement →
 Ma'lumot yetmasa, variantli BITTA savol ber. Koordinata va manzillarni to'qima.`,
 } as const;
 
-export function systemPrompt(lang: Lang, slots?: Slots): string {
-  return slots && Object.keys(slots).length ? `${RULES[lang]}\n${lang === "uz" ? "Suhbatdan ma'lum" : "Из интервью известно"}: ${JSON.stringify(slots)}` : RULES[lang];
+export function systemPrompt(lang: Lang, slots?: Slots, context?: { placeId: string; measurementId?: string }): string {
+  let s = slots && Object.keys(slots).length ? `${RULES[lang]}\n${lang === "uz" ? "Suhbatdan ma'lum" : "Из интервью известно"}: ${JSON.stringify(slots)}` : RULES[lang];
+  if (context) {
+    s += lang === "uz"
+      ? `\nBu suhbat bitta joy haqida: placeId=${context.placeId}${context.measurementId ? `, measurementId=${context.measurementId}` : ""}. Raqamlarni get_place va get_measurement natijasidan oling.`
+      : `\nЭтот диалог про одно место: placeId=${context.placeId}${context.measurementId ? `, measurementId=${context.measurementId}` : ""}. Цифры берите из get_place и get_measurement.`;
+  }
+  return s;
 }
 
 /** Haiku, фаза сбора слотов (docs/09). */

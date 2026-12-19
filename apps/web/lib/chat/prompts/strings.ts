@@ -14,6 +14,7 @@ type Dict = {
   genericIntro: string;
   ungrounded: string;
   errorInternal: string;
+  errorThread: string;
   errorBadRequest: string;
   errorTooLong: string;
   errorRateLimited: string;
@@ -45,6 +46,7 @@ export const STRINGS: Record<Lang, Dict> = {
     genericIntro: "Готово.",
     ungrounded: "Показываю данные из карточек ниже.",
     errorInternal: "Не получилось обработать запрос. Попробуйте ещё раз.",
+    errorThread: "Не нашли этот диалог. Откройте место из списка ещё раз.",
     errorBadRequest: "Некорректный запрос.",
     errorTooLong: "Сообщение слишком длинное: до {max} символов. Сократите, пожалуйста.",
     errorRateLimited: "Слишком много сообщений подряд. Подождите {min} мин. и попробуйте снова.",
@@ -74,6 +76,7 @@ export const STRINGS: Record<Lang, Dict> = {
     genericIntro: "Tayyor.",
     ungrounded: "Quyidagi kartochkalardagi ma'lumotlarni ko'rsataman.",
     errorInternal: "So'rovni bajarib bo'lmadi. Qayta urinib ko'ring.",
+    errorThread: "Bu suhbat topilmadi. Joyni ro'yxatdan qayta oching.",
     errorBadRequest: "Noto'g'ri so'rov.",
     errorTooLong: "Xabar juda uzun: {max} belgigacha. Qisqartiring.",
     errorRateLimited: "Xabarlar juda ko'p. {min} daqiqa kutib, qayta urinib ko'ring.",

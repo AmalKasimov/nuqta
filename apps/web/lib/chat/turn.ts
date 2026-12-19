@@ -1,7 +1,8 @@
 // Один ход чата (docs/09): детерминированный flow (интервью → анализ) + поверх Haiku (слоты) и Sonnet/Opus (текст, инструменты).
 // Модель недоступна или вышел таймаут — ответ flow как есть, done.scripted = true. Отдаёт готовые SSE-события.
 import { randomUUID } from "node:crypto";
-import { ChatEventSchemas, type ChatEventName, type ChatRequest, type PlaceDetail } from "@nuqta/contracts";
+import { ChatEventSchemas, type ChatContext, type ChatEventName, type ChatRequest, type PlaceDetail } from "@nuqta/contracts";
+import { t } from "./prompts/strings";
 import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
 import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
@@ -53,16 +54,38 @@ function chunks(text: string): string[] {
   return text.match(/\S+\s*/g) ?? [text];
 }
 
+/** Тред чата места: найти свой или создать по context. Чужой или без контекста — null. */
+async function resolveThread(deps: ChatDeps, req: ChatRequest): Promise<ChatContext | null> {
+  const t = await deps.store.getThread(req.threadId!);
+  if (t) return t.sessionId === req.sessionId ? { placeId: t.placeId, ...(t.measurementId ? { measurementId: t.measurementId } : {}) } : null;
+  if (!req.context) return null;
+  const d = await deps.data().getPlace(req.context.placeId, undefined, req.lang ?? "ru").catch(() => null);
+  if (!d) return null;
+  const at = now().toISOString();
+  await deps.store.createThread({ threadId: req.threadId!, sessionId: req.sessionId, ...req.context, title: d.title, createdAt: at, updatedAt: at });
+  return req.context;
+}
+
 export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerator<SseEvent> {
   const lang = req.lang ?? "ru";
-  const history = await deps.store.list(req.sessionId);
-  await deps.store.append(req.sessionId, { id: deps.newId(), role: "user", text: req.message, cards: [], createdAt: now().toISOString() });
+  const threadId = req.threadId;
+  let context: ChatContext | undefined;
+  if (threadId) {
+    const c = await resolveThread(deps, req);
+    if (!c) {
+      yield { event: "error", data: { code: "thread_not_found", message: t(lang, "errorThread") } };
+      return;
+    }
+    context = c;
+  }
+  const history = await deps.store.list(req.sessionId, threadId);
+  await deps.store.append(req.sessionId, { id: deps.newId(), role: "user", text: req.message, cards: [], createdAt: now().toISOString() }, threadId);
   const llm = deps.llm ?? null;
   let usedModel = false;
   const extractMs = Math.min(deps.timeoutMs, 6000);
 
   const ctx: FlowCtx = {
-    data: deps.data(), sessionId: req.sessionId, lang, newId: deps.newId, today: now(), history, geocode: deps.geocode,
+    data: deps.data(), sessionId: req.sessionId, lang, newId: deps.newId, today: now(), history, geocode: deps.geocode, context,
     ...(llm ? {
       extract: async (text, slots, pending) => {
         const r = await withTimeout(extractMs, (signal) => haikuSlots(llm, text, slots, pending, lang, signal));
@@ -78,7 +101,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     // После результата свободный вопрос — Sonnet с инструментами (docs/09 фаза 2).
     const live = await withTimeout(deps.timeoutMs, (signal) => liveTurn(
       llm,
-      { message: req.message, history, lang, signal, model, slots: result.slots.slots },
+      { message: req.message, history, lang, signal, model, slots: result.slots.slots, context },
       { data: ctx.data, sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode, verdict: (d) => modelVerdict(llm, d, lang, signal).catch(() => undefined) },
     ));
     if (live && (live.text || live.cards.length)) {
@@ -102,7 +125,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
   for (const delta of chunks(result.text)) yield { event: "text", data: { delta } };
   for (const card of result.cards) yield { event: "card", data: { card } };
   yield { event: "slots", data: result.slots };
-  await deps.store.append(req.sessionId, { id: messageId, role: "bot", text: result.text, cards: result.cards, createdAt: now().toISOString() });
+  await deps.store.append(req.sessionId, { id: messageId, role: "bot", text: result.text, cards: result.cards, createdAt: now().toISOString() }, threadId);
   yield { event: "done", data: usedModel ? { messageId } : { messageId, scripted: true } };
 }
 

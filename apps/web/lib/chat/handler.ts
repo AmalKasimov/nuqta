@@ -1,6 +1,6 @@
 // Обработчики роутов (тонкие route.ts вызывают их): тестируются без Next.
 import Anthropic from "@anthropic-ai/sdk";
-import { CHAT_MESSAGE_MAX, ChatRequest, ParseRequestBody, type ChatHistoryResponse } from "@nuqta/contracts";
+import { CHAT_MESSAGE_MAX, ChatRequest, GeocodeResponse, ParseRequestBody, type ChatHistoryResponse, type ChatThreadsResponse } from "@nuqta/contracts";
 import { wallClockMs } from "@/lib/clock";
 import { resolveKind } from "@/lib/data";
 import { createSupabaseClient } from "@/lib/data/supabase";
@@ -10,7 +10,7 @@ import {
   createSupabaseLimiter, sessionCookie, sessionFromCookie, type RateLimiter, type TokenBudget,
 } from "@/lib/rate-limit";
 import type { LlmClient } from "./live";
-import { nominatimGeocoder, parseRequest } from "./parse";
+import { nominatimGeocoder, nominatimSuggest, parseRequest, type GeoSuggest } from "./parse";
 import { t } from "./prompts/strings";
 import { chatTurn, defaultDeps, encodeSse, type ChatDeps } from "./turn";
 
@@ -106,12 +106,37 @@ export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Pr
 }
 
 export async function handleHistory(req: Request, deps: ChatDeps = defaultDeps()): Promise<Response> {
-  const sessionId = new URL(req.url).searchParams.get("sessionId");
+  const q = new URL(req.url).searchParams;
+  const sessionId = q.get("sessionId");
+  const threadId = q.get("threadId") ?? undefined;
   if (!sessionId) return Response.json({ error: { code: "bad_request", message: "sessionId is required" } }, { status: 400 });
-  const messages = await deps.store.list(sessionId);
+  if (threadId) {
+    const t = await deps.store.getThread(threadId);
+    if (!t || t.sessionId !== sessionId) return Response.json({ error: { code: "not_found", message: "thread not found" } }, { status: 404 });
+  }
+  const messages = await deps.store.list(sessionId, threadId);
   const body: ChatHistoryResponse = { messages };
   return Response.json(body);
 }
+
+/** GET /api/chat/threads?sessionId= — чаты мест сессии для сайдбара (S7), свежие сверху. */
+export async function handleThreads(req: Request, deps: Pick<ChatDeps, "store"> = defaultDeps()): Promise<Response> {
+  const sessionId = new URL(req.url).searchParams.get("sessionId");
+  if (!sessionId) return Response.json({ error: { code: "bad_request", message: "sessionId is required" } }, { status: 400 });
+  const body: ChatThreadsResponse = { threads: await deps.store.listThreads(sessionId) };
+  return Response.json(body);
+}
+
+/** GET /api/geocode?q= — до 3 подсказок адреса в Ташкенте (S2). Короче 3 символов — пусто, без запроса наружу. */
+export async function handleGeocode(req: Request, suggest: GeoSuggest = defaultSuggest()): Promise<Response> {
+  const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
+  if (q.length > 200) return Response.json({ error: { code: "bad_request", message: "q is too long" } }, { status: 400 });
+  if (q.length < 3) return Response.json({ results: [] } satisfies GeocodeResponse);
+  const results = await suggest(q).catch(() => []);
+  return Response.json(GeocodeResponse.parse({ results }), { headers: { "cache-control": "public, max-age=3600" } });
+}
+const gs = globalThis as { __nuqtaSuggest?: GeoSuggest };
+const defaultSuggest = () => (gs.__nuqtaSuggest ??= nominatimSuggest());
 
 export async function handleParse(req: Request, deps: Pick<ChatDeps, "geocode"> = { geocode: nominatimGeocoder() }): Promise<Response> {
   try {

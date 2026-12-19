@@ -156,6 +156,24 @@ export const Card = z.discriminatedUnion("type", [
 ]);
 export type Card = z.infer<typeof Card>;
 
+// ---------- Чат места (docs/09 «Чат места») ----------
+/** Отдельный диалог на адрес/замер: сервер помнит контекст треда, фронт шлёт threadId (и context при первом сообщении). */
+export const ChatContext = z.object({ placeId: z.string().min(1), measurementId: z.string().min(1).optional() });
+export type ChatContext = z.infer<typeof ChatContext>;
+export const ChatThread = z.object({
+  threadId: z.string().min(1), placeId: z.string().min(1), measurementId: z.string().optional(), title: z.string(),
+  createdAt: z.string(), updatedAt: z.string(),
+});
+export type ChatThread = z.infer<typeof ChatThread>;
+export const ChatThreadsResponse = z.object({ threads: z.array(ChatThread) });
+export type ChatThreadsResponse = z.infer<typeof ChatThreadsResponse>;
+
+// ---------- GET /api/geocode?q= (подсказки адреса, S2) ----------
+export const GeocodeHit = z.object({ label: z.string().min(1), district: z.string().optional(), lat: Lat, lon: Lon });
+export type GeocodeHit = z.infer<typeof GeocodeHit>;
+export const GeocodeResponse = z.object({ results: z.array(GeocodeHit).max(3) });
+export type GeocodeResponse = z.infer<typeof GeocodeResponse>;
+
 // ---------- POST /api/chat (SSE) ----------
 /** Длина сообщения в чат: длиннее — 400 `too_long` (защита бюджета модели). */
 export const CHAT_MESSAGE_MAX = 1000;
@@ -165,6 +183,10 @@ export const ChatRequest = z
     slots: Slots.optional(),
     /** «Глубокий отчёт»: анализ на claude-opus-5-5 вместо claude-sonnet-5-5. */
     deep: z.boolean().optional(),
+    /** Чат места: id треда (фронт генерирует, uuid). Нет — главный чат-интервью сессии. */
+    threadId: z.string().min(1).max(100).optional(),
+    /** Контекст треда; обязателен при первом сообщении нового треда, дальше сервер берёт сохранённый. */
+    context: ChatContext.optional(),
   })
   .refine((r) => r.message.trim().length > 0 || r.action !== undefined, { message: "message or action required" });
 export type ChatRequest = z.infer<typeof ChatRequest>;
