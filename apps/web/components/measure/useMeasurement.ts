@@ -5,6 +5,7 @@ import type { MeasurementDetail } from "@nuqta/contracts";
 import { useLocale, useT } from "@nuqta/ui-kit";
 import { NuqtaApiError } from "@/lib/api";
 import { useApi } from "@/lib/app/ApiProvider";
+import { formatDayMonth } from "@/components/place/format";
 
 export type Load<T> = { state: "loading" } | { state: "error"; message: string; notFound: boolean } | { state: "ready"; data: T };
 
@@ -77,9 +78,7 @@ export function useShortDate() {
   const locale = useLocale();
   return useCallback(
     (iso: string) => {
-      const d = new Date(`${iso}T00:00:00`);
-      if (Number.isNaN(d.getTime())) return iso;
-      return d.toLocaleDateString(locale === "uz" ? "uz-Latn-UZ" : "ru-RU", { day: "numeric", month: "long" });
+      return formatDayMonth(iso, locale);
     },
     [locale],
   );
