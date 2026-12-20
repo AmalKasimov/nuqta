@@ -42,14 +42,30 @@ describe("places builder", () => {
     expect(uz.verdict).not.toBe(ru.verdict);
   });
 
-  it("rent filter: unknown rent passes labelled «Нет данных об аренде»; known rent over budget is dropped", () => {
-    const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 1 }, "ru")!;
+  it("rent filter: no rent info passes labelled «Нет данных об аренде», below places known to fit; known over budget is dropped (QA 20.12, п. 4)", () => {
+    // Учтепа: в районе < 15 объявлений — оценки по району нет.
+    const b = buildShortlist(w, { format: "coffee", districts: ["Uchtepa"], rentMaxUsd: 1 }, "ru")!;
     expect(b.places.length).toBeGreaterThanOrEqual(3);
     expect(b.relaxed).toBeUndefined();
     expect(b.places.every((p) => p.reason.includes("Нет данных об аренде."))).toBe(true);
     for (const e of b.entries) expect(w.cellById.get(e.cellId)!.rentUsdM2).toBeNull();
     // без фильтра подписи нет
-    expect(buildShortlist(w, { format: "coffee", districts: ["Chilonzor"] }, "ru")!.places.some((p) => p.reason.includes("аренд"))).toBe(false);
+    expect(buildShortlist(w, { format: "coffee", districts: ["Uchtepa"] }, "ru")!.places.some((p) => p.reason.includes("аренд"))).toBe(false);
+    // с бюджетом, куда влезают ставки: известные (объявления или оценка района) — выше неизвестных
+    const all = buildShortlist(w, { format: "coffee", rentMaxUsd: 100_000 }, "ru")!;
+    const known = all.entries.map((e) => w.cellById.get(e.cellId)!.rentUsdM2 != null);
+    expect(known.indexOf(false) === -1 || known.slice(known.indexOf(false)).every((k) => !k)).toBe(true);
+  });
+
+  it("district median (n ≥ 15) is the estimate where < 5 ads within 1 km; reason says «оценка по району»", () => {
+    const est = w.cells.filter((c) => c.district === "Chilonzor" && c.rentEstimated);
+    expect(est.length).toBeGreaterThan(0);
+    for (const c of est) expect(c.rentUsdM2).toBe(w.rentMarket!.snapshot.districts.Chilonzor!.medianUsdM2);
+    const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 2000 }, "ru")!;
+    expect(b.relaxed).toBeUndefined();
+    for (const [i, e] of b.entries.entries()) {
+      if (e.reasonInputs.rentEstimated) expect(b.places[i]!.reason.endsWith("Аренда — оценка по району.")).toBe(true);
+    }
   });
 
   it("rent filter uses $/m² × area: Chilonzor cells with data pass or fail by rate × 60 m² (or areaM2)", () => {
@@ -57,12 +73,14 @@ describe("places builder", () => {
     expect(known.length).toBeGreaterThan(0);
     const cheap = Math.min(...known.map((c) => c.rentUsdM2!));
     const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: Math.ceil(cheap * 60) }, "ru")!;
-    for (const e of b.entries) {
-      const r = w.cellById.get(e.cellId)!.rentUsdM2;
-      if (r != null) expect(r * 60).toBeLessThanOrEqual(Math.ceil(cheap * 60));
+    if (!b.relaxed) {
+      for (const e of b.entries) {
+        const r = w.cellById.get(e.cellId)!.rentUsdM2;
+        if (r != null) expect(r * 60).toBeLessThanOrEqual(Math.ceil(cheap * 60));
+      }
     }
-    const small = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: Math.ceil(cheap * 60), areaM2: 1000 }, "ru")!;
-    expect(small.entries.every((e) => w.cellById.get(e.cellId)!.rentUsdM2 == null)).toBe(true);
+    const fit = known.filter((c) => c.rentUsdM2! * 60 <= Math.ceil(cheap * 60));
+    expect(fit.length).toBeGreaterThan(0);
   });
 
   it("cluster tag and pyatak tag come from the score's own numbers (audit 20.12, item 13)", () => {

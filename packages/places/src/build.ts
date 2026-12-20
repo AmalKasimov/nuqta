@@ -5,9 +5,9 @@ import type {
 } from "@nuqta/contracts";
 import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, statsMissing, type Cell, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
 import { scoreBand } from "./band";
-import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
+import { ANCHOR_GROUP, DISTRICT_NAMES, PLACE_DICT, areaLine, districtName, landmarkText, type AnchorGroup } from "./i18n";
 import { compareRent, type RentComparison } from "./rent";
-import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
+import { COMPETITOR_CATS, FOOD_CATS, cellAt, distanceM, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
 
 export const FACT_RADIUS_M = 500;
 export const NEAR_COMPETITOR_M = 300;
@@ -15,13 +15,14 @@ export const NEAR_COMPETITOR_M = 300;
 export const SEARCH_ZONE_M = 250;
 const FORMATS: Format[] = ["coffee", "lavash", "pharmacy", "minimarket"];
 
-/** Именованные точки демо: адрес не центр ячейки, а конкретная дверь. */
+/** Именованные точки демо: адрес не центр ячейки, а конкретная дверь. Ячейка C01395 при этом остаётся своим местом
+ * (cell-C01395 = квадрат 500 м, его оценка = оценка на карте), а дверь — отдельным (QA 20.12, п. 8: раньше ячейка подменялась на EVOS,
+ * и шорт-лист показывал 72, а карта для той же ячейки — 70). */
 export const PINNED: Record<string, { cellId: string; lat: number; lon: number; title: string; measurementId?: string }> = {
-  // Демо-паспорт арендодателя (packages/fixtures/data/passport-katortol-12.json); та же ячейка, что у EVOS — EVOS ниже, он и остаётся местом ячейки.
-  "katortol-12": { cellId: "C01395", lat: 41.27941, lon: 69.19804, title: "Катортол, 12", measurementId: "ms-demo-katortol-7d" },
+  // Демо-паспорт арендодателя (packages/fixtures/data/passport-katortol-12.json), та же дверь, что у EVOS.
+  "katortol-12": { cellId: "C01395", lat: 41.27941, lon: 69.19804, title: "Катартал, 12", measurementId: "ms-demo-katortol-7d" },
   "evos-chilanzar": { cellId: "C01395", lat: 41.27941, lon: 69.19804, title: "EVOS Chilanzar", measurementId: "ms-demo-evos-7d" },
 };
-const PINNED_BY_CELL = new Map(Object.entries(PINNED).map(([id, p]) => [p.cellId, id]));
 
 export type PlaceRef = { placeId: string; cellId: string; lat: number; lon: number; pinned?: (typeof PINNED)[string] };
 
@@ -31,8 +32,6 @@ export function resolvePlace(world: World, placeId: string): PlaceRef | null {
   if (pin) return { placeId, cellId: pin.cellId, lat: pin.lat, lon: pin.lon, pinned: pin };
   const cell = /^cell-(C\d+)$/.exec(placeId)?.[1];
   if (cell) {
-    const pinnedId = PINNED_BY_CELL.get(cell);
-    if (pinnedId) return resolvePlace(world, pinnedId);
     const g = world.grid.get(cell);
     return g && world.cellById.has(cell) ? { placeId, cellId: cell, lat: g.lat, lon: g.lon } : null;
   }
@@ -49,7 +48,7 @@ export function resolvePlace(world: World, placeId: string): PlaceRef | null {
 const LISTINGS_RADIUS_M = 1000;
 
 export const pointPlaceId = (lat: number, lon: number) => `pt-${lat.toFixed(5)}_${lon.toFixed(5)}`;
-export const placeIdForCell = (cellId: string) => PINNED_BY_CELL.get(cellId) ?? `cell-${cellId}`;
+export const placeIdForCell = (cellId: string) => `cell-${cellId}`;
 
 function src(world: World, key: keyof World["sources"], lang: Lang): SourceRef {
   const s = world.sources[key];
@@ -65,30 +64,76 @@ const LANDMARK_RANK: Record<string, number> = {
   shopping_mall: 6, food_and_beverage_store: 5, department_store: 5, college_university: 4, hospital: 4, park: 4,
   fast_food_restaurant: 3, restaurant: 3, cafe: 3, coffee_shop: 3, bank_or_credit_union: 3, hotel: 3, pharmacy_and_drug_store: 2,
 };
-const clean = (s: string) => s.replace(/^["'«]+|["'»]+$/g, "").replace(/""/g, "\"").replace(/\s+/g, " ").trim();
+/** Название из данных: без внешних кавычек, внутренние прямые кавычки — пробел («Cafe"BAZAR» → «Cafe BAZAR»). */
+const clean = (s: string) => s.replace(/^["'«]+|["'»]+$/g, "").replace(/"+/g, " ").replace(/\s+/g, " ").trim();
 
-/** Ориентир для заголовка: сначала уверенные известные места в 300 м; нет — любые уверенные точки в 500 м (чтобы два места не назывались одинаково «центр квартала»). */
-export function landmark(world: World, lat: number, lon: number, exclude: ReadonlySet<string> = new Set()): string | null {
+/** Категории, которые не годятся в ориентир: заводы, склады (QA 20.12, п. 7). */
+const NOT_LANDMARK_CAT = new Set(["manufacturer", "b2b_transportation_and_storage_service", "supplier_or_distributor", ""]);
+const DISTRICT_WORDS = new Set(Object.entries(DISTRICT_NAMES).flatMap(([k, v]) => [k, v.ru, v.uz].map((x) => x.toLowerCase())));
+/** Мусор в роли ориентира: название = район («Бектемир, у Bektemir»), «… by Sergeli», сайт («mediofarm.tj», «Bakinka.uz»), адрес вместо названия. */
+export function junkLandmark(name: string): boolean {
+  const n = name.toLowerCase();
+  if (DISTRICT_WORDS.has(n) || ["tashkent", "toshkent", "ташкент"].includes(n)) return true;
+  const by = /\bby\s+(.+)$/iu.exec(name);
+  if (by && DISTRICT_WORDS.has(by[1]!.toLowerCase())) return true;
+  if (/\.(?:uz|tj|ru|kz|com|org|net|info)\b/iu.test(name)) return true;
+  if (/(?:^|\s)(?:ул\.|улица|ko['ʻ‘’]?chasi)\s*\S*\s*\d/iu.test(name)) return true;
+  return false;
+}
+
+/** Ориентир для заголовка: сначала уверенные известные места в 300 м; нет — любые уверенные точки в 500 м. taken(name) — имя уже у соседнего места. */
+export function landmark(world: World, lat: number, lon: number, taken: (name: string) => boolean = () => false): string | null {
   const pick = (radiusM: number, minConf: number, rankOf: (cat: string) => number | undefined) => {
     let best: { name: string; s: number } | null = null;
     for (const { item, d } of world.pois.within(lat, lon, radiusM)) {
-      const rank = rankOf(item.cat);
+      const rank = NOT_LANDMARK_CAT.has(item.cat) ? undefined : rankOf(item.cat);
       const name = clean(item.name);
-      if (!rank || item.conf < minConf || name.length < 3 || name.length > 36 || exclude.has(name) || /^\d/.test(name)) continue;
+      if (!rank || item.conf < minConf || name.length < 3 || name.length > 36 || /^\d/.test(name) || junkLandmark(name) || taken(name)) continue;
       const s = rank - d / 100;
-      if (!best || s > best.s) best = { name, s };
+      if (!best || s > best.s || (s === best.s && name < best.name)) best = { name, s };
     }
     return best?.name ?? null;
   };
   return pick(300, 0.7, (c) => LANDMARK_RANK[c]) ?? pick(500, 0.6, (c) => LANDMARK_RANK[c] ?? 1);
 }
 
-export function placeTitle(world: World, ref: PlaceRef, lang: Lang, exclude: ReadonlySet<string> = new Set()): string {
+/** Одно имя ориентира на ячейку, не зависящее от шорт-листа (QA 20.12, п. 6): ячейки по id, имя, уже занятое ячейкой ближе 1,5 км, не берём.
+ * Рядом (500 м) ориентира нет — ближайший в 2 км с расстоянием: «800 м от …», а не одинаковое «центр квартала». Карточка и шорт-лист читают одно и то же. */
+export const LANDMARK_UNIQUE_M = 1500;
+export const LANDMARK_FAR_M = 2000;
+export type CellLandmark = { name: string; farM?: number } | null;
+const cellLandmarkCache = new WeakMap<World, Map<string, CellLandmark>>();
+function farLandmark(world: World, lat: number, lon: number): { name: string; farM: number } | null {
+  for (const { item, d } of world.pois.within(lat, lon, LANDMARK_FAR_M)) {
+    const name = clean(item.name);
+    if (d <= 500 || NOT_LANDMARK_CAT.has(item.cat) || item.conf < 0.6 || name.length < 3 || name.length > 36 || /^\d/.test(name) || junkLandmark(name)) continue;
+    return { name, farM: Math.round(d / 100) * 100 };
+  }
+  return null;
+}
+export function cellLandmarks(world: World): Map<string, CellLandmark> {
+  let out = cellLandmarkCache.get(world);
+  if (out) return out;
+  out = new Map();
+  const used = new Map<string, { lat: number; lon: number }[]>();
+  for (const c of [...world.cells].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const lm = landmark(world, c.lat, c.lon, (name) => (used.get(name) ?? []).some((p) => distanceM(p.lat, p.lon, c.lat, c.lon) < LANDMARK_UNIQUE_M));
+    out.set(c.id, lm ? { name: lm } : farLandmark(world, c.lat, c.lon));
+    if (lm) used.set(lm, [...(used.get(lm) ?? []), { lat: c.lat, lon: c.lon }]);
+  }
+  cellLandmarkCache.set(world, out);
+  return out;
+}
+
+/** Заголовок места: закреплённая дверь — своё имя; квадрат — канонический ориентир ячейки; адрес — ближайший ориентир у точки. */
+export function placeTitle(world: World, ref: PlaceRef, lang: Lang): string {
   if (ref.pinned) return ref.pinned.title;
   const d = PLACE_DICT[lang];
   const district = districtName(world.grid.get(ref.cellId)!.district, lang);
-  const lm = landmark(world, ref.lat, ref.lon, exclude);
-  return lm ? d.near(district, lm) : d.quarter(district);
+  const pt = ref.placeId.startsWith("cell-") ? null : landmark(world, ref.lat, ref.lon);
+  const lm: CellLandmark = pt ? { name: pt } : ref.placeId.startsWith("cell-") ? (cellLandmarks(world).get(ref.cellId) ?? null) : null;
+  if (!lm) return d.quarter(district);
+  return lm.farM ? d.farFrom(district, landmarkText(lm.name, lang), lm.farM) : d.near(district, landmarkText(lm.name, lang));
 }
 
 // ---------- Факты вокруг точки ----------
@@ -119,6 +164,7 @@ export function surroundings(world: World, lat: number, lon: number, format: For
     .map((p) => ({ p, w: (an.cats[p.item.cat] ?? 0) * distanceWeight(p.d, an.radiusM, an.ringM), name: clean(p.item.name) }))
     .filter((x) => x.w > 0 && x.name.length >= 3 && x.name.length <= 48)
     .sort((a, b) => b.w - a.w || a.p.d - b.p.d)
+    .filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i)
     .slice(0, 5)
     .map((x) => ({ name: x.name, distanceM: Math.round(x.p.d), group: ANCHOR_GROUP[x.p.item.cat] ?? ("other" as AnchorGroup) }));
   return {
@@ -128,27 +174,42 @@ export function surroundings(world: World, lat: number, lon: number, format: For
     cameras: world.cameras.within(lat, lon, FACT_RADIUS_M).length,
     competitors300: comp.filter((p) => p.d <= NEAR_COMPETITOR_M).length,
     competitors500: comp.length,
-    competitorList: comp.slice(0, 5).map(({ item, d }: { item: Poi; d: number }) => ({ name: clean(item.name), distanceM: Math.round(d), category: item.cat })),
+    // Одно имя — одна строка (QA 20.12, п. 10: «My Club - Chill&Play» дважды): ближайшая.
+    competitorList: comp
+      .filter((p, i) => comp.findIndex((q) => clean(q.item.name) === clean(p.item.name)) === i)
+      .slice(0, 5)
+      .map(({ item, d }: { item: Poi; d: number }) => ({ name: clean(item.name), distanceM: Math.round(d), category: item.cat })),
     rent: rentNear(world, lat, lon),
     competitorsRing: ringComp,
     anchors: { total: anchorPois.length, byGroup, list: anchorList },
   };
 }
 
-/** PATCH-01: метка и риск по типу формата — из тех же чисел, что компонента оценки (аудит 20.12, п. 13):
- * weighted — взвешенное по расстоянию число соседей того же формата (raw компоненты competition), rivalCrowdPct — 100 − компонента.
- * cluster: > nSat — насыщен, ≥ nSat/2 — кластер есть, иначе слабый; rival: 0 — нет конкурентов, «много» по перцентилю города. */
+/** Полосы компоненты 0–100 для меток фактов: ≥ 70 — хорошо, ≤ 30 — плохо, между — нейтрально (QA 20.12, п. 3). */
+export const TAG_GOOD = 70;
+export const TAG_BAD = 30;
+/** «Рискованно» в вердикте — только при плохой компоненте конкуренции и хотя бы стольких конкурентах рядом. */
+export const RISKY_MIN_COMPETITORS = 3;
+
+/** Метка и риск по конкуренции — из той же компоненты, что в оценке (QA 20.12, п. 3: «рынок насыщен» стоял при компоненте 96).
+ * value — компонента 0–100; known = false — точек вокруг мало, про конкурентов судить нельзя (п. 2). n — конкуренты рядом штуками (для текста). */
 export type CompetitionRead = { weighted: number; n: number; tag: FactTag; risky: boolean };
-export function competitionRead(format: Format, weighted: number, rivalCrowdPct: number, lang: Lang): CompetitionRead {
+export function competitionRead(format: Format, weighted: number, value: number, known: boolean, n: number, lang: Lang): CompetitionRead {
   const t = PLACE_DICT[lang].tags;
   const a = FORMAT_AGGLOMERATION[format];
-  const n = Math.round(weighted);
+  if (!known) return { weighted, n, tag: { text: t.thinData, tone: "neutral" }, risky: false };
+  const risky = value <= TAG_BAD && n >= RISKY_MIN_COMPETITORS;
   if (a.kind === "cluster") {
-    const tag: FactTag = weighted > a.nSat ? { text: t.clusterSaturated, tone: "bad" } : weighted * 2 >= a.nSat ? { text: t.clusterGood, tone: "good" } : { text: t.clusterWeak(weighted), tone: "neutral" };
-    return { weighted, n, tag, risky: weighted > 1.5 * a.nSat };
+    const sat = weighted > a.nSat;
+    const tag: FactTag = value >= TAG_GOOD ? { text: t.clusterGood, tone: "good" }
+      : value <= TAG_BAD ? { text: sat ? t.clusterSaturated : t.clusterWeak(weighted), tone: "bad" }
+      : { text: t.clusterMid(sat), tone: "neutral" };
+    return { weighted, n, tag, risky: risky && sat };
   }
-  const tag: FactTag = weighted === 0 ? { text: t.noCompetitors, tone: "good" } : rivalCrowdPct >= 70 ? { text: t.shareDemand, tone: "bad" } : { text: t.fewCompetitors, tone: "good" };
-  return { weighted, n, tag, risky: rivalCrowdPct >= 85 && weighted >= 3 };
+  const tag: FactTag = value >= TAG_GOOD ? { text: weighted === 0 ? t.noCompetitors : t.fewCompetitors, tone: "good" }
+    : value <= TAG_BAD ? { text: t.shareDemand, tone: "bad" }
+    : { text: t.rivalMid, tone: "neutral" };
+  return { weighted, n, tag, risky };
 }
 
 function densityTag(world: World, district: string, population: number, lang: Lang): FactTag | undefined {
@@ -161,10 +222,27 @@ function densityTag(world: World, district: string, population: number, lang: La
   return { text: t.atDistrict, tone: "neutral" };
 }
 
-export function verdictFor(score: number, read: Pick<CompetitionRead, "n" | "risky">, format: Format, lang: Lang): string {
+/** Вердикт по полосе оценки (QA 20.12, п. 3): «рискованно» не ставим рядом с сильной оценкой; данных нет — так и говорим (п. 5). */
+export function verdictFor(score: number, read: Pick<CompetitionRead, "n" | "risky">, format: Format, lang: Lang, noData = false): string {
   const v = PLACE_DICT[lang].verdict;
-  if (read.risky) return v.risky(format, read.n);
-  return v[scoreBand(score)](format);
+  if (noData) return v.noData;
+  const band = scoreBand(score);
+  if (read.risky && band !== "strong") return v.risky(format, read.n);
+  return v[band](format);
+}
+
+/** Пороги метки «много / мало общепита рядом» — из распределения (QA 20.12, п. 11): квартили числа точек общепита в 500 м
+ * среди живых ячеек, где общепит есть (нули — поля и промзоны — порог не тянут вниз). */
+const foodCutsCache = new WeakMap<World, { weak: number; strong: number }>();
+export function foodTagCuts(world: World): { weak: number; strong: number } {
+  let c = foodCutsCache.get(world);
+  if (!c) {
+    const xs = world.cells.map((x) => x.components.coffee.pyatak.raw ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
+    const q = (p: number) => xs[Math.min(xs.length - 1, Math.max(0, Math.ceil(p * xs.length) - 1))] ?? 0;
+    c = { weak: q(0.25), strong: q(0.75) };
+    foodCutsCache.set(world, c);
+  }
+  return c;
 }
 
 export function componentLabel(k: ComponentKey, format: Format, lang: Lang): string {
@@ -192,18 +270,9 @@ export function cellFor(world: World, ref: PlaceRef): Cell {
   return pointCell(world.cells, base, ref.lat, ref.lon, pois);
 }
 
-/** Ячейки для шорт-листа: закреплённые места (EVOS) — от своей двери, как в карточке. */
-const placeCellsCache = new WeakMap<World, Cell[]>();
+/** Ячейки для шорт-листа — те же, что на карте (QA 20.12, п. 8): закреплённые двери в шорт-лист не подставляются. */
 export function placeCells(world: World): Cell[] {
-  let cs = placeCellsCache.get(world);
-  if (!cs) {
-    cs = world.cells.map((c) => {
-      const pinnedId = PINNED_BY_CELL.get(c.id);
-      return pinnedId ? { ...cellFor(world, resolvePlace(world, pinnedId)!), rentUsdM2: c.rentUsdM2 ?? null } : c;
-    });
-    placeCellsCache.set(world, cs);
-  }
-  return cs;
+  return world.cells;
 }
 
 /** Опции карточки. rentBadge — бейдж «дороже/дешевле района» (docs/12), приложение передаёт salesBotOn(); пакет env не читает. */
@@ -246,23 +315,26 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   const s = surroundings(world, ref.lat, ref.lon, format);
   const pop = world.cellPopulation.get(ref.cellId);
   const dist = world.districts.get(g.district);
-  const rivalCrowdPct = 100 - displayPct(scored, "competition");
   const weighted = comp(scored, "competition").raw ?? 0;
-  const cr = competitionRead(format, weighted, rivalCrowdPct, lang);
+  const compKnown = placeCell.components[format].competition.known !== false;
+  const cr = competitionRead(format, weighted, displayPct(scored, "competition"), compKnown, s.competitorsRing, lang);
   const n = (v: string | undefined) => Number(v ?? 0);
 
   const people: Fact[] = [];
-  if (s.population !== null) people.push(fact(d.f.residents, s.population, src(world, "dasy", lang), { unit: d.units.people, approx: true, tag: densityTag(world, g.district, s.population, lang) }));
+  // Жители неизвестны (Yangi Toshkent: нет зданий в данных) — «нет данных», а не пропуск (QA 20.12, п. 5).
+  people.push(s.population !== null
+    ? fact(d.f.residents, s.population, src(world, "dasy", lang), { unit: d.units.people, approx: true, tag: densityTag(world, g.district, s.population, lang) })
+    : fact(d.f.residents, d.noData, src(world, "dasy", lang)));
   if (pop?.women != null) people.push(fact(d.f.women, Math.round(pop.women * 1000) / 10, src(world, "meta", lang), { unit: d.units.pct, approx: true }));
   if (pop?.youth != null) people.push(fact(d.f.youth, Math.round(pop.youth * 1000) / 10, src(world, "meta", lang), { unit: d.units.pct, approx: true }));
   people.push(fact(d.f.buildings, n(r.buildings), src(world, "buildings", lang)), fact(d.f.apartments, n(r.apartment_blocks), src(world, "buildings", lang)));
 
-  // «Пятак»: факт = сырое значение компоненты оценки (общепит в 500 м от той же точки), метка — по её процентилю.
-  const pyatakPct = displayPct(scored, "pyatak");
+  // «Пятак»: факт = сырое значение компоненты оценки (общепит в 500 м от той же точки), метка — по квартилям города (foodTagCuts).
   const foodN = comp(scored, "pyatak").raw ?? s.food;
+  const cuts = foodTagCuts(world);
   const isCluster = FORMAT_AGGLOMERATION[format].kind === "cluster";
   const nearby: Fact[] = [
-    fact(d.f.food, foodN, src(world, "overture", lang), { tag: pyatakPct >= 70 ? { text: d.tags.strongCluster, tone: "good" } : pyatakPct <= 30 ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
+    fact(d.f.food, foodN, src(world, "overture", lang), { tag: foodN >= cuts.strong ? { text: d.tags.strongCluster, tone: "good" } : foodN <= cuts.weak ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
     // Метка кластера/конкурентов — на том числе, по которому считается компонента (с весом по расстоянию).
     fact(d.f.weightedNeighbours(format, isCluster), Math.round(weighted * 10) / 10, src(world, "overture", lang), { tag: cr.tag }),
     fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang)),
@@ -311,12 +383,22 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   // Ставка $/м²/мес — та же медиана, что в фильтре бюджета шорт-листа и в бейдже (rent.ts nearRent).
   const cmp = opts.rentBadge ? rentCompareFacts(world, ref.placeId, lang) : [];
   const badgeHasNear = cmp.length > 1;
+  // Объявлений в 1 км < 5: медианы рядом нет — ставка = медиана района (оценка), объявления (если есть) считаем, но «нет данных» не пишем (QA 20.12, п. 4).
+  const nearCount = world.rent.within(ref.lat, ref.lon, LISTINGS_RADIUS_M).length;
+  const cellRent = world.cellById.get(ref.cellId)!;
   const rentFacts: Fact[] = s.rent
     ? [
       ...(badgeHasNear ? [] : [fact(d.f.rentMedian, s.rent.medianUsdM2, src(world, "rent", lang), { unit: d.rentCmp.unit, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } })]),
       fact(d.f.rentListings, s.rent.n, src(world, "rent", lang)),
     ]
-    : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))];
+    : [
+      // С бейджем медиана района уже стоит фактом сравнения (rentCompareFacts) — второй раз не показываем.
+      ...(cellRent.rentEstimated && cellRent.rentUsdM2 != null && cmp.length === 0
+        ? [fact(d.f.rentDistrict, cellRent.rentUsdM2, src(world, "rent", lang), { unit: d.rentCmp.unit, approx: true, tag: { text: d.tags.rentDistrictEstimate, tone: "neutral" } })]
+        : []),
+      ...(nearCount > 0 ? [fact(d.f.rentListings, nearCount, src(world, "rent", lang), { tag: { text: d.tags.fewListings, tone: "neutral" } })] : []),
+    ];
+  if (rentFacts.length === 0) rentFacts.push(fact(d.f.rentUnknown, "—", src(world, "rent", lang)));
   rentFacts.push(...cmp);
   sections.push({ key: "rent", title: d.sections.rent, facts: rentFacts, ...(listings.length ? { list: listings } : {}) });
 
@@ -325,14 +407,14 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     title: placeTitle(world, ref, lang),
     address: ref.pinned ? d.near(districtName(g.district, lang), ref.pinned.title) : "",
     district: g.district,
-    areaLine: d.areaLine(districtName(g.district, lang)),
+    areaLine: areaLine(g.district, lang),
     lat: ref.lat,
     lon: ref.lon,
     // Место из подбора — квадрат 500 м, а не дверь: фронт рисует зону поиска. Адрес и закреплённое место — точные.
     ...(ref.pinned || ref.placeId.startsWith("pt-") ? {} : { searchZoneM: SEARCH_ZONE_M }),
     cellId: ref.cellId,
     score: scored.score,
-    verdict: verdictFor(scored.score, cr, format, lang),
+    verdict: verdictFor(scored.score, cr, format, lang, placeCell.noData === true),
     components: scored.components.map((c) => ({ key: c.key, label: componentLabel(c.key, format, lang), value: roundHalfDown(c.contribution / (c.weight || 1)), source: src(world, sourceKeyFor(c.key), lang) })),
     sections,
     formats: formatScores(world, ref.cellId, placeCell),
@@ -358,7 +440,8 @@ function reasonFor(e: ShortlistEntry, prev: ShortlistEntry | undefined, rentFilt
       txt += " " + d.reason.tie(e.rank - 1, exact(e.scoreExact, lang, dg), exact(prev.scoreExact, lang, dg));
     } else txt += " " + d.reason.tieDaytime(e.rank - 1);
   }
-  if (rentFiltered && !e.reasonInputs.rentKnown) txt += " " + d.reason.rentUnknown;
+  if (rentFiltered && e.reasonInputs.rentEstimated) txt += " " + d.reason.rentEstimated;
+  else if (rentFiltered && !e.reasonInputs.rentKnown) txt += " " + d.reason.rentUnknown;
   return txt;
 }
 
@@ -379,13 +462,10 @@ export function buildShortlist(world: World, req: ShortlistRequest, lang: Lang =
     }
   }
   if (entries.length < 3) return null;
-  const used = new Set<string>();
+  // Заголовок — канонический для ячейки (cellLandmarks), тот же, что в карточке (QA 20.12, п. 6).
   const places: PlaceTeaser[] = entries.map((e, i) => {
     const ref = resolvePlace(world, placeIdForCell(e.cellId))!;
-    const title = placeTitle(world, ref, lang, used);
-    const lm = landmark(world, ref.lat, ref.lon, used);
-    if (lm) used.add(lm);
-    return { placeId: ref.placeId, n: i + 1, title, score: e.score, reason: reasonFor(e, entries[i - 1], req.rentMaxUsd !== undefined && !relaxed, lang), areaLine: PLACE_DICT[lang].areaLine(districtName(world.grid.get(ref.cellId)!.district, lang)), lat: ref.lat, lon: ref.lon };
+    return { placeId: ref.placeId, n: i + 1, title: placeTitle(world, ref, lang), score: e.score, reason: reasonFor(e, entries[i - 1], req.rentMaxUsd !== undefined, lang), areaLine: areaLine(world.grid.get(ref.cellId)!.district, lang), lat: ref.lat, lon: ref.lon };
   });
   const lats = places.map((p) => p.lat), lons = places.map((p) => p.lon);
   const map: MiniMap = {
@@ -407,7 +487,7 @@ export function passportFacts(world: World, lat: number, lon: number, lang: Lang
   facts.push(fact(d.f.food, s.food, src(world, "overture", lang)), fact(d.f.atms, s.atms, src(world, "atm", lang)));
   if (s.rent) facts.push(fact(d.f.rentMedian, s.rent.medianUsdM2, src(world, "rent", lang), { unit: d.rentCmp.unit, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }));
   const here = pointCell(world.cells, world.cellById.get(g.id)!, lat, lon, world.pois.within(lat, lon, 1100).map((x) => x.item));
-  return { facts, formats: formatScores(world, g.id, here), cellId: g.id, areaLine: d.areaLine(districtName(g.district, lang)) };
+  return { facts, formats: formatScores(world, g.id, here), cellId: g.id, areaLine: areaLine(g.district, lang) };
 }
 
 // ---------- Сравнение ----------

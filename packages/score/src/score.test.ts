@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   FORMAT_DEFAULT_AREA_M2, FORMAT_WEIGHTS, NEUTRAL_PERCENTILE, anchorIndex, cellsFromGridCsv, clusterValue, competitorCounts, countWithin, distanceWeight, foodCounts,
-  parseCsv, percentileOf, percentileRanks, percentileRanksOrNeutral, pointCell, rentEstimateUsd, roundHalfDown, scoreCell, shortlist, type Cell,
+  formatShares, minCoverage, parseCsv, percentileOf, percentileRanks, percentileRanksOrNeutral, poiCoverage, pointCell, rentEstimateUsd, rivalValue, roundHalfDown, scoreCell, shortlist, type Cell,
 } from "./index";
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../../data/${p}`, import.meta.url)), "utf8");
@@ -182,5 +182,53 @@ describe("точка вместо центра квадрата", () => {
     const c = cells.find((x) => x.id === "C01331")!;
     const pt = pointCell(cells, c, c.lat, c.lon, pois);
     expect(scoreCell(pt, "coffee").scoreExact).toBe(scoreCell(c, "coffee").scoreExact);
+  });
+});
+
+describe("QA 20.12: жители, покрытие данными, ничьи, ячейки без данных", () => {
+  const residents = new Map(centers.map((c, i) => [c.id, i % 7 === 0 ? null : i * 10]));
+  const coverage = poiCoverage(centers, pois);
+  const shares = formatShares(pois);
+  const q = cellsFromGridCsv(csv, { competitors: competitorCounts(centers, pois), anchors: anchorIndex(centers, pois), foods: foodCounts(centers, pois), residents, coverage, shares });
+  it("жители: raw = переданное число в 1,5 км, null → нейтральные 50", () => {
+    const c = q.find((x) => residents.get(x.id) === null)!;
+    expect(c.components.coffee.resident).toMatchObject({ raw: null, percentile: NEUTRAL_PERCENTILE, rawUnit: "жителей в 1,5 км" });
+    const k = q.find((x) => residents.get(x.id) != null)!;
+    expect(k.components.coffee.resident.raw).toBe(residents.get(k.id));
+  });
+  it("порог покрытия = ⌈1 / доля формата⌉; ниже — конкуренция неизвестна и нейтральна", () => {
+    expect(minCoverage(0.02)).toBe(50);
+    expect(minCoverage(0)).toBe(Number.POSITIVE_INFINITY);
+    const thin = q.filter((c) => (c.poiCount500 ?? 0) < minCoverage(shares.pharmacy));
+    expect(thin.length).toBeGreaterThan(0);
+    for (const c of thin) expect(c.components.pharmacy.competition).toMatchObject({ known: false, percentile: NEUTRAL_PERCENTILE });
+  });
+  it("rival: ноль при хорошем покрытии — 100, максимум — 0, равные не делят ранг", () => {
+    expect(rivalValue([0, 0, 0, 1, 2, 5], 0, 1)).toBe(100);
+    expect(rivalValue([0, 0, 0, 1, 2, 5], 5, 1)).toBe(0);
+    expect(rivalValue([0, 0, 0, 1, 2, 5], 1, 1)).toBe(40);
+    expect(rivalValue([0, 1, 2], 1, 0)).toBeCloseTo(100 * (2 / 3), 10);
+  });
+  it("жители неизвестны и в 500 м ни одной точки → noData, в шорт-лист не попадает", () => {
+    const nod = q.filter((c) => c.noData);
+    for (const c of nod) expect(c.components.coffee.resident.raw).toBeNull();
+    const s = shortlist(q, { format: "coffee", limit: q.length });
+    expect(s.some((e) => q.find((c) => c.id === e.cellId)!.noData)).toBe(false);
+  });
+  it("точка в центре своей ячейки — та же оценка и при покрытии/неизвестной конкуренции", () => {
+    for (const id of ["C01331", "C00702"]) {
+      const c = q.find((x) => x.id === id);
+      if (!c) continue;
+      const pt = pointCell(q, c, c.lat, c.lon, pois);
+      for (const f of ["coffee", "pharmacy", "minimarket"] as const) expect(scoreCell(pt, f).scoreExact).toBe(scoreCell(c, f).scoreExact);
+    }
+  });
+  it("с бюджетом: места с известной ставкой в бюджете — выше мест без данных; оценка района помечена", () => {
+    const base = q[0]!;
+    const A: Cell = { ...base, id: "A", rentUsdM2: null };
+    const B: Cell = { ...base, id: "B", rentUsdM2: 5, rentEstimated: true, components: q[1]!.components };
+    const s = shortlist([A, B], { format: "coffee", rentMaxUsd: 700 });
+    expect(s.map((e) => e.cellId)).toEqual(["B", "A"]);
+    expect(s[0]!.reasonInputs).toMatchObject({ rentKnown: false, rentEstimated: true });
   });
 });

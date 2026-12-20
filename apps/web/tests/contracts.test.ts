@@ -18,11 +18,13 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sl = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"] }));
     // docs/08 §3: 4 лучших и их скоры
     const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
-    expect(cells).toEqual([["C01400", 76], ["C01465", 76], ["C01401", 75], ["C01265", 74]]);
-    // Демо-запрос с арендой ≤ $700 (изменено 20.12, аудит): у этих ячеек нет ≥ 5 объявлений со своими координатами в 1 км —
-    // они остаются с подписью «Нет данных об аренде».
+    // Изменено 20.12 (QA данных): жители в 1,5 км вместо застройки, чистка точек, конкуренция при тонком покрытии нейтральна.
+    expect(cells).toEqual([["C01465", 76], ["C01464", 75], ["C01400", 75], ["C01399", 74]]);
+    // Демо-запрос с арендой ≤ $700 (изменено 20.12, QA п. 4): ставка — медиана Чиланзара $20/м² × 60 м² = $1 200 > $700,
+    // в бюджет влезает одна ячейка → выдача без фильтра (relaxed) с подписью «Аренда — оценка по району».
     const demo = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }));
-    expect(demo.places.map((p) => p.score)).toEqual([76, 76, 75, 74]);
+    expect(demo.places.map((p) => p.score)).toEqual([76, 75, 75, 74]);
+    expect(demo.relaxed).toEqual({ rentMaxUsd: 700, extraPlaces: 3 });
     expect(demo.places.every((p) => !/C\d{5}/.test(p.title))).toBe(true);
     // любой формат и район, uz
     for (const format of ["lavash", "pharmacy", "minimarket"] as const) {
@@ -34,7 +36,7 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     expect(residents?.approx).toBe(true);
     expect(Number(residents?.value)).toBeGreaterThanOrEqual(1000);
     expect(facts.map((f) => [f.label, f.value])).toEqual(expect.arrayContaining([
-      ["Общепит в 500 м", 12], ["Банкоматы в 500 м", 32], ["Камеры МВД в 500 м", 8],
+      ["Общепит в 500 м", 9], ["Банкоматы в 500 м", 32], ["Камеры МВД в 500 м", 8],
     ]));
     CompareResponse.parse(await ds.compare(sl.places.slice(0, 3).map((p) => p.placeId), "coffee"));
     PlacesListResponse.parse(await ds.listPlaces(sid));

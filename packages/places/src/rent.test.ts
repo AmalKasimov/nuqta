@@ -166,9 +166,17 @@ describe("rent snapshot and badge in PlaceDetail", () => {
     expect(withBadge.filter((f) => f.value === median.value)).toHaveLength(1);
   });
 
-  it("no data: card says «Нет данных об аренде», shortlist reason too", () => {
-    const facts = buildPlace(w, "cell-C01400", "coffee", "ru")!.sections.find((s) => s.key === "rent")!.facts;
-    expect(facts.map((f) => [f.label, f.value])).toEqual([["Нет данных об аренде в 1 км", "—"]]);
+  it("fewer than 5 near: district median as an estimate, nearby ads counted — never «нет данных» next to listed ads (QA 20.12, п. 4)", () => {
+    const sec = buildPlace(w, "cell-C01400", "coffee", "ru")!.sections.find((s) => s.key === "rent")!;
+    const facts = sec.facts;
+    expect(facts[0]).toMatchObject({ label: "Ставка аренды, медиана района", value: 20, approx: true, tag: { text: "оценка по району" } });
+    expect(facts.some((f) => f.label.startsWith("Нет данных"))).toBe(false);
+    if (sec.list?.length) expect(facts.find((f) => f.label === "Объявлений аренды в 1 км")!.value).toBeGreaterThanOrEqual(sec.list.length);
+  });
+  it("no listings and no district median (< 15 ads): «Нет данных об аренде»", () => {
+    const c = w.cells.find((x) => x.rentUsdM2 == null && w.rent.within(x.lat, x.lon, 1000).length === 0)!;
+    const facts = buildPlace(w, `cell-${c.id}`, "coffee", "ru")!.sections.find((s) => s.key === "rent")!.facts;
+    expect(facts.map((f) => [f.label, f.value])).toEqual([["Нет данных об аренде", "—"]]);
   });
 
   it("flag on, fewer than 5 near: only the district fact, no badge", () => {
