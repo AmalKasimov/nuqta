@@ -112,7 +112,9 @@ export async function handleHistory(req: Request, deps: ChatDeps = defaultDeps()
   if (!sessionId) return Response.json({ error: { code: "bad_request", message: "sessionId is required" } }, { status: 400 });
   if (threadId) {
     const t = await deps.store.getThread(threadId);
-    if (!t || t.sessionId !== sessionId) return Response.json({ error: { code: "not_found", message: "thread not found" } }, { status: 404 });
+    // Новый тред (ещё ни одного сообщения) — пустая история; чужой тред — 404.
+    if (!t) return Response.json({ messages: [] });
+    if (t.sessionId !== sessionId) return Response.json({ error: { code: "not_found", message: "thread not found" } }, { status: 404 });
   }
   const messages = await deps.store.list(sessionId, threadId);
   const body: ChatHistoryResponse = { messages };
