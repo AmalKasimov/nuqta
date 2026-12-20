@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Format, type PlaceDetail } from "@nuqta/contracts";
 import { Button, IconButton, cx, press, useT, useToast } from "@nuqta/ui-kit";
-import { MapView, type MapPin } from "@/components/map";
+import { MapView, type GridGeoJSON, type MapPin } from "@/components/map";
 import { BottomSheet, type Snap } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
@@ -23,8 +23,6 @@ const HANDLE_H = 24;
 const PEEK_H = HANDLE_H + SHEET_HEADER_H + 12 + FOOTER_H;
 const TILE = 512;
 const EARTH = 40_075_016.686;
-
-const mpp = (zoom: number, lat: number) => (EARTH * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** zoom);
 
 /** Зум, при котором от любого выбранного пина видны остальные в области над шторкой (half). */
 function fitZoom(places: PlaceDetail[], w: number, h: number): number {
@@ -149,17 +147,28 @@ export function PlacesMapScreen() {
   const zoom = useMemo(() => (baseMap ? fitZoom([...baseMap.values()], vp.w, vp.h) : 14), [baseMap, vp.w, vp.h]);
   const sel = selected ? (curMap?.get(selected) ?? baseMap?.get(selected) ?? null) : null;
 
-  // Камера: выбранный пин в центре видимой области над шторкой (в full камера остаётся где была).
+  // Камера: выбранный пин в центре видимой области над шторкой — через padding карты (в full остаётся прежний).
   const lastSnap = useRef<Exclude<Snap, "full">>("half");
   if (snap !== "full") lastSnap.current = snap;
-  const center = useMemo<[number, number] | null>(() => {
-    if (!sel) return null;
-    const sheetVisible = lastSnap.current === "peek" ? PEEK_H : Math.round(vp.h * 0.5);
-    const desiredY = TOPBAR_H + (vp.h - sheetVisible - TOPBAR_H) / 2;
-    const dyPx = vp.h / 2 - desiredY;
-    const dLat = (dyPx * mpp(zoom, sel.lat)) / 111_320;
-    return [sel.lon, sel.lat - dLat];
-  }, [sel?.lat, sel?.lon, zoom, vp.h, snap]);
+  const sheetVisible = lastSnap.current === "peek" ? PEEK_H : Math.round(vp.h * 0.5);
+  const padding = useMemo(() => ({ top: TOPBAR_H, bottom: sheetVisible }), [sheetVisible]);
+  const center = useMemo<[number, number] | null>(() => (sel ? [sel.lon, sel.lat] : null), [sel?.lat, sel?.lon]);
+
+  // Слой сетки 500 м по формату (api.mapGrid); ошибка — просто без слоя, пины важнее.
+  const [gridOn, setGridOn] = useState(true);
+  const [grids, setGrids] = useState<Record<string, GridGeoJSON | null>>({});
+  useEffect(() => {
+    if (!gridOn || fmtKey in grids) return;
+    let alive = true;
+    api.mapGrid(activeFormat).then(
+      (g) => alive && setGrids((x) => ({ ...x, [fmtKey]: g })),
+      () => alive && setGrids((x) => ({ ...x, [fmtKey]: null })),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [api, gridOn, fmtKey]);
+  const grid = gridOn ? (grids[fmtKey] ?? null) : null;
 
   const select = (id: string) => {
     setSelected(id);
@@ -184,18 +193,33 @@ export function PlacesMapScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
-        {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} className="size-full" />}
+        {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} className="size-full" />}
       </div>
 
       {/* верх: назад + фильтры-пилюли (горизонтальный скролл без полосы) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-[var(--screen-pad)] pt-3" style={{ height: TOPBAR_H }}>
         <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} variant="secondary" className="pointer-events-auto shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" />
         {baseMap && (
-          <div role="radiogroup" aria-label={t("place.map.filters")} className="pointer-events-auto -mr-[var(--screen-pad)] flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <FilterPill label={t("place.map.all")} count={baseMap.size} selected={filter === "all"} onClick={() => setFilter("all")} />
-            {FORMATS.filter((f) => counts.get(f)).map((f) => (
-              <FilterPill key={f} label={t(`place.format.${f}`)} count={counts.get(f)!} selected={filter === f} onClick={() => setFilter(f)} />
-            ))}
+          <div className="pointer-events-auto -mr-[var(--screen-pad)] flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div role="radiogroup" aria-label={t("place.map.filters")} className="flex shrink-0 gap-2">
+              <FilterPill label={t("place.map.all")} count={baseMap.size} selected={filter === "all"} onClick={() => setFilter("all")} />
+              {FORMATS.filter((f) => counts.get(f)).map((f) => (
+                <FilterPill key={f} label={t(`place.format.${f}`)} count={counts.get(f)!} selected={filter === f} onClick={() => setFilter(f)} />
+              ))}
+            </div>
+            <motion.button
+              type="button"
+              aria-pressed={gridOn}
+              onClick={() => setGridOn((v) => !v)}
+              {...press}
+              className={cx(
+                "inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill px-4 text-[15px] shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-colors duration-150",
+                gridOn ? "bg-accent-soft text-accent-ink" : "bg-surface text-ink-2",
+              )}
+            >
+              <span aria-hidden="true" className={cx("size-3 rounded-[3px] transition-colors duration-150", gridOn ? "bg-accent" : "bg-bar")} />
+              {t("place.map.grid")}
+            </motion.button>
           </div>
         )}
       </div>

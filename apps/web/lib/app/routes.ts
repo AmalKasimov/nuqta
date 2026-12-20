@@ -20,6 +20,8 @@ export const routes = {
   /** S11: детальная аналитика замера. */
   analytics: (id: string, tab?: "flow" | "people" | "cars" | "time") => `/measurements/${encodeURIComponent(id)}/analytics${q({ tab })}`,
   /** S12: паспорт помещения (свой) и публичный. */
+  /** S12: создание паспорта арендодателем. */
+  passportNew: () => "/passports/new",
   passport: (id: string) => `/passports/${encodeURIComponent(id)}`,
   publicPassport: (token: string) => `/p/${encodeURIComponent(token)}`,
 } as const;

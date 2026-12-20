@@ -12,7 +12,7 @@ import { ScreenHeader } from "./ScreenHeader";
 import { ScreenError } from "./ScreenState";
 import { SourceLine } from "./FactRow";
 import { CheckIcon } from "./icons";
-import { usePlaceAddress } from "./address";
+import { placeAddress } from "./address";
 import { formatLongDate, formatPrice, startDateOptions } from "./format";
 import { errorKind, useLoad } from "./useLoad";
 
@@ -29,7 +29,6 @@ export function OrderScreen({ placeId }: { placeId: string }) {
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
-  const addr = usePlaceAddress();
   const reduced = useReducedMotion();
 
   const opts = useLoad(() => api.measureOptions(placeId), [api, placeId]);
@@ -49,7 +48,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
   const startDate = dates.find((d) => d.key === startKey)!.date;
 
   const p = place.status === "ok" ? place.data : null;
-  const a = p ? addr(p) : null;
+  const a = p ? placeAddress(p) : null;
   const subtitle = a ? [a.line1, a.line2].filter(Boolean).join(", ") : undefined;
 
   const submit = async () => {

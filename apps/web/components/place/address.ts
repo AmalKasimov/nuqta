@@ -1,13 +1,7 @@
-"use client";
-import { districtName } from "@nuqta/places";
-import { useLocale, useT } from "@nuqta/ui-kit";
-
-/** Полный адрес места: первая строка (адрес или ориентир из API) + «р-н X, Ташкент» по district из API. */
-export function usePlaceAddress() {
-  const t = useT();
-  const locale = useLocale();
-  return (p: { title: string; address?: string; district?: string }) => ({
+/** Полный адрес места: первая строка — адрес или ориентир из API, вторая — areaLine из API («р-н Чиланзар, Ташкент»). */
+export function placeAddress(p: { title: string; address?: string; areaLine?: string }) {
+  return {
     line1: p.address && p.address.trim() ? p.address : p.title,
-    line2: p.district ? t("place.districtLine", { district: districtName(p.district, locale) }) : null,
-  });
+    line2: p.areaLine ?? null,
+  };
 }

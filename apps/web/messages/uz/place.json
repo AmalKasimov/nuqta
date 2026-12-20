@@ -4,7 +4,6 @@
     "score": "Baho: 100 dan {n}",
     "scoreShort": "baho: 100 dan {n}",
     "outOf": "100 dan {n}",
-    "districtLine": "{district} tumani, Toshkent",
     "meters": "{n} m",
     "source": "{name} · {date}",
     "demo": "demo",
@@ -26,7 +25,8 @@
       "filters": "Joylar filtri",
       "all": "Hammasi",
       "empty": "Xarita uchun joy yo‘q. Chatda tekshiruvni boshlang",
-      "pinsFailed": "Ba’zi joylar yuklanmadi: {n}"
+      "pinsFailed": "Ba’zi joylar yuklanmadi: {n}",
+      "grid": "Baholar to‘ri"
     },
     "sheet": {
       "components": "Baho nimadan iborat",
@@ -75,7 +75,22 @@
         "in_progress": "jarayonda",
         "closed": "yopilgan"
       },
-      "public": "Ommaviy pasport"
+      "public": "Ommaviy pasport",
+      "onMap": "Xaritada",
+      "new": {
+        "title": "Yangi pasport",
+        "lead": "Binoni tasvirlang — ochiq ma’lumotlar bo‘yicha kimga mosligini hisoblaymiz",
+        "address": "Manzil",
+        "addressPh": "Ko‘cha va uy",
+        "addressHint": "Xaritada nuqtani topishimiz uchun manzilni takliflardan tanlang",
+        "area": "Maydon, m²",
+        "areaPh": "Masalan, 48",
+        "free": "Bo‘sh bo‘ladi",
+        "submit": "Pasport yaratish",
+        "failed": "Pasport yaratilmadi",
+        "noPoint": "Nuqta tanlanmagan: pasportda faqat sizning ma’lumotlaringiz bo‘ladi",
+        "invalidArea": "Noldan katta maydonni kiriting"
+      }
     }
   }
 }

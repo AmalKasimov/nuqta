@@ -19,6 +19,20 @@ export interface MapViewProps {
   radiusCenter?: [number, number];
   interactive?: boolean;
   className?: string;
+  /** Отступы видимой области в px (шторка, верхняя панель): центр камеры считается внутри неё. */
+  padding?: MapPadding;
+  /** Слой сетки 500 м (GeoJSON из api.mapGrid): полупрозрачная заливка по properties.score, под пинами и подписями. */
+  grid?: GridGeoJSON | null;
+}
+export interface MapPadding {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+}
+export interface GridGeoJSON {
+  type: "FeatureCollection";
+  features: { type: "Feature"; geometry: { type: "Polygon" | "MultiPolygon"; coordinates: unknown[] }; properties: { id: string; score: number } }[];
 }
 
 const Inner = dynamic<MapViewProps>(() => import("./MapViewInner"), { ssr: false });

@@ -3,12 +3,14 @@ import type { PassportDetail, PublicPassport } from "@nuqta/contracts";
 import { Badge, Button, Skeleton, useLocale, useT, useToast } from "@nuqta/ui-kit";
 import { AnimatedBars, CardEnter } from "@/components/motion";
 import { Glow } from "@/components/shell";
+import Link from "next/link";
 import { useApi } from "@/lib/app/ApiProvider";
+import { routes } from "@/lib/app/routes";
 import { FactRow } from "./FactRow";
 import { ScoreBar } from "./ScoreBar";
 import { ScreenHeader } from "./ScreenHeader";
 import { ScreenError } from "./ScreenState";
-import { FormatIcon, ShareIcon } from "./icons";
+import { FormatIcon, MapPinIcon, ShareIcon } from "./icons";
 import { formatFactValue, formatLongDate, formatRelativeDay } from "./format";
 import { useLoad } from "./useLoad";
 
@@ -127,7 +129,8 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
     <div className="flex flex-col gap-4">
       <CardEnter index={i++} className="mt-3">
         <h1 className="text-[32px] font-bold leading-[1.15]">{p.title}</h1>
-        <p className="mt-1.5 text-[16px] text-ink-2">
+        {p.areaLine && <p className="mt-1 text-[16px] text-ink-2">{p.areaLine}</p>}
+        <p className="mt-1 text-[16px] text-ink-2">
           {t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })} · {t("place.passport.freeFrom", { date: formatLongDate(p.freeFrom, locale) })}
         </p>
       </CardEnter>
@@ -171,7 +174,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
           <section className="rounded-card bg-surface p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold">{t("place.passport.requests")}</h2>
-              {newCount > 0 && <span className="inline-flex h-8 items-center rounded-pill bg-accent px-3 text-[15px] font-medium text-on-accent">{t("place.passport.newCount", { n: newCount })}</span>}
+              {newCount > 0 && <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-pill bg-accent px-3 text-[15px] font-medium text-on-accent">{t("place.passport.newCount", { n: newCount })}</span>}
             </div>
             {requests.length === 0 ? (
               <p className="mt-3 text-[16px] text-ink-2">{t("place.passport.noRequests")}</p>
@@ -208,9 +211,18 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
         </CardEnter>
       )}
 
-      <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-2 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
-        <Button size="lg" fullWidth iconLeft={<ShareIcon />} onClick={onShare}>
-          {t("place.passport.shareFull")}
+      <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-2 flex gap-2 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        {p.placeId && (
+          <Link
+            href={routes.map({ ids: [p.placeId], focus: p.placeId })}
+            className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-pill bg-surface px-4 text-[15px] font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)] active:scale-[0.97]"
+          >
+            <MapPinIcon />
+            <span className="truncate">{t("place.passport.onMap")}</span>
+          </Link>
+        )}
+        <Button size="lg" className="min-w-0 flex-1 px-4 text-[15px]" iconLeft={<ShareIcon />} onClick={onShare}>
+          {p.placeId ? t("place.passport.share") : t("place.passport.shareFull")}
         </Button>
       </div>
     </div>

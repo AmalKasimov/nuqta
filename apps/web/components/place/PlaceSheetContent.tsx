@@ -4,7 +4,7 @@ import { Skeleton, useLocale, useT } from "@nuqta/ui-kit";
 import { CardEnter } from "@/components/motion";
 import { FactRow } from "./FactRow";
 import { ScoreBar } from "./ScoreBar";
-import { usePlaceAddress } from "./address";
+import { placeAddress } from "./address";
 import { formatNumber } from "./format";
 
 /** Шапка шторки (видна в peek): формат, «Оценка N из 100», полный адрес. Высота фиксирована — скелетон той же высоты. */
@@ -12,7 +12,6 @@ export const SHEET_HEADER_H = 112;
 
 export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | null; formatLabel?: string }) {
   const t = useT();
-  const addr = usePlaceAddress();
   if (!place)
     return (
       <div aria-busy="true" className="flex flex-col gap-3" style={{ height: SHEET_HEADER_H }}>
@@ -24,7 +23,7 @@ export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | 
         <Skeleton width="50%" height={16} />
       </div>
     );
-  const a = addr(place);
+  const a = placeAddress(place);
   return (
     <div className="flex flex-col" style={{ height: SHEET_HEADER_H }}>
       <div className="flex h-8 items-center justify-between gap-2">
