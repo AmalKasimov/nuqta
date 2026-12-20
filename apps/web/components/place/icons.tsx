@@ -8,6 +8,12 @@ export const ShareIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
   </svg>
 );
+export const MapPinIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+    <circle cx="12" cy="10" r="2.3" />
+  </svg>
+);
 export const CheckIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} strokeWidth={2.25} {...p}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MLMap, Marker } from "maplibre-gl";
-import { useT } from "@nuqta/ui-kit";
+import { useReducedMotion, useT } from "@nuqta/ui-kit";
 import { Pin } from "./Pin";
 import type { MapViewProps } from "./MapView";
 
@@ -23,8 +23,9 @@ export function circlePolygon(lng: number, lat: number, radiusM: number, steps =
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, className, interactive = true }: MapViewProps) {
+export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, className, interactive = true, padding, grid }: MapViewProps) {
   const t = useT();
+  const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const markers = useRef<Map<string, Marker>>(new Map());
@@ -60,8 +61,39 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
   }, []);
 
   useEffect(() => {
-    if (ready) map.current?.easeTo({ center, zoom, duration: 400 });
-  }, [center[0], center[1], zoom, ready]);
+    const m = map.current;
+    if (!ready || !m) return;
+    const pad = { top: padding?.top ?? 0, bottom: padding?.bottom ?? 0, left: padding?.left ?? 0, right: padding?.right ?? 0 };
+    // prefers-reduced-motion: камера прыгает без перелёта
+    if (reduced) m.jumpTo({ center, zoom, padding: pad });
+    else m.easeTo({ center, zoom, padding: pad, duration: 400 });
+  }, [center[0], center[1], zoom, ready, padding?.top, padding?.bottom, padding?.left, padding?.right, reduced]);
+
+  // Сетка 500 м: заливка акцентом, прозрачность растёт со score; ниже подписей карты (первый symbol-слой).
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    const data = grid ?? { type: "FeatureCollection" as const, features: [] };
+    const src = m.getSource("grid") as import("maplibre-gl").GeoJSONSource | undefined;
+    if (src) src.setData(data as Parameters<import("maplibre-gl").GeoJSONSource["setData"]>[0]);
+    else {
+      const beforeId = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+      m.addSource("grid", { type: "geojson", data: data as Parameters<import("maplibre-gl").GeoJSONSource["setData"]>[0] });
+      m.addLayer(
+        {
+          id: "grid-fill",
+          type: "fill",
+          source: "grid",
+          paint: {
+            "fill-color": cssVar("--color-accent"),
+            "fill-opacity": ["interpolate", ["linear"], ["get", "score"], 0, 0, 50, 0.03, 100, 0.22],
+            "fill-outline-color": cssVar("--color-surface"),
+          },
+        },
+        m.getLayer("radius-fill") ? "radius-fill" : beforeId,
+      );
+    }
+  }, [ready, grid]);
 
   // Пины: DOM-маркеры, содержимое рисует React через портал.
   useEffect(() => {
