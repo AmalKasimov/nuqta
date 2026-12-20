@@ -6,6 +6,7 @@ import { parseReason } from "@nuqta/places/band";
 import { BandLabel, ScoreMark } from "@/components/place/ScoreMark";
 import type { Card } from "@nuqta/contracts";
 import { CardEnter } from "@/components/motion";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { MapView } from "@/components/map";
 import { useChatActions } from "../ChatActions";
 import { CardShell } from "./Shell";
@@ -47,6 +48,7 @@ export function ShortlistCard({ card }: { card: S }) {
   const t = useT();
   const lang = useLocale();
   const { onAction, busy } = useChatActions();
+  const L = usePlaceLabels();
   const view = useMemo(() => viewOf(card.map.bbox), [card.map.bbox]);
   const pins = useMemo(
     () =>
@@ -58,7 +60,8 @@ export function ShortlistCard({ card }: { card: S }) {
   );
   const best = card.places[0]?.placeId;
   const [hot, setHot] = useState<string | undefined>();
-  const openPlace = (placeId: string, title: string) => onAction({ kind: "open_place", payload: { placeId } }, title);
+  // формат шорт-листа едет с местом: карточка, карта и чат места считают одно и то же
+  const openPlace = (placeId: string, title: string) => onAction({ kind: "open_place", payload: { placeId, ...(card.format ? { format: card.format } : {}) } }, L.title(title));
   return (
     <CardShell label={t("chat.shortlist.title")} className="flex flex-col gap-3 p-3 pb-4">
       <MapView center={view.center} zoom={view.zoom} fit={pins.map((p) => [p.lng, p.lat] as [number, number])} pins={pins} selectedId={hot ?? best} interactive={false} className="h-44 rounded-row" onSelect={(id) => {
@@ -74,7 +77,7 @@ export function ShortlistCard({ card }: { card: S }) {
                 <motion.button
                   type="button"
                   disabled={busy}
-                  aria-label={t("chat.shortlist.open", { title: p.title })}
+                  aria-label={t("chat.shortlist.open", { title: L.title(p.title) })}
                   onClick={() => openPlace(p.placeId, p.title)}
                   onPointerEnter={() => setHot(p.placeId)}
                   onPointerLeave={() => setHot(undefined)}
@@ -88,9 +91,9 @@ export function ShortlistCard({ card }: { card: S }) {
                       {p.n}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[16px] font-medium leading-[22px] text-ink">{p.title}</span>
-                      {p.areaLine && <span className="text-[13px] leading-[18px] text-ink-3">{p.areaLine}</span>}
-                      <BandLabel score={p.score} className="mt-1" />
+                      <span className="text-[16px] font-medium leading-[22px] text-ink">{L.title(p.title)}</span>
+                      {p.areaLine && <span className="text-[13px] leading-[18px] text-ink-3">{L.area(p.areaLine)}</span>}
+                      <BandLabel score={p.score} best={i === 0 && card.places.length > 1} className="mt-1" />
                     </span>
                     <ScoreMark score={p.score} className="pt-px" />
                   </span>
@@ -100,13 +103,13 @@ export function ShortlistCard({ card }: { card: S }) {
                       <>
                         <span className="flex flex-col gap-2">
                           {parsed.factors.map((f, k) => (
-                            <Factor key={f.label} label={f.label} value={f.value} index={i * 2 + k} />
+                            <Factor key={f.label} label={L.plain(f.label)} value={f.value} index={i * 2 + k} />
                           ))}
                         </span>
-                        {parsed.rest && <span className="mt-2 text-[13px] leading-[18px] text-ink-3">{parsed.rest}</span>}
+                        {parsed.rest && <span className="mt-2 text-[13px] leading-[18px] text-ink-3">{L.plain(parsed.rest)}</span>}
                       </>
                     ) : (
-                      <span className="text-[14px] leading-snug text-ink-2">{p.reason}</span>
+                      <span className="text-[14px] leading-snug text-ink-2">{L.plain(p.reason)}</span>
                     )}
                   </span>
                 </motion.button>

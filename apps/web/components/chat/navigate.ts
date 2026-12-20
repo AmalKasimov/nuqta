@@ -1,8 +1,15 @@
 // Действия карточек, которые ведут на другой экран (остальные уходят в чат как action).
-import type { CardAction } from "@nuqta/contracts";
+import type { CardAction, Format } from "@nuqta/contracts";
 import { routes } from "@/lib/app/routes";
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+
+/** Действия места без формата получают формат чата: одно место — одна оценка на карте, в карточке и в чате места. */
+export function withFormat(a: CardAction, format?: Format): CardAction {
+  if (!format || str(a.payload.format)) return a;
+  if (a.kind !== "open_map" && a.kind !== "open_place") return a;
+  return { ...a, payload: { ...a.payload, format } };
+}
 
 /** URL для навигационного действия или null — тогда действие отправляется в чат. */
 export function actionHref(a: CardAction): string | null {

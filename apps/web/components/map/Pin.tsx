@@ -6,6 +6,8 @@ export interface PinProps {
   /** Номер места в шорт-листе: круглый пин 28 px с номером, оценка остаётся в aria-label. */
   rank?: number;
   selected?: boolean;
+  /** Не помещается рядом с более важным пином: точка вместо подписи (тап — выбрать, подпись появится). */
+  compact?: boolean;
   onClick?: () => void;
 }
 
@@ -13,9 +15,16 @@ const SHADOW = "shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_18%,transpa
 
 /** Пин «N из 100». Выбранный: коралл и крупнее; остальные белые. Оценка всегда с подписью «из 100».
  *  С rank — кружок с номером, как в списке рядом: короткая метка не налезает на соседние пины. */
-export function Pin({ score, rank, selected = false, onClick }: PinProps) {
+export function Pin({ score, rank, selected = false, compact = false, onClick }: PinProps) {
   const t = useT();
   const tone = selected ? "bg-accent text-on-accent" : "bg-surface text-ink";
+  if (compact && !selected && rank === undefined) {
+    return (
+      <button type="button" onClick={onClick} aria-label={t("map.pinLabel", { n: score })} aria-pressed={false} className="relative -mb-1 flex size-6 items-center justify-center">
+        <span aria-hidden="true" className={cx("size-3 rounded-pill bg-surface ring-2 ring-ink-2", SHADOW)} />
+      </button>
+    );
+  }
   if (rank !== undefined) {
     return (
       <button

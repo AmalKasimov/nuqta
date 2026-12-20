@@ -6,11 +6,12 @@ import { IconButton, useT } from "@nuqta/ui-kit";
 import { BackIcon } from "@/components/icons";
 import { useBack } from "@/lib/app/back";
 
-export function MeasureHeader({ title, lines, back, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; back?: string; align?: "center" | "left"; badge?: ReactNode }) {
+/** back — всегда этот экран; fallback — куда, если истории внутри приложения нет (вход по ссылке, перезагрузка). */
+export function MeasureHeader({ title, lines, back, fallback, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; back?: string; fallback?: string; align?: "center" | "left"; badge?: ReactNode }) {
   const t = useT();
   const center = align === "center";
   const router = useRouter();
-  const stepBack = useBack();
+  const stepBack = useBack(fallback);
   const goBack = () => (back ? router.push(back) : stepBack());
   return (
     <header data-block="measure-header" className="relative flex items-start gap-2">

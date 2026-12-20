@@ -14,8 +14,8 @@
       "minimarket": "Minimarket"
     },
     "state": {
-      "error": "Yuklab bo‘lmadi",
-      "offline": "Aloqa yo‘q. Internetni tekshiring",
+      "error": "Yuklab boʻlmadi",
+      "offline": "Aloqa yoʻq. Internetni tekshiring",
       "retry": "Qayta urinish",
       "notFound": "Bunday yozuv topilmadi",
       "home": "Bosh sahifa"
@@ -24,58 +24,58 @@
       "title": "Xaritadagi joylar",
       "filters": "Joylar filtri",
       "all": "Hammasi",
-      "empty": "Xarita uchun joy yo‘q. Chatda tekshiruvni boshlang",
-      "pinsFailed": "Ba’zi joylar yuklanmadi: {n}",
-      "grid": "Baholar to‘ri",
+      "empty": "Xarita uchun joy yoʻq. Chatda tekshiruvni boshlang",
+      "pinsFailed": "Baʻzi joylar yuklanmadi: {n}",
+      "grid": "Baholar toʻri",
       "home": "Asosiy chatga"
     },
     "sheet": {
       "components": "Baho nimadan iborat",
-      "ask": "Joy haqida so‘rash",
-      "order": "O‘lchovga buyurtma",
+      "ask": "Joy haqida soʻrash",
+      "order": "Oʻlchovga buyurtma",
       "checkFlow": "Oqimni kamera bilan tekshirish",
       "more": "Batafsil",
       "list": "Yaqinida",
       "yandex": "Yandex Xaritalar ↗",
-      "zone": "Bu ~{d} m lik hudud, aniq bino emas. Belgi yaqinidagi ko‘chalar bo‘ylab bo‘sh birinchi qavatlarni qidiring",
+      "zone": "Bu ~{d} m lik hudud, aniq bino emas. Belgi yaqinidagi koʻchalar boʻylab boʻsh birinchi qavatlarni qidiring",
       "zoneShort": "~{d} m lik hudud, aniq bino emas"
     },
     "order": {
-      "title": "Kamera bilan o‘lchov",
+      "title": "Kamera bilan oʻlchov",
       "question": "Necha kun suratga olamiz?",
       "recommended": "Tavsiya etamiz",
       "start": "Qachon boshlaymiz",
       "tomorrow": "Ertaga",
       "dayAfter": "Indinga",
       "monday": "Dushanbadan",
-      "note": "Eshik oldida shtativ, video yo'q — faqat hisoblagich",
-      "gives": "Nimaga ega bo‘lasiz",
-      "submit": "O‘lchovga buyurtma · {price}",
-      "submitPlain": "O‘lchovga buyurtma",
-      "failed": "Buyurtma o‘tmadi",
-      "doneTitle": "O‘lchov buyurtma qilindi",
+      "note": "Eshik oldida shtativ, video yoʻq — faqat hisoblagich",
+      "gives": "Nimaga ega boʻlasiz",
+      "submit": "Oʻlchovga buyurtma · {price}",
+      "submitPlain": "Oʻlchovga buyurtma",
+      "failed": "Buyurtma oʻtmadi",
+      "doneTitle": "Oʻlchov buyurtma qilindi",
       "doneText": "{label}, boshlanishi {date}",
-      "open": "O‘lchovni ochish",
-      "simulate": "Tayyor holatga o‘tkazish",
-      "simulateHint": "Demo: sintetik natijani darhol ko‘rsatamiz",
-      "empty": "Bu joy uchun o‘lchov hozircha mavjud emas"
+      "open": "Oʻlchovni ochish",
+      "simulate": "Tayyor holatga oʻtkazish",
+      "simulateHint": "Demo: sintetik natijani darhol koʻrsatamiz",
+      "empty": "Bu joy uchun oʻlchov hozircha mavjud emas"
     },
     "passport": {
       "title": "Bino pasporti",
       "share": "Ulashish",
       "shareFull": "Pasportni ulashish",
       "copied": "Havola nusxalandi",
-      "copyFailed": "Havolani nusxalab bo‘lmadi",
+      "copyFailed": "Havolani nusxalab boʻlmadi",
       "area": "{n} m²",
-      "freeFrom": "{date} dan bo‘sh",
+      "freeFrom": "{date} dan boʻsh",
       "flow": "Eshik oldidagi oqim",
-      "measured": "Kamera bilan o‘lchangan",
-      "flowAria": "Soatlar bo‘yicha odamlar oqimi, ish kunlari",
+      "measured": "Kamera bilan oʻlchangan",
+      "flowAria": "Soatlar boʻyicha odamlar oqimi, ish kunlari",
       "facts": "Atrofda nima bor",
       "fits": "Kimga mos",
-      "requests": "Ijarachilar so‘rovlari",
+      "requests": "Ijarachilar soʻrovlari",
       "newCount": "{n} ta yangi",
-      "noRequests": "Hozircha so‘rovlar yo‘q",
+      "noRequests": "Hozircha soʻrovlar yoʻq",
       "status": {
         "new": "yangi",
         "in_progress": "jarayonda",
@@ -85,17 +85,39 @@
       "onMap": "Xaritada",
       "new": {
         "title": "Yangi pasport",
-        "lead": "Binoni tasvirlang — ochiq ma’lumotlar bo‘yicha kimga mosligini hisoblaymiz",
+        "lead": "Binoni tasvirlang — ochiq maʻlumotlar boʻyicha kimga mosligini hisoblaymiz",
         "address": "Manzil",
-        "addressPh": "Ko‘cha va uy",
+        "addressPh": "Koʻcha va uy",
         "addressHint": "Xaritada nuqtani topishimiz uchun manzilni takliflardan tanlang",
         "area": "Maydon, m²",
         "areaPh": "Masalan, 48",
-        "free": "Bo‘sh bo‘ladi",
+        "free": "Boʻsh boʻladi",
         "submit": "Pasport yaratish",
         "failed": "Pasport yaratilmadi",
-        "noPoint": "Nuqta tanlanmagan: pasportda faqat sizning ma’lumotlaringiz bo‘ladi",
+        "noPoint": "Nuqta tanlanmagan: pasportda faqat sizning maʻlumotlaringiz boʻladi",
         "invalidArea": "Noldan katta maydonni kiriting"
+      }
+    },
+    "jargon": {
+      "pyatak": {
+        "from": "",
+        "to": ""
+      },
+      "strong": {
+        "from": "",
+        "to": ""
+      },
+      "weak": {
+        "from": "",
+        "to": ""
+      },
+      "word": {
+        "from": "",
+        "to": ""
+      },
+      "street": {
+        "from": "Katortol",
+        "to": "Katartal"
       }
     }
   }

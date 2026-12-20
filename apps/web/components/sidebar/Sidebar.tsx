@@ -16,6 +16,7 @@ import { LOCALE_ITEMS } from "@/lib/i18n-locale";
 import { buildRows, type PlaceRow } from "./rows";
 import { resetMain } from "@/components/chat/storage";
 import { useShell } from "@/app/(app)/AppShell";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 
 /** id своего паспорта помещения, если он уже создан (fe-b кладёт после POST /api/passports). */
 export const PASSPORT_KEY = "nq_passport";
@@ -159,13 +160,14 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
   const t = useT();
   const cam = useMeasurementLabel();
+  const L = usePlaceLabels();
   // Формат треда — в ту же строку, что и оценка: плотность строки как на рефе S7.
   const meta = [row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null, row.format ? t(`place.format.${row.format}`) : null].filter(Boolean).join(" · ") || null;
   const camera = row.measurement ? cam(row.measurement) : null;
   return (
     <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3 text-left">
-      <span className="text-[20px] font-bold leading-snug">{row.title}</span>
-      {row.areaLine && <span className="text-[15px] text-ink-2">{row.areaLine}</span>}
+      <span className="text-[20px] font-bold leading-snug">{L.title(row.title)}</span>
+      {row.areaLine && <span className="text-[15px] text-ink-2">{L.area(row.areaLine)}</span>}
       {meta && <span className="text-[15px] text-ink-2">{meta}</span>}
       {camera && (
         <span className="mt-1 flex items-center gap-2 text-[15px] text-ink-2">

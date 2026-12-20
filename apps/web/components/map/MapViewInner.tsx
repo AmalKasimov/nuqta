@@ -36,6 +36,16 @@ const loadLandmarks = () =>
 /** Метро и крупные точки города видны с обзорного масштаба, ТЦ и базары — ближе, чтобы не засорять карту. */
 const MAJOR = ["metro", "tower", "airport", "rail", "square", "sight", "park"];
 
+/** Подписи улиц и районов подложки — на языке интерфейса (в стиле positron латиница + кириллица вперемешку). */
+const baseLabel = (locale: string) =>
+  locale === "uz"
+    ? ["coalesce", ["get", "name:uz"], ["get", "name:latin"], ["get", "name"]]
+    : ["coalesce", ["get", "name:ru"], ["get", "name:nonlatin"], ["get", "name"]];
+
+/** Коробка пина для раскладки (px): «73 из 100» и кружок-номер; точка — низ пина. */
+const PIN_BOX = { w: 96, h: 34 };
+const RANK_BOX = { w: 32, h: 32 };
+
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, zone, className, interactive = true, padding, grid, fit }: MapViewProps) {
@@ -48,6 +58,8 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
   const [els, setEls] = useState<Map<string, HTMLElement>>(new Map());
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Пины, которые не помещаются рядом с более важными, сворачиваются в точку (выбранный — никогда). */
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +109,17 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
     else m.easeTo({ center, zoom, padding: pad, duration: 400 });
   }, [center[0], center[1], zoom, ready, padding?.top, padding?.bottom, padding?.left, padding?.right, reduced, fit ? JSON.stringify(fit) : ""]);
 
+  // Подписи подложки на языке интерфейса.
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    for (const l of m.getStyle().layers) {
+      if (l.type !== "symbol" || l.id.startsWith("lm-") || l.id === "pin-block") continue;
+      const tf = m.getLayoutProperty(l.id, "text-field");
+      if (tf && JSON.stringify(tf).includes('"name')) m.setLayoutProperty(l.id, "text-field", baseLabel(locale) as never);
+    }
+  }, [ready, locale]);
+
   // Сетка 500 м: заливка акцентом, прозрачность растёт со score; ниже подписей карты (первый symbol-слой).
   useEffect(() => {
     const m = map.current;
@@ -143,25 +166,27 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       const ink = cssVar("--color-ink"), ink2 = cssVar("--color-ink-2"), surface = cssVar("--color-surface"), accent = cssVar("--color-accent");
       const font = ["Noto Sans Regular"];
       m.addSource("landmarks", { type: "geojson", data });
+      // все слои ориентиров — под невидимыми коробками пинов: подписи уступают место пинам
+      const before = m.getLayer("pin-block") ? "pin-block" : undefined;
       const major = ["==", ["get", "major"], 1] as const;
       const minor = ["==", ["get", "major"], 0] as const;
       const metro = ["==", ["get", "kind"], "metro"] as const;
       m.addLayer({ id: "lm-dot-minor", type: "circle", source: "landmarks", minzoom: 14, filter: minor as never,
-        paint: { "circle-radius": 3.5, "circle-color": surface, "circle-stroke-color": ink2, "circle-stroke-width": 1.5 } });
+        paint: { "circle-radius": 3.5, "circle-color": surface, "circle-stroke-color": ink2, "circle-stroke-width": 1.5 } }, before);
       m.addLayer({ id: "lm-dot", type: "circle", source: "landmarks", minzoom: 10.5, filter: ["all", major, ["!", metro]] as never,
-        paint: { "circle-radius": 4.5, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } });
+        paint: { "circle-radius": 4.5, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } }, before);
       m.addLayer({ id: "lm-metro", type: "circle", source: "landmarks", minzoom: 10.5, filter: metro as never,
-        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8], "circle-color": ink, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } });
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8], "circle-color": ink, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } }, before);
       m.addLayer({ id: "lm-metro-m", type: "symbol", source: "landmarks", minzoom: 12.5, filter: metro as never,
         layout: { "text-field": "M", "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 8, 15, 11], "text-allow-overlap": true, "text-ignore-placement": true },
-        paint: { "text-color": surface } });
+        paint: { "text-color": surface } }, before);
       m.addLayer({ id: "lm-label", type: "symbol", source: "landmarks", minzoom: 12, filter: ["any", major, [">=", ["zoom"], 14]] as never,
         layout: {
           "text-field": ["get", "name"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10.5, 16, 12.5],
           "text-anchor": "left", "text-offset": [0.9, 0], "text-max-width": 9, "text-optional": true,
           "symbol-sort-key": ["case", metro, 0, major, 1, 2] as never,
         },
-        paint: { "text-color": ink2, "text-halo-color": surface, "text-halo-width": 1.5 } });
+        paint: { "text-color": ink2, "text-halo-color": surface, "text-halo-width": 1.5 } }, before);
     });
     return () => {
       alive = false;
@@ -199,6 +224,60 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       alive = false;
     };
   }, [pins, ready]);
+
+  // Раскладка пинов: выбранный сверху, затем по оценке; пересекающиеся с более важными — точкой.
+  // Невидимые коробки пинов в слое symbol: подписи ориентиров и улиц их обходят (коллизии MapLibre).
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    const order = [...pins].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || b.score - a.score);
+    const layout = () => {
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
+      const hide = new Set<string>();
+      order.forEach((p, i) => {
+        const el = markers.current.get(p.id)?.getElement();
+        if (el) el.style.zIndex = String(order.length - i + (p.id === selectedId ? 10 : 0));
+        const box = p.rank !== undefined ? RANK_BOX : PIN_BOX;
+        const pt = m.project([p.lng, p.lat]);
+        const hit = placed.some((q) => Math.abs(q.x - pt.x) < (q.w + box.w) / 2 && Math.abs(q.y - pt.y) < (q.h + box.h) / 2);
+        if (hit && p.id !== selectedId && p.rank === undefined) hide.add(p.id);
+        else placed.push({ x: pt.x, y: pt.y, ...box });
+      });
+      setCollapsed((prev) => (prev.size === hide.size && [...hide].every((id) => prev.has(id)) ? prev : hide));
+      const data = {
+        type: "FeatureCollection" as const,
+        features: order
+          .filter((p) => !hide.has(p.id))
+          .map((p) => ({ type: "Feature" as const, properties: { rank: p.rank !== undefined ? 1 : 0 }, geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] } })),
+      };
+      const src = m.getSource("pins") as import("maplibre-gl").GeoJSONSource | undefined;
+      if (src) src.setData(data);
+      else {
+        m.addSource("pins", { type: "geojson", data });
+        m.addLayer({
+          id: "pin-block",
+          type: "symbol",
+          source: "pins",
+          layout: {
+            "text-field": ["case", ["==", ["get", "rank"], 1], "MM", "MMMMMMM"] as never,
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 16,
+            "text-padding": 6,
+            "text-anchor": "bottom",
+            "text-offset": [0, -0.3],
+            "text-allow-overlap": true,
+            "text-ignore-placement": false,
+          },
+          paint: { "text-opacity": 0 },
+        });
+      }
+    };
+    layout();
+    m.on("moveend", layout);
+    return () => {
+      m.off("moveend", layout);
+    };
+  }, [pins, selectedId, ready]);
 
   // Радиус-круг.
   useEffect(() => {
@@ -250,10 +329,12 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
   return (
     <div className={`overflow-hidden bg-sunken ${className ?? "relative size-full"}`}>
       <div ref={box} className="size-full" />
+      {/* заглушка, пока не пришли стиль и первые тайлы: не пустой серый экран */}
+      {!ready && !failed && <div aria-hidden="true" className="nq-skeleton pointer-events-none absolute inset-0 bg-sunken" />}
       {failed && <div className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-2">{t("map.unavailable")}</div>}
       {pins.map((p) => {
         const el = els.get(p.id);
-        return el ? createPortal(<Pin score={p.score} rank={p.rank} selected={p.id === selectedId} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
+        return el ? createPortal(<Pin score={p.score} rank={p.rank} selected={p.id === selectedId} compact={collapsed.has(p.id)} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
       })}
     </div>
   );

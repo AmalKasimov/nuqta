@@ -12,6 +12,8 @@ import { DemoBadge } from "@/components/measure/MeasurementScreen";
 import { MeasureHeader } from "@/components/measure/MeasureHeader";
 import { formatNumber, hasData, hourOf, hourRange, peakIndex } from "@/components/measure/stats";
 import { useMeasurementPlace } from "@/components/measure/useMeasurement";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
+import { routes } from "@/lib/app/routes";
 import { useApi } from "@/lib/app/ApiProvider";
 import { parseClip, type Clip, type Counts } from "./clip";
 import { LiveFrame } from "./LiveFrame";
@@ -87,7 +89,11 @@ export function LiveScreen({ placeId, measurementId }: { placeId: string; measur
   const [counts, setCounts] = useState<Counts>({ person: 0, car: 0 });
   const onCounts = useCallback((c: Counts) => setCounts(c), []);
   const orderId = m?.measurementId ?? measurementId ?? t("measure.live.noOrder");
-  const lines = place ? [place.title, place.areaLine] : [];
+  const L = usePlaceLabels();
+  const lines = place ? [L.title(place.title), L.area(place.areaLine)] : [];
+  // без истории «назад» ведёт к замеру этого места (или к месту на карте), а не на главную
+  const mid = m?.measurementId ?? measurementId;
+  const backTo = mid ? routes.measurement(mid) : routes.map({ ids: [placeId], focus: placeId });
   const demo = res.state === "ready" && res.clip.demo;
   let i = 0;
 
@@ -95,7 +101,7 @@ export function LiveScreen({ placeId, measurementId }: { placeId: string; measur
     <div className="relative mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-12">
       <Glow />
       <div className="relative z-10 flex flex-col gap-2.5">
-        <MeasureHeader title={t("measure.live.title")} lines={lines} badge={demo ? <DemoBadge /> : undefined} />
+        <MeasureHeader title={t("measure.live.title")} lines={lines} fallback={backTo} badge={demo ? <DemoBadge /> : undefined} />
 
         {res.state === "loading" && (
           <div aria-busy="true" className="flex flex-col gap-2.5">

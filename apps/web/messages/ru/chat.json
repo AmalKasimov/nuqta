@@ -39,7 +39,8 @@
       "Yakkasaroy": "Яккасарайский р-н",
       "Yashnobod": "Яшнабадский р-н",
       "Yangihayot": "Янгихаётский р-н",
-      "Yunusobod": "Юнусабадский р-н"
+      "Yunusobod": "Юнусабадский р-н",
+      "Yangi Toshkent": "Янги Ташкент"
     },
     "format": {
       "coffee": "Кофейня",
@@ -77,7 +78,14 @@
         "weak": "Слабое место"
       },
       "of100": "из 100",
-      "best": "Лучшее"
+      "best": "Лучшее",
+      "scoreLabel": "Оценка",
+      "bestBand": "Лучший вариант · {band}",
+      "bandLower": {
+        "strong": "сильное место",
+        "ok": "стоит проверить замером",
+        "weak": "слабое место"
+      }
     },
     "place": {
       "fits": "Лучше всего подходит",
@@ -169,6 +177,21 @@
       "checks": "Что проверит камера",
       "order": "Подобрать замер",
       "edit": "Изменить профиль"
+    },
+    "districtShort": {
+      "Bektemir": "Бектемир",
+      "Chilonzor": "Чиланзар",
+      "Mirobod": "Мирабад",
+      "Mirzo Ulugbek": "Мирзо-Улугбек",
+      "Olmazor": "Алмазар",
+      "Sergeli": "Сергели",
+      "Shayhontohur": "Шайхантахур",
+      "Uchtepa": "Учтепа",
+      "Yakkasaroy": "Яккасарай",
+      "Yashnobod": "Яшнабад",
+      "Yangihayot": "Янгихаёт",
+      "Yunusobod": "Юнусабад",
+      "Yangi Toshkent": "Янги Ташкент"
     }
   }
 }

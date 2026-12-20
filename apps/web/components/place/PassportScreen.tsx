@@ -14,6 +14,7 @@ import { ScreenError } from "./ScreenState";
 import { ChevronIcon, FormatIcon, MapPinIcon, ShareIcon } from "./icons";
 import { formatFactValue, formatLongDate, formatRelativeDay } from "./format";
 import { useLoad } from "./useLoad";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 
 /** Индекс 0 почасового ряда = 07:00 (контракт MeasurementDetail.hourly). */
 const HOURLY_START = 7;
@@ -119,6 +120,7 @@ function isPrivate(p: PassportDetail | PublicPassport): p is PassportDetail {
 
 function PassportView({ passport: p, onShare }: { passport: PassportDetail | PublicPassport; onShare: () => void }) {
   const t = useT();
+  const L = usePlaceLabels();
   const locale = useLocale();
   const m = p.measurement;
   const mainKpi = m?.kpis[0];
@@ -132,9 +134,9 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
   return (
     <div className="flex flex-col gap-3">
       <CardEnter index={i++} className="mt-3">
-        <h1 data-block="pp-title" className="text-[28px] font-bold leading-[1.2]">{p.title}</h1>
+        <h1 data-block="pp-title" className="text-[28px] font-bold leading-[1.2]">{L.title(p.title)}</h1>
         <p className="mt-1 text-[15px] leading-snug text-ink-2">
-          {[p.areaLine, t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })].filter(Boolean).join(" · ")}
+          {[L.area(p.areaLine), t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })].filter(Boolean).join(" · ")}
         </p>
         <p className="text-[15px] leading-snug text-ink-2">{t("place.passport.freeFrom", { date: formatLongDate(p.freeFrom, locale) })}</p>
       </CardEnter>

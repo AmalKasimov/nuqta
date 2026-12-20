@@ -14,6 +14,10 @@ export const hourOf = (i: number) => FIRST_HOUR + i;
 export const hourRange = (i: number) => `${hourOf(i)}–${hourOf(i) + 1}`;
 
 export const hasData = (s: Series) => s.some((v) => v !== null);
+/** Часы без данных внутри измеренных сегментов: сегмент без единого значения (выходные на будничном замере) не пропуск, его не мерили. */
+export function gapHours(h: MeasurementDetail["hourly"]): number {
+  return [h.weekday, h.weekend].filter(hasData).reduce((n, s) => n + s.filter((v) => v === null).length, 0);
+}
 export const sumSeries = (s: Series): number | null => (hasData(s) ? s.reduce<number>((a, b) => a + (b ?? 0), 0) : null);
 
 /** Индекс максимума среди часов с данными; null — данных нет. */

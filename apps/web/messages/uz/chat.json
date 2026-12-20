@@ -1,25 +1,25 @@
 {
   "chat": {
     "examples": {
-      "label": "So'rov namunalari",
+      "label": "Soʻrov namunalari",
       "pick1": "Chilonzorda qahvaxona",
       "pick2": "Yunusobodda dorixona",
       "pick3": "Minimarket, tumanni tanlab bering",
       "pick4": "Metro yonida fastfud"
     },
     "composer": {
-      "free": "Yoki o'z so'zingiz bilan…",
-      "afterResult": "Tuman haqida so'rang…",
-      "place": "Shu joy haqida so'rang…"
+      "free": "Yoki oʻz soʻzingiz bilan…",
+      "afterResult": "Tuman haqida soʻrang…",
+      "place": "Shu joy haqida soʻrang…"
     },
     "progress": "{total} tadan {filled} ta javob",
-    "stop": "Yetarli, ko'rsating",
+    "stop": "Yetarli, koʻrsating",
     "you": "Siz",
     "bot": "Nuqta",
     "typing": "Yozmoqda…",
     "demo": "demo",
     "analyze": {
-      "title": "Tuman ma'lumotlarini ko'ryapman…",
+      "title": "Tuman maʻlumotlarini koʻryapman…",
       "step1": "Aholi va uylar",
       "step2": "Yaqindagi kafelar va raqobatchilar",
       "step3": "Joylar bahosini hisoblayapman",
@@ -31,7 +31,7 @@
       "Bektemir": "Bektemir tumani",
       "Chilonzor": "Chilonzor tumani",
       "Mirobod": "Mirobod tumani",
-      "Mirzo Ulugbek": "Mirzo Ulug'bek tumani",
+      "Mirzo Ulugbek": "Mirzo Ulugʻbek tumani",
       "Olmazor": "Olmazor tumani",
       "Sergeli": "Sergeli tumani",
       "Shayhontohur": "Shayxontohur tumani",
@@ -39,7 +39,8 @@
       "Yakkasaroy": "Yakkasaroy tumani",
       "Yashnobod": "Yashnobod tumani",
       "Yangihayot": "Yangihayot tumani",
-      "Yunusobod": "Yunusobod tumani"
+      "Yunusobod": "Yunusobod tumani",
+      "Yangi Toshkent": "Yangi Toshkent tumani"
     },
     "format": {
       "coffee": "Qahvaxona",
@@ -55,10 +56,10 @@
       "budget_usd": "Byudjet",
       "rent_max_usd": "Ijara",
       "hours": "Ish vaqti",
-      "seating": "O'rindiqlar",
+      "seating": "Oʻrindiqlar",
       "rentMax": "${n} gacha",
       "budget": "${n}",
-      "edit": "O'zgartirish: {field}"
+      "edit": "Oʻzgartirish: {field}"
     },
     "hours": {
       "morning": "Ertalab",
@@ -68,107 +69,129 @@
     },
     "shortlist": {
       "title": "Eng yaxshi joylar",
-      "map": "Xaritada ko'rsatish",
+      "map": "Xaritada koʻrsatish",
       "mapLabel": "Tanlangan joylar xaritasi",
       "open": "{title} ni ochish",
       "band": {
         "strong": "Kuchli joy",
-        "ok": "O'lchov bilan tekshirish kerak",
+        "ok": "Oʻlchov bilan tekshirish kerak",
         "weak": "Zaif joy"
       },
       "of100": "100 dan",
-      "best": "Eng yaxshi"
+      "best": "Eng yaxshi",
+      "scoreLabel": "Baho",
+      "bestBand": "Eng yaxshi variant · {band}",
+      "bandLower": {
+        "strong": "kuchli joy",
+        "ok": "oʻlchov bilan tekshirish kerak",
+        "weak": "zaif joy"
+      }
     },
     "place": {
       "fits": "Eng mos keladi",
-      "ask": "Shu joy haqida so'rash",
+      "ask": "Shu joy haqida soʻrash",
       "sources": "Manbalar",
       "mapLabel": "Joy xaritada",
       "moreFacts": "Yana faktlar: {n}",
-      "lessFacts": "Yig'ish"
+      "lessFacts": "Yigʻish"
     },
     "action": {
       "offer_measure": "Oqimni kamera bilan tekshirish",
-      "order_measure": "O'lchovga buyurtma berish",
+      "order_measure": "Oʻlchovga buyurtma berish",
       "compare": "Boshqalar bilan solishtirish",
       "open_map": "Batafsil",
       "open_place": "Joyni ochish",
-      "open_measurement": "O'lchov haqida batafsil",
+      "open_measurement": "Oʻlchov haqida batafsil",
       "share_passport": "Pasportni ochish",
-      "simulate_measure": "Natijagacha o'tkazish (demo)",
-      "show_results": "Yetarli, ko'rsating",
-      "edit_field": "O'zgartirish",
+      "simulate_measure": "Natijagacha oʻtkazish (demo)",
+      "show_results": "Yetarli, koʻrsating",
+      "edit_field": "Oʻzgartirish",
       "answer": "Javob berish"
     },
     "offer": {
-      "title": "Eshik oldida kamera bilan o'lchov",
+      "title": "Eshik oldida kamera bilan oʻlchov",
       "choose": "Tanlash: {label}",
       "order": "Buyurtmani ochish",
       "recommended": "Tavsiya"
     },
     "measure": {
-      "peak": "cho'qqi {v}",
-      "chart": "Soatlar bo'yicha oqim",
-      "open": "O'lchov haqida batafsil"
+      "peak": "choʻqqi {v}",
+      "chart": "Soatlar boʻyicha oqim",
+      "open": "Oʻlchov haqida batafsil"
     },
     "passport": {
       "area": "{n} m²",
       "areaLabel": "Maydon",
-      "freeFrom": "Bo'sh sana",
+      "freeFrom": "Boʻsh sana",
       "open": "Pasportni ochish"
     },
     "error": {
-      "generic": "Javob berib bo'lmadi",
-      "offline": "Aloqa yo'q. Internetni tekshiring",
+      "generic": "Javob berib boʻlmadi",
+      "offline": "Aloqa yoʻq. Internetni tekshiring",
       "retryIn": "{s} soniyadan keyin takrorlash",
       "stream": "Javob uzilib qoldi"
     },
     "thread": {
       "back": "Orqaga",
-      "empty": "Shu joy haqida istalgan narsani so'rang — ma'lumotlar bo'yicha javob beraman.",
+      "empty": "Shu joy haqida istalgan narsani soʻrang — maʻlumotlar boʻyicha javob beraman.",
       "q1": "Oqim qanday?",
       "q2": "Dam olish kunlari-chi?",
       "q3": "Olishga arziydimi?",
       "q4": "Yaqinda nechta raqobatchi bor?",
       "status": {
-        "scheduled": "O'lchov rejalashtirilgan",
+        "scheduled": "Oʻlchov rejalashtirilgan",
         "running": "Kamera ishlayapti",
-        "done": "O'lchov tayyor",
+        "done": "Oʻlchov tayyor",
         "offline": "Kamera aloqada emas"
       },
       "notFound": "Suhbat topilmadi",
       "summary": {
-        "label": "Joy bo‘yicha xulosa",
-        "openMeasure": "O‘lchov natijasi",
+        "label": "Joy boʻyicha xulosa",
+        "openMeasure": "Oʻlchov natijasi",
         "order": "Oqimni kamera bilan tekshirish",
         "of100": "100 dan {n}",
-        "rentHint": "OLX e'lonlari bo'yicha: bu taklif narxlari, kelishuv emas"
+        "rentHint": "OLX eʻlonlari boʻyicha: bu taklif narxlari, kelishuv emas"
       },
       "day": "{days} kundan {day}-kun"
     },
     "suggest": {
       "label": "Manzil takliflari",
-      "empty": "Manzil topilmadi. Ko'cha va uyni aniqlashtiring"
+      "empty": "Manzil topilmadi. Koʻcha va uyni aniqlashtiring"
     },
     "attach": {
       "label": "Biriktirish",
       "geo": "Geolokatsiyani yuborish",
       "geoSub": "Siz turgan joyni tekshiraman",
       "photo": "Joy surati",
-      "photoSub": "Kirish va atrofni ko'rib chiqaman",
+      "photoSub": "Kirish va atrofni koʻrib chiqaman",
       "wait": "Bir soniya…",
       "photoCaption": "Joy surati",
-      "geoDenied": "Geolokatsiyaga ruxsat yo'q. Brauzer sozlamalarida ruxsat bering yoki manzilni yozing.",
-      "geoFailed": "Geolokatsiyani aniqlab bo'lmadi. Manzilni yozing.",
+      "geoDenied": "Geolokatsiyaga ruxsat yoʻq. Brauzer sozlamalarida ruxsat bering yoki manzilni yozing.",
+      "geoFailed": "Geolokatsiyani aniqlab boʻlmadi. Manzilni yozing.",
       "geoHere": "Mening joylashuvim",
-      "photoFailed": "Suratni yuborib bo'lmadi."
+      "photoFailed": "Suratni yuborib boʻlmadi."
     },
     "profile": {
       "label": "Biznes profili",
       "assumed": "taxmin",
       "checks": "Kamera nimani tekshiradi",
-      "order": "O'lchovni tanlash",
-      "edit": "Profilni o'zgartirish"
+      "order": "Oʻlchovni tanlash",
+      "edit": "Profilni oʻzgartirish"
+    },
+    "districtShort": {
+      "Bektemir": "Bektemir",
+      "Chilonzor": "Chilonzor",
+      "Mirobod": "Mirobod",
+      "Mirzo Ulugbek": "Mirzo Ulugʻbek",
+      "Olmazor": "Olmazor",
+      "Sergeli": "Sergeli",
+      "Shayhontohur": "Shayxontohur",
+      "Uchtepa": "Uchtepa",
+      "Yakkasaroy": "Yakkasaroy",
+      "Yashnobod": "Yashnobod",
+      "Yangihayot": "Yangihayot",
+      "Yunusobod": "Yunusobod",
+      "Yangi Toshkent": "Yangi Toshkent"
     }
   }
 }

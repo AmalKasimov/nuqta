@@ -7,13 +7,16 @@ import { FormatIcon, MapPinIcon, PeopleIcon } from "./icons";
 import { ScoreBar } from "./ScoreBar";
 import { placeAddress } from "./address";
 import { formatNumber } from "./format";
+import { cleanListingTitle } from "./labels";
+import { usePlaceLabels } from "./usePlaceLabels";
 import { yandexMapsUrl } from "@/lib/app/routes";
 
-/** Шапка шторки (видна в peek): формат, «Оценка N из 100», полный адрес. Высота фиксирована — скелетон той же высоты. */
-export const SHEET_HEADER_H = 102;
+/** Шапка шторки (видна в peek): формат, «Оценка N из 100», полный адрес (до 2 строк). Высота фиксирована — скелетон той же высоты. */
+export const SHEET_HEADER_H = 118;
 
 export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | null; formatLabel?: string }) {
   const t = useT();
+  const L = usePlaceLabels();
   if (!place)
     return (
       <div aria-busy="true" className="flex flex-col gap-3" style={{ height: SHEET_HEADER_H }}>
@@ -32,9 +35,9 @@ export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | 
         {formatLabel ? <span className="inline-flex h-7.5 items-center rounded-pill bg-accent-soft px-3 text-[15px] font-medium text-accent-ink">{formatLabel}</span> : <span />}
         <span className="inline-flex h-7.5 items-center rounded-pill bg-accent-soft px-3 text-[15px] tabular-nums text-ink">{t("place.score", { n: place.score })}</span>
       </div>
-      <h2 className="mt-3 truncate text-[24px] font-bold leading-[1.25]">{a.line1}</h2>
+      <h2 className="mt-3 line-clamp-2 text-balance text-[21px] font-bold leading-[26px]">{L.title(a.line1)}</h2>
       <div className="mt-0.5 flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-[16px] leading-snug text-ink-2">{a.line2}</p>
+        <p className="min-w-0 truncate text-[15px] leading-snug text-ink-2" title={L.area(a.line2) ?? undefined}>{L.area(a.line2)}</p>
         <a
           href={yandexMapsUrl(place.lat, place.lon)}
           target="_blank"
@@ -66,6 +69,7 @@ function factIcon(section: KeyFact["section"], format?: Format) {
 }
 
 export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?: Format }) {
+  const L = usePlaceLabels();
   const t = useT();
   const locale = useLocale();
   const top = keyFacts(place);
@@ -95,7 +99,7 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
             <h3 className="text-[18px] font-bold">{t("place.sheet.components")}</h3>
             <div className="mt-2">
               {place.components.map((c, i) => (
-                <ScoreBar key={c.key} label={c.label} value={c.value} index={i} />
+                <ScoreBar key={c.key} label={L.plain(c.label)} value={c.value} index={i} />
               ))}
             </div>
           </section>
@@ -120,7 +124,7 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
                     // Объявление: заголовок ссылкой на OLX, под ним цена и площадь.
                     <li key={it.url} className="text-[15px]">
                       <a href={it.url} target="_blank" rel="noopener noreferrer" className="flex items-baseline justify-between gap-3 py-0.5 active:opacity-70">
-                        <span className="min-w-0 truncate text-accent-ink underline decoration-accent/40 underline-offset-2">{it.name}</span>
+                        <span className="min-w-0 truncate text-accent-ink underline decoration-accent/40 underline-offset-2" title={it.name}>{cleanListingTitle(it.name)}</span>
                         <span className="shrink-0 tabular-nums text-ink-2">{t("place.meters", { n: formatNumber(it.distanceM, locale) })}</span>
                       </a>
                       <span className="block text-[13px] tabular-nums text-ink-3">{it.category}</span>

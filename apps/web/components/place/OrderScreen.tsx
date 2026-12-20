@@ -14,10 +14,28 @@ import { CarIcon, CheckIcon, ClockIcon, PeopleIcon } from "./icons";
 import { placeAddress } from "./address";
 import { formatLongDate, formatPrice, shortSource, startDateOptions } from "./format";
 import { errorKind, useLoad } from "./useLoad";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 
-/** Неделя — рекомендуемый вариант (docs/01 S9). */
+/** Неделя — рекомендуемый вариант (docs/01 S9), если API не отметил свой (option.recommended). */
 const RECOMMENDED: MeasureDays = 7;
 const OPTION_H = 80;
+
+type GiveIcon = "people" | "clock" | "car";
+/** Иконки пунктов «Что вы получите» по варианту (id тарифа или дни) и номеру пункта в option.gives.
+ *  В API у пунктов нет структурного вида — только переведённый текст, поэтому маленькая таблица здесь, а не regex по словам.
+ *  Нет записи — «люди». Порядок пунктов — как в packages/measure/src/i18n.ts (ru и uz совпадают). */
+const GIVE_ICONS: Record<string, GiveIcon[]> = {
+  "1": ["clock"],
+  "3": ["people", "clock"],
+  "7": ["people", "clock", "car"],
+  "30": ["people", "clock"],
+  d3: ["clock", "clock", "people"],
+  w1: ["people", "clock"],
+  m1: ["people", "clock", "clock", "clock"],
+  f3: ["people", "people"],
+  chain: ["people", "clock"],
+};
+const GIVE_ICON_C = { people: PeopleIcon, clock: ClockIcon, car: CarIcon } as const;
 
 type Done = { measurementId: string; option: MeasureOption; startDate: string };
 
@@ -29,6 +47,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
   const router = useRouter();
   const toast = useToast();
   const reduced = useReducedMotion();
+  const L = usePlaceLabels();
 
   const opts = useLoad(() => api.measureOptions(placeId), [api, placeId]);
   // Место — только для подзаголовка с адресом; его ошибка экран не ломает.
@@ -42,13 +61,16 @@ export function OrderScreen({ placeId }: { placeId: string }) {
   const [simulating, setSimulating] = useState(false);
 
   const options = opts.status === "ok" ? opts.data.options : [];
-  const chosenDays = days ?? (options.some((o) => o.days === RECOMMENDED) ? RECOMMENDED : options[0]?.days ?? null);
+  // по умолчанию — вариант, который рекомендует API; нет отметки — неделя; нет недели — первый
+  const apiPick = options.find((o) => o.recommended)?.days;
+  const hasFlags = options.some((o) => o.recommended !== undefined);
+  const chosenDays = days ?? apiPick ?? (options.some((o) => o.days === RECOMMENDED) ? RECOMMENDED : options[0]?.days ?? null);
   const chosen = options.find((o) => o.days === chosenDays) ?? null;
   const startDate = dates.find((d) => d.key === startKey)!.date;
 
   const p = place.status === "ok" ? place.data : null;
   const a = p ? placeAddress(p) : null;
-  const subtitle = a ? [a.line1, a.line2].filter(Boolean).join(", ") : undefined;
+  const subtitle = a ? [L.title(a.line1), L.area(a.line2)].filter(Boolean).join(", ") : undefined;
 
   const submit = async () => {
     if (!chosen) return;
@@ -131,20 +153,20 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                   <div data-block="order-options" role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-0.5">
                     {options.map((o, i) => (
                       <CardEnter key={o.days} index={i}>
-                        <OptionRow option={o} selected={o.days === chosenDays} recommended={o.recommended ?? o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
+                        <OptionRow option={o} selected={o.days === chosenDays} recommended={hasFlags ? !!o.recommended : o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
                       </CardEnter>
                     ))}
                   </div>
                   {chosen && <p className="mt-1.5 text-right text-[11px] text-ink-3">{shortSource(chosen.price.source.name, chosen.price.source.asOf)}</p>}
 
-                  {chosen && <Gives key={chosen.days} gives={chosen.gives} />}
+                  {chosen && <Gives key={chosen.days} gives={chosen.gives} icons={GIVE_ICONS[chosen.id ?? String(chosen.days)] ?? GIVE_ICONS[String(chosen.days)] ?? []} />}
 
                   <section data-block="order-start" className="mt-4">
                     <div className="flex items-baseline justify-between gap-3">
                       <h3 className="text-[15px] font-bold">{t("place.order.start")}</h3>
                       <span className="text-[13px] tabular-nums text-ink-2">{formatLongDate(startDate, locale)}</span>
                     </div>
-                    <div role="radiogroup" aria-label={t("place.order.start")} className="-mx-[var(--screen-pad)] mt-2 flex gap-2 overflow-x-auto overscroll-x-contain px-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div role="radiogroup" aria-label={t("place.order.start")} className="mt-2 flex flex-wrap gap-2">
                       {dates.map((d) => (
                         <motion.button
                           key={d.key}
@@ -164,7 +186,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                     </div>
                   </section>
 
-                  <p data-block="order-note" className="mt-5 truncate text-center text-[13px] leading-5 text-ink-2">{t("place.order.note")}</p>
+                  <p data-block="order-note" className="mt-5 text-balance text-center text-[13px] leading-5 text-ink-2">{t("place.order.note")}</p>
                   <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-3 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
                     <Button data-block="order-submit" size="lg" fullWidth loading={sending} disabled={!chosen} onClick={submit}>
                       {chosen ? t("place.order.submit", { price: formatPrice(chosen.price, locale) }) : t("place.order.submitPlain")}
@@ -191,9 +213,9 @@ function OptionRow({ option, selected, recommended, onSelect }: { option: Measur
       data-block={selected ? "order-option-selected" : undefined}
       onClick={onSelect}
       {...press}
-      style={{ height: OPTION_H }}
+      style={{ minHeight: OPTION_H }}
       className={cx(
-        "flex w-full items-center gap-3.5 rounded-row bg-surface px-4 text-left transition-shadow duration-200",
+        "flex w-full items-center gap-3.5 rounded-row bg-surface px-4 py-3 text-left transition-shadow duration-200",
         selected ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]",
       )}
     >
@@ -201,26 +223,34 @@ function OptionRow({ option, selected, recommended, onSelect }: { option: Measur
         <span className={cx("size-3 rounded-pill bg-accent transition-[transform,opacity] duration-200 ease-out", selected ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[17px] font-bold leading-snug">{option.label}</span>
-          {recommended && <span className="inline-flex h-5 items-center rounded-pill bg-accent-soft px-2 text-[12px] font-medium text-accent-ink">{option.recommended ? "★ " : ""}{t("place.order.recommended")}</span>}
+          {recommended && (
+            <span className="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-pill bg-accent-soft px-2 text-[12px] font-medium leading-none text-accent-ink">
+              {option.recommended && <span aria-hidden="true">★</span>}
+              {t("place.order.recommended")}
+            </span>
+          )}
         </span>
-        <span className="truncate text-[14px] leading-snug text-ink-2">{option.gives}</span>
+        <span className="text-[14px] leading-snug text-ink-2">{option.gives}</span>
       </span>
-      <span className="shrink-0 text-[16px] font-medium tabular-nums">{formatPrice(option.price, locale)}</span>
+      <span className="shrink-0 self-start pt-0.5 text-[16px] font-medium tabular-nums">{formatPrice(option.price, locale)}</span>
     </motion.button>
   );
 }
 
-/** «Что вы получите»: пункты из option.gives выбранного варианта (как есть, по запятым), иконка по смыслу пункта. */
-function Gives({ gives }: { gives: string }) {
+/** «Что вы получите»: пункты из option.gives выбранного варианта (как есть, по запятым), иконка — из таблицы варианта. */
+function Gives({ gives, icons }: { gives: string; icons: GiveIcon[] }) {
   const t = useT();
   const items = gives
     .split(/,\s*/)
     .map((x) => x.trim())
     .filter(Boolean)
     .map((x) => x[0]!.toLocaleUpperCase() + x.slice(1));
-  const icon = (x: string) => (/машин|mashina/i.test(x) ? <CarIcon /> : /час|пик|soat|gavjum/i.test(x) ? <ClockIcon /> : <PeopleIcon />);
+  const icon = (i: number) => {
+    const Icon = GIVE_ICON_C[icons[i] ?? "people"];
+    return <Icon />;
+  };
   return (
     <section data-block="order-gives" className="mt-5 rounded-card bg-surface px-4 pb-2 pt-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
       <h3 className="text-[18px] font-bold">{t("place.order.gives")}</h3>
@@ -229,7 +259,7 @@ function Gives({ gives }: { gives: string }) {
           <li key={x}>
             <CardEnter index={i} className="flex min-h-14 items-center gap-3.5 py-1.5">
               <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                {icon(x)}
+                {icon(i)}
               </span>
               <span className="text-[16px] leading-snug">{x}</span>
             </CardEnter>

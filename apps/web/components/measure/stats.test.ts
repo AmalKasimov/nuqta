@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factText, measurementDay, mergedSeries, peakIndex, quietIndex, weekdayVsWeekend } from "./stats";
+import { factText, gapHours, measurementDay, mergedSeries, peakIndex, quietIndex, weekdayVsWeekend } from "./stats";
 
 const src = { id: "s", name: "n", asOf: "2026" };
 describe("measure stats", () => {
@@ -26,5 +26,9 @@ describe("measure stats", () => {
     expect(measurementDay("2026-12-19", 7, new Date("2026-12-20T12:00:00"))).toBe(2);
     expect(measurementDay("2026-12-30", 7, new Date("2026-12-20T12:00:00"))).toBe(1);
     expect(measurementDay("2026-12-01", 7, new Date("2026-12-20T12:00:00"))).toBe(7);
+  });
+  it("часы без данных — только внутри измеренных сегментов", () => {
+    expect(gapHours({ weekday: [1, null, 3], weekend: [null, null, null] })).toBe(1);
+    expect(gapHours({ weekday: [1, 2, 3], weekend: [4, null, 6] })).toBe(1);
   });
 });
