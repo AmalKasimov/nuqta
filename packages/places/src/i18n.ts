@@ -80,7 +80,7 @@ const RU: Dict = {
   },
   reason: {
     top: (a, av, b, bv) => `${a} ${av} из 100, ${b.toLowerCase()} ${bv} из 100.`,
-    tie: (n, a, b) => `Скор как у №${n}, но точный ниже (${a} против ${b}).`,
+    tie: (n, a, b) => `Оценка как у №${n}, но без округления чуть ниже (${a} против ${b}).`,
     rentUnknown: "Аренда рядом неизвестна.",
   },
   sourceName: {
@@ -89,7 +89,7 @@ const RU: Dict = {
     "siat-246": "SIAT, население районов", "siat-2157": "SIAT, субъекты торговли", "siat-3377": "SIAT, зарплата МСБ", "olx-rent": "OLX.uz, аренда коммерческой недвижимости",
     "nuqta-score": "Скоринг Nuqta по гриду 500 м",
   },
-  scoreLabel: "Скор",
+  scoreLabel: "Оценка",
 };
 
 const UZ: Dict = {
@@ -124,7 +124,7 @@ const UZ: Dict = {
   },
   reason: {
     top: (a, av, b, bv) => `${a} 100 dan ${av}, ${b.toLowerCase()} 100 dan ${bv}.`,
-    tie: (n, a, b) => `Ball №${n} bilan teng, lekin aniq ball pastroq (${a} va ${b}).`,
+    tie: (n, a, b) => `Baho №${n} bilan teng, lekin yaxlitlanmagan baho pastroq (${a} va ${b}).`,
     rentUnknown: "Yaqin atrofda ijara noma'lum.",
   },
   sourceName: {
@@ -133,7 +133,7 @@ const UZ: Dict = {
     "siat-246": "SIAT, tumanlar aholisi", "siat-2157": "SIAT, savdo subyektlari", "siat-3377": "SIAT, KOB ish haqi", "olx-rent": "OLX.uz, tijorat ko'chmas mulk ijarasi",
     "nuqta-score": "Nuqta 500 m to'r bo'yicha skoringi",
   },
-  scoreLabel: "Ball",
+  scoreLabel: "Baho",
 };
 
 function cap(s: string): string {

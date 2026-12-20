@@ -35,7 +35,7 @@ export function ShortlistCard({ card }: { card: S }) {
   const openPlace = (placeId: string, title: string) => onAction({ kind: "open_place", payload: { placeId } }, title);
   return (
     <CardShell label={t("chat.shortlist.title")} className="flex flex-col gap-4 p-3 pb-4">
-      <MapView center={view.center} zoom={view.zoom} pins={pins} selectedId={best} interactive={false} className="h-44 rounded-row" onSelect={(id) => {
+      <MapView center={view.center} zoom={view.zoom} fit={pins.map((p) => [p.lng, p.lat] as [number, number])} pins={pins} selectedId={best} interactive={false} className="h-44 rounded-row" onSelect={(id) => {
         const p = card.places.find((x) => x.placeId === id);
         if (p) openPlace(p.placeId, p.title);
       }} />

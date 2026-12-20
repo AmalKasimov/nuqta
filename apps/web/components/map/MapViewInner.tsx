@@ -23,7 +23,7 @@ export function circlePolygon(lng: number, lat: number, radiusM: number, steps =
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, className, interactive = true, padding, grid }: MapViewProps) {
+export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, className, interactive = true, padding, grid, fit }: MapViewProps) {
   const t = useT();
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -69,10 +69,17 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
     const m = map.current;
     if (!ready || !m) return;
     const pad = { top: padding?.top ?? 0, bottom: padding?.bottom ?? 0, left: padding?.left ?? 0, right: padding?.right ?? 0 };
+    if (fit && fit.length > 0) {
+      // Пин — подпись над точкой (~36 px вверх, ~50 px в стороны): отступ, чтобы ни одна не обрезалась краем.
+      const lngs = fit.map((p) => p[0]), lats = fit.map((p) => p[1]);
+      const bounds: [[number, number], [number, number]] = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+      m.fitBounds(bounds, { padding: { top: pad.top + 52, bottom: pad.bottom + 16, left: pad.left + 56, right: pad.right + 56 }, maxZoom: 16, duration: 0 });
+      return;
+    }
     // prefers-reduced-motion: камера прыгает без перелёта
     if (reduced) m.jumpTo({ center, zoom, padding: pad });
     else m.easeTo({ center, zoom, padding: pad, duration: 400 });
-  }, [center[0], center[1], zoom, ready, padding?.top, padding?.bottom, padding?.left, padding?.right, reduced]);
+  }, [center[0], center[1], zoom, ready, padding?.top, padding?.bottom, padding?.left, padding?.right, reduced, fit ? JSON.stringify(fit) : ""]);
 
   // Сетка 500 м: заливка акцентом, прозрачность растёт со score; ниже подписей карты (первый symbol-слой).
   useEffect(() => {
