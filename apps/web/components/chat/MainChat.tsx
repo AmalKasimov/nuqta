@@ -12,7 +12,7 @@ import { useShell } from "@/app/(app)/AppShell";
 import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
-import { AddressSuggest, useGeocode } from "./AddressSuggest";
+import { AddressSuggest, useGeocode, withHouse } from "./AddressSuggest";
 import { AttachMenu, currentPosition, shrinkPhoto, type AttachKind } from "./AttachMenu";
 import { ProgressBar } from "./ProgressBar";
 import { districtLabel } from "./format";
@@ -43,6 +43,7 @@ export function MainChat() {
   const [restoring, setRestoring] = useState(false);
   const [input, setInput] = useState("");
   const [focused, setFocused] = useState(false);
+  const [interacted, setInteracted] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachBusy, setAttachBusy] = useState<AttachKind | null>(null);
@@ -174,6 +175,7 @@ export function MainChat() {
 
   const setMode = (m: Mode) => {
     if (pending) return;
+    setInteracted(true);
     const switched = m !== mode;
     setModeState(m);
     if (switched && (messages.length > 0 || loadStash(m))) {
@@ -197,6 +199,7 @@ export function MainChat() {
         args.action?.kind === "show_results" ||
         (!!p && p.phase === "collect" && p.filled >= p.total - 1 && (args.action?.kind === "answer" || !!args.message));
       setAttachOpen(false);
+      setInteracted(true);
       send(args);
       toBottom();
     },
@@ -227,6 +230,7 @@ export function MainChat() {
 
   // Геопозиция: точка телефона → ближайший дом из справочника → тот же путь, что выбор подсказки адреса.
   const sendGeo = async () => {
+    setAttachOpen(false);
     setAttachBusy("geo");
     try {
       const pos = await currentPosition();
@@ -270,7 +274,12 @@ export function MainChat() {
       setAttachBusy(null);
     }
   };
-  const onAttach = (k: AttachKind) => (k === "geo" ? void sendGeo() : fileRef.current?.click());
+  // Выбор в «+» сразу закрывает меню: тост об ошибке и ответ не ложатся поверх него (QA 20.12).
+  const onAttach = (k: AttachKind) => {
+    setAttachOpen(false);
+    if (k === "geo") void sendGeo();
+    else fileRef.current?.click();
+  };
 
   const slots: Slots = state.current.slots;
   const started = messages.length > 0;
@@ -280,7 +289,9 @@ export function MainChat() {
   const collecting = progress?.phase === "collect";
   // S1: до диалога режим внизу над полем (как на рефе); в диалоге и при подсказках адреса — под шапкой (S2–S4).
   const switchTop = started || suggesting;
-  const switchMove = reduced ? { duration: 0 } : { duration: 0.25, ease: ease.out };
+  // Переключатель «летит» вниз ↔ под шапку только от действий человека; восстановление ленты после перезагрузки —
+  // мгновенно, иначе он пролетал поверх чипсов (QA 20.12).
+  const switchMove = reduced || !interacted ? { duration: 0 } : { duration: 0.25, ease: ease.out };
   // Примеры — только при фокусе пустого поля в режиме «Подобрать место», над переключателем.
   const showExamples = !started && mode === "pick" && focused && !input.trim();
   const lastQuestion = useMemo(() => [...messages].reverse().find((m) => m.role === "bot")?.cards.some((c) => c.type === "question"), [messages]);
@@ -296,8 +307,10 @@ export function MainChat() {
   // Тап по подсказке сразу отправляет адрес (docs/01 S2): точка подсказки идёт в слоты, текст — с районом.
   const pick = (h: GeocodeHit) => {
     if (pending) return;
-    const text = [h.label, districtLabel(t, h.district)].filter(Boolean).join(", ");
-    state.current = { ...state.current, slots: { ...state.current.slots, mode: "address", address: text, point: { lat: h.lat, lon: h.lon } } };
+    const { text: street, exact } = withHouse(h.label, input);
+    const text = [street, districtLabel(t, h.district)].filter(Boolean).join(", ");
+    const { point: _old, ...rest } = state.current.slots;
+    state.current = { ...state.current, slots: { ...rest, mode: "address", address: text, ...(exact ? { point: { lat: h.lat, lon: h.lon } } : {}) } };
     persist();
     setInput("");
     dispatch({ message: text });
@@ -397,7 +410,10 @@ export function MainChat() {
           onSubmit={submit}
           onAdd={() => setAttachOpen((o) => !o)}
           placeholder={placeholder}
-          onFocusChange={setFocused}
+          onFocusChange={(f) => {
+            setFocused(f);
+            if (f) setInteracted(true);
+          }}
         />
       </ChatDock>
       <input

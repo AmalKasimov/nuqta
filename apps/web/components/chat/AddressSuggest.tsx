@@ -9,7 +9,9 @@ import { fullAddress } from "./format";
 import { PinIcon } from "./icons";
 
 const DEBOUNCE_MS = 400;
+
 const MIN_Q = 3;
+export { withHouse } from "./address";
 
 /** Подсказки адреса (S2): GET /api/geocode после паузы ввода ~400 мс, прошлый запрос отменяется. */
 export function useGeocode(q: string, enabled: boolean) {
