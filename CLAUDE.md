@@ -16,7 +16,7 @@
 - Адрес всегда полный: «ул. Катартал, 12» + «Чиланзарский р-н, Ташкент». Оценка только с подписью: «Оценка 76 из 100».
 - Карта настоящая: MapLibre GL + OpenFreeMap (`https://tiles.openfreemap.org/styles/positron`), без ключей.
 - Модели: `claude-haiku-5-5` собирает слоты, `claude-sonnet-5-5` анализирует, `claude-opus-5-5` для глубокого отчёта. Ключи только в env.
-- `kb/*` правит только оркестратор. `vercel --prod` только с явного «ок» человека.
+- `kb/*` правит только оркестратор. Прод — автодеплой Vercel из `main` (решение 20.12): каждый пуш в main сразу на проде, поэтому в main только то, что прошло lint, typecheck и test. Ручной `vercel --prod` — только с явного «ок» человека.
 
 ## Скиллы (подхватываются сами)
 Экран по рефу → `screen-workflow` + `task-design-ref-match`. Анимация → `animate` + `emil-design-eng`. Полировка, аудит → `impeccable` (контекст в `PRODUCT.md`). Вкус вёрстки → `design-taste-frontend`. Вёрстка без переполнений → `task-measure-layout-matrix`. Финал → `task-hardcode-sweep`, `task-gitleaks-scan`. Старт фронта → `/kickoff`.

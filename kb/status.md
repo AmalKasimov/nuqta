@@ -62,7 +62,7 @@
 
 Плавность (20.12, `node scripts/fps-check.mjs 4`, продовая сборка, 390×844 @2x, CPU ×4): чат S1→S5, шторка S6, замер S10, сайдбар S7 — медиана кадра 16,7 мс (60 fps), p95 16,8 мс; единичные долгие кадры — первая загрузка тайлов карты, не анимации (с прогретой картой у шторки 0 кадров > 34 мс). Оговорка: headless Chromium рисует WebGL программно, на телефоне карта быстрее.
 
-Открыто: прод после ночных изменений не обновлён — ждёт «да».
+Прод: 20.12 пользователь решил выкатывать автодеплоем Vercel из `main` (пуш = прод). Нужно приложение Vercel в GitHub с доступом к `AmalKasimov/nuqta-backend`, затем `vercel git connect`.
 
 Фронт, решения fe-system: `motion@15`; язык в cookie `nq_lang` (layout читает); воркер MapLibre 6 копируется в `public/maplibre` (`predev`/`prebuild`) и подключается `setWorkerUrl` — в Turbopack иначе падает; свои стили в `globals.css` только в `@layer`, иначе перебивают утилиты Tailwind; `/_ds` — rewrite на `app/ds`. Каркас экранов: группа `app/(app)` (ApiProvider, сессия `nq_sid` в localStorage, Drawer + Sidebar), URL только через `lib/app/routes.ts`, тексты по зонам `messages/{ru,uz}/{chat,place,measure}.json`.
 
