@@ -42,6 +42,15 @@ export const FORMAT_ANCHORS: Record<Format, Anchors> = {
   minimarket: { radiusM: 300, ringM: 1000, cats: { preschool: 0.5, elementary_school: 0.5, middle_school: 0.5, high_school: 0.5, corporate_or_business_office: 0.3, sport_or_fitness_facility: 0.3 }, unit: "якорей спроса рядом: школы, садики, офисы (с весом по расстоянию)" },
 };
 
+/** Категории общепита Overture для «пятака» (аудит 20.12, п. 13): одна таблица на оценку и факт «Общепит в 500 м». */
+export const FOOD_CATS: ReadonlySet<string> = new Set(["restaurant", "cafe", "coffee_shop", "fast_food_restaurant", "casual_eatery", "bar", "lounge"]);
+/** Радиус «пятака», м: общепит считается без веса до 500 м — тот же круг, что у факта в карточке. */
+export const PYATAK_RADIUS_M = 500;
+
+/** Площадь помещения по умолчанию, м², если в запросе её нет (аудит 20.12, п. 9): бюджет аренды сравниваем с
+ * медианой $/м² рядом × площадь. Допущение оркестратора, не калибровалось; запрос может передать свою areaM2. */
+export const FORMAT_DEFAULT_AREA_M2: Record<Format, number> = { coffee: 60, lavash: 60, pharmacy: 50, minimarket: 80 };
+
 /** Вес точки по расстоянию: до r — 1, дальше линейно до 0 на ring. */
 export function distanceWeight(d: number, r: number, ring: number): number {
   if (d <= r) return 1;

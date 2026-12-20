@@ -53,6 +53,17 @@ function calib(next: () => number) {
   return { manualCount: manual, cameraCount: Math.round(manual * (0.94 + next() * 0.05)) };
 }
 
+/** Минимальная доля 65+ в синтетике: остаток после трёх младших групп не может уйти в минус (аудит 20.12). */
+export const MIN_SENIOR_SHARE = 0.04;
+/** Доли 15–24, 25–44, 45–64 из трёх случайных u ∈ [0, 1); если вместе больше 1 − MIN_SENIOR_SHARE — пропорционально ужимаются. */
+export function ageShares(u1: number, u2: number, u3: number): [number, number, number] {
+  const raw: [number, number, number] = [0.2 + u1 * 0.1, 0.4 + u2 * 0.08, 0.18 + u3 * 0.06];
+  const total = raw[0] + raw[1] + raw[2];
+  const k = total > 1 - MIN_SENIOR_SHARE ? (1 - MIN_SENIOR_SHARE) / total : 1;
+  // Ужатые доли округляем вниз, чтобы округление до сотых не съело запас 65+.
+  return k === 1 ? raw : (raw.map((x) => Math.floor(x * k * 100) / 100) as [number, number, number]);
+}
+
 export function syntheticMeasurement(p: { measurementId: string; placeTitle: string; days: number; from: string; asOf?: string }): MeasurementData {
   const next = rng(p.measurementId);
   const dates = Array.from({ length: p.days }, (_, i) => addDays(p.from, i));
@@ -65,8 +76,8 @@ export function syntheticMeasurement(p: { measurementId: string; placeTitle: str
   const sw = raw.reduce((a, c) => a + c.w, 0);
   const cars = raw.map((c) => ({ model: c.model, share: Math.round((c.w / sw) * 100) / 100 }));
   cars[0]!.share = Math.round((1 - cars.slice(1).reduce((a, c) => a + c.share, 0)) * 100) / 100;
-  const young = 0.2 + next() * 0.1, mid = 0.4 + next() * 0.08, older = 0.18 + next() * 0.06;
   const r2 = (x: number) => Math.round(x * 100) / 100;
+  const [young, mid, older] = ageShares(next(), next(), next());
   return {
     measurementId: p.measurementId,
     placeTitle: p.placeTitle,

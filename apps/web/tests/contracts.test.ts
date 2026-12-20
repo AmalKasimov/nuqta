@@ -18,10 +18,11 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sl = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"] }));
     // docs/08 §3: 4 лучших и их скоры
     const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
-    expect(cells).toEqual([["C01400", 74], ["C01466", 74], ["C01331", 73], ["C01465", 73]]);
-    // Демо-запрос с арендой ≤ $700 (PATCH-01): C01400 отсеивается медианой OLX в 1 км → C01530, C01265, C01266, C01401.
+    expect(cells).toEqual([["C01400", 76], ["C01465", 76], ["C01401", 75], ["C01265", 74]]);
+    // Демо-запрос с арендой ≤ $700 (изменено 20.12, аудит): у этих ячеек нет ≥ 5 объявлений со своими координатами в 1 км —
+    // они остаются с подписью «Нет данных об аренде».
     const demo = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }));
-    expect(demo.places.map((p) => p.score)).toEqual([73, 72, 72, 72]);
+    expect(demo.places.map((p) => p.score)).toEqual([76, 76, 75, 74]);
     expect(demo.places.every((p) => !/C\d{5}/.test(p.title))).toBe(true);
     // любой формат и район, uz
     for (const format of ["lavash", "pharmacy", "minimarket"] as const) {
@@ -48,7 +49,7 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sim = MeasurementDetail.parse(await ds.simulateMeasurement(sid, ordered.measurementId, "uz"));
     expect(sim).toMatchObject({ status: "done", demo: true });
     await expect(ds.simulateMeasurement("other-session", ordered.measurementId)).rejects.toThrow();
-    expect(MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID)).options.map((o) => o.price.value)).toEqual([69, 99, 158, 429]);
+    expect(MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID)).options.map((o) => o.price.value)).toEqual([40, 65, 164]);
     const demo = MeasurementDetail.parse(await ds.getMeasurement(measurementDemoEvos.measurementId));
     expect(demo.demo).toBe(true);
     expect(demo.hourly.weekday.reduce<number>((a, b) => a + (b ?? 0), 0)).toBe(9840);

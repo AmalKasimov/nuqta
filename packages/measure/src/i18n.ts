@@ -8,7 +8,7 @@ type Dict = {
   verdict: (peak: string, weekendDropPct: number | null) => string;
   income: (level: "low" | "mid" | "high") => string;
   zones: Record<"line-sidewalk" | "zone-entrance" | "zone-food" | "zone-stop", string>;
-  options: Record<1 | 3 | 7 | 30, { label: string; gives: string }>;
+  options: Record<3 | 7 | 30, { label: string; gives: string }>;
   tariffs: Record<"d3" | "w1" | "m1" | "f3" | "chain", { label: string; gives: string }>;
   som: string;
 };
@@ -40,7 +40,6 @@ export const DICT: Record<Lang, Dict> = {
     },
     som: "сум",
     options: {
-      1: { label: "1 день", gives: "Экспресс-проверка: поток по часам за один будний день" },
       3: { label: "3 дня", gives: "Профиль и устойчивость по дням, с одним выходным" },
       7: { label: "Неделя", gives: "Будни и выходные отдельно, пик, машины по моделям" },
       30: { label: "Месяц", gives: "Тренд, поправка на погоду и праздники" },
@@ -72,7 +71,6 @@ export const DICT: Record<Lang, Dict> = {
     },
     som: "so'm",
     options: {
-      1: { label: "1 kun", gives: "Tezkor tekshiruv: bitta ish kunidagi soatlik oqim" },
       3: { label: "3 kun", gives: "Kunlar bo'yicha oqim va barqarorlik, bitta dam olish kuni bilan" },
       7: { label: "Bir hafta", gives: "Ish va dam olish kunlari alohida, eng gavjum soat, mashina modellari" },
       30: { label: "Bir oy", gives: "Trend, ob-havo va bayramlarga tuzatish" },

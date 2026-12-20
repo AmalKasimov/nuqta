@@ -31,7 +31,7 @@ export function loadWorld(dataDir: string = findDataDir()): World {
     districtRows: parseCsv(read("districts_tashkent.csv")),
     points: JSON.parse(read("raw/derived/points.json")) as DerivedPoints,
     cellPopulation,
-    // Снапшот аренды $/м² (scripts/rent-snapshot.ts) — для бейджа за флагом; нет файла — бейджа нет.
+    // Снапшот аренды $/м² (scripts/rent-snapshot.ts) — единственный очищенный источник аренды: карточка, фильтр бюджета, бейдж.
     ...(existsSync(resolve(dataDir, RENT_SNAPSHOT_FILE)) ? { rentSnapshot: JSON.parse(read(RENT_SNAPSHOT_FILE)) as RentSnapshot } : {}),
   });
   return cached;

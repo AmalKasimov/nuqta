@@ -45,7 +45,11 @@ type Dict = {
     wage: string; districtPop: string; tradeGrowth: string; newMsb: string;
     rentMedian: string; rentListings: string; rentUnknown: string; rentListing: string; areaM2: string;
     competitorsRing: (f: Format, m: number) => string; anchorsTotal: string; anchorGroup: Record<AnchorGroup, string>;
+    /** Взвешенное по расстоянию число соседей того же формата — сырое значение компоненты «кластер/конкуренты». */
+    weightedNeighbours: (f: Format, cluster: boolean) => string;
   };
+  /** Значение факта, когда официальной статистики нет (Yangi Toshkent). */
+  noData: string;
   /** Подпись элемента списка якорей: «офис», «вуз», «клиника». */
   anchorKind: Record<AnchorGroup, string>;
   units: { people: string; pct: string; wage: string; usdMonth: string; m2: string; pcs: string };
@@ -57,7 +61,7 @@ type Dict = {
     demandStrong: (f: Format) => string; demandWeak: string;
   };
   verdict: { strong: (f: Format) => string; ok: (f: Format) => string; weak: (f: Format) => string; risky: (f: Format, n: number) => string };
-  reason: { top: (a: string, av: number, b: string, bv: number) => string; tie: (n: number, a: string, b: string) => string; rentUnknown: string };
+  reason: { top: (a: string, av: number, b: string, bv: number) => string; tie: (n: number, a: string, b: string) => string; tieDaytime: (n: number) => string; rentUnknown: string };
   /** Сравнение ставки $/м² с рынком района (docs/12), за флагом rentBadge. */
   rentCmp: {
     districtMedian: (n: number) => string; cityMedian: (n: number) => string; near: (n: number) => string; unit: string;
@@ -82,11 +86,13 @@ const RU: Dict = {
     competitors300: (f) => `Конкуренты (${RU.formatNoun[f]}) в 300 м`, competitors500: (f) => `Конкуренты (${RU.formatNoun[f]}) в 500 м`, cluster500: (f) => `Похожие места (${RU.formatNoun[f]}) в 500 м`,
     atms: "Банкоматы в 500 м", cameras: "Камеры МВД в 500 м",
     wage: "Средняя зарплата МСБ в районе", districtPop: "Население района", tradeGrowth: "Рост торговых субъектов за год", newMsb: "Новые МСБ на 1000 жителей",
-    rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Аренда рядом неизвестна", rentListing: "Помещение в аренду", areaM2: "Площадь",
+    rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Нет данных об аренде в 1 км", rentListing: "Помещение в аренду", areaM2: "Площадь",
     competitorsRing: (f, m) => `Конкуренты (${RU.formatNoun[f]}) до ${m} м, с соседними кварталами`,
+    weightedNeighbours: (f, cluster) => `${cluster ? "Похожие места" : "Конкуренты"} (${RU.formatNoun[f]}) рядом с учётом расстояния, как в оценке`,
     anchorsTotal: "Мест, которые приводят клиентов, в 1 км",
     anchorGroup: { office: "Офисы и учреждения в 1 км", study: "Вузы, колледжи и школы в 1 км", medical: "Больницы и клиники в 1 км", transit: "Вокзалы и транспорт в 1 км", mall: "Торговые центры в 1 км", market: "Рынки в 1 км", other: "Банки, гостиницы, спорт в 1 км" },
   },
+  noData: "нет данных",
   anchorKind: { office: "офис", study: "учёба", medical: "медицина", transit: "транспорт", mall: "ТЦ", market: "рынок", other: "рядом" },
   units: { people: "чел.", pct: "%", wage: "млн сум/мес", usdMonth: "$/мес", m2: "м²", pcs: "шт." },
   tags: {
@@ -105,7 +111,8 @@ const RU: Dict = {
   reason: {
     top: (a, av, b, bv) => `${a} ${av} из 100, ${b.toLowerCase()} ${bv} из 100.`,
     tie: (n, a, b) => `Оценка как у №${n}, но без округления чуть ниже (${a} против ${b}).`,
-    rentUnknown: "Аренда рядом неизвестна.",
+    tieDaytime: (n) => `Оценка как у №${n}, у №${n} выше дневной поток.`,
+    rentUnknown: "Нет данных об аренде.",
   },
   rentCmp: {
     districtMedian: (n) => `Медиана района, ${n} объявл.`, cityMedian: (n) => `Медиана по городу, ${n} объявл.`, near: (n) => `Рядом (1 км), ${n} объявл.`, unit: "$/м²/мес",
@@ -137,11 +144,13 @@ const UZ: Dict = {
     competitors300: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 300 m ichida`, competitors500: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 500 m ichida`, cluster500: (f) => `O'xshash joylar (${UZ.formatNoun[f]}) 500 m ichida`,
     atms: "500 m ichida bankomatlar", cameras: "500 m ichida IIV kameralari",
     wage: "Tumanda KOB o'rtacha ish haqi", districtPop: "Tuman aholisi", tradeGrowth: "Savdo subyektlari yillik o'sishi", newMsb: "1000 aholiga yangi KOB",
-    rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "Yaqin atrofda ijara noma'lum", rentListing: "Ijaraga joy", areaM2: "Maydon",
+    rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "1 km ichida ijara ma'lumotlari yo'q", rentListing: "Ijaraga joy", areaM2: "Maydon",
     competitorsRing: (f, m) => `Raqobatchilar (${UZ.formatNoun[f]}) ${m} m gacha, qo'shni kvartallar bilan`,
+    weightedNeighbours: (f, cluster) => `${cluster ? "O'xshash joylar" : "Raqobatchilar"} (${UZ.formatNoun[f]}) yaqinda, masofa hisobga olingan, bahodagidek`,
     anchorsTotal: "1 km ichida mijoz olib keladigan joylar",
     anchorGroup: { office: "1 km ichida ofislar va muassasalar", study: "1 km ichida OTM, kollej va maktablar", medical: "1 km ichida shifoxona va klinikalar", transit: "1 km ichida vokzal va transport", mall: "1 km ichida savdo markazlari", market: "1 km ichida bozorlar", other: "1 km ichida bank, mehmonxona, sport" },
   },
+  noData: "ma'lumot yo'q",
   anchorKind: { office: "ofis", study: "ta'lim", medical: "tibbiyot", transit: "transport", mall: "savdo markazi", market: "bozor", other: "yaqinda" },
   units: { people: "kishi", pct: "%", wage: "mln so'm/oy", usdMonth: "$/oy", m2: "m²", pcs: "ta" },
   tags: {
@@ -160,7 +169,8 @@ const UZ: Dict = {
   reason: {
     top: (a, av, b, bv) => `${a} 100 dan ${av}, ${b.toLowerCase()} 100 dan ${bv}.`,
     tie: (n, a, b) => `Baho №${n} bilan teng, lekin yaxlitlanmagan baho pastroq (${a} va ${b}).`,
-    rentUnknown: "Yaqin atrofda ijara noma'lum.",
+    tieDaytime: (n) => `Baho №${n} bilan teng, №${n} da kunduzgi oqim yuqoriroq.`,
+    rentUnknown: "Ijara bo'yicha ma'lumot yo'q.",
   },
   rentCmp: {
     districtMedian: (n) => `Tuman medianasi, ${n} ta e'lon`, cityMedian: (n) => `Shahar medianasi, ${n} ta e'lon`, near: (n) => `Yaqin atrofda (1 km), ${n} ta e'lon`, unit: "$/m²/oy",

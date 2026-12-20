@@ -1,10 +1,14 @@
 import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, SourceRef } from "@nuqta/contracts";
 import { DICT } from "./i18n";
-import { CHAIN_TARIFF, FINALISTS_TARIFF, MEASURE_TARIFFS, PRICING_AS_OF, type TariffId } from "./pricing";
+import { CHAIN_TARIFF, FINALISTS_TARIFF, MEASURE_TARIFFS, MIN_DAYS, PRICING_AS_OF, USD_RATE_UZS, type TariffId } from "./pricing";
 import { HOURS, type MeasurementData } from "./types";
 
-export const TARIFF_USD = { 1: 69, 3: 99, 7: 158, 30: 429 } as const;
-export const TARIFF_AS_OF = "2026-12-20";
+/** Цены в $ — производные от единственного прайса в сумах (MEASURE_TARIFFS, pricing.ts) по курсу ЦБ USD_RATE_UZS (аудит 20.12, п. 15).
+ * Отдельного долларового прайса нет; меньше MIN_DAYS дней не продаём. */
+export const TARIFF_USD: Readonly<Record<3 | 7 | 30, number>> = Object.fromEntries(
+  MEASURE_TARIFFS.filter((t) => t.days >= MIN_DAYS).map((t) => [t.days, Math.round(t.priceUzs / USD_RATE_UZS)]),
+) as Record<3 | 7 | 30, number>;
+export const TARIFF_AS_OF = PRICING_AS_OF;
 const ZONES = ["line-sidewalk", "zone-entrance", "zone-food", "zone-stop"] as const;
 const ZONE_KIND = { "line-sidewalk": "line", "zone-entrance": "zone", "zone-food": "zone", "zone-stop": "zone" } as const;
 
@@ -90,7 +94,7 @@ export function measurementSummary(detail: MeasurementDetail): MeasureSummary {
 export function measureOptions(lang: Lang = "ru"): MeasureOption[] {
   const d = DICT[lang];
   const source: SourceRef = { id: "nuqta-tariff", name: d.tariff, asOf: TARIFF_AS_OF };
-  return ([1, 3, 7, 30] as const).map((days) => ({
+  return ([3, 7, 30] as const).map((days) => ({
     days, label: d.options[days].label, gives: d.options[days].gives,
     price: { label: d.price, value: TARIFF_USD[days], unit: "$", source },
   }));

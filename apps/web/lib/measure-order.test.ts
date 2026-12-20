@@ -24,10 +24,10 @@ describe("measure order validation", () => {
     expect(codeOf(() => validateOrder({ placeId: "x", days: 7, startDate: "2026-12-21" }, at))).toBe("ok");
   });
 
-  it("days follow what is on sale: 1 day only without SALES_BOT", () => {
+  it("1 day is not on sale with or without SALES_BOT (аудит 20.12, п. 15)", () => {
     vi.stubEnv("SALES_BOT", "");
-    expect(offeredDays()).toContain(1);
-    expect(codeOf(() => validateOrder({ placeId: "x", days: 1, startDate: "2026-12-22" }, at))).toBe("ok");
+    expect(offeredDays()).not.toContain(1);
+    expect(codeOf(() => validateOrder({ placeId: "x", days: 1, startDate: "2026-12-22" }, at))).toBe("min_days");
     vi.stubEnv("SALES_BOT", "1");
     expect(offeredDays()).not.toContain(1);
     expect(codeOf(() => validateOrder({ placeId: "x", days: 1, startDate: "2026-12-22" }, at))).toBe("min_days");

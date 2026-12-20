@@ -4,6 +4,7 @@ import { z } from "zod";
 import { EVOS_DEMO, KATORTOL_DEMO, measureOptions as renderOptions, renderMeasurement } from "@nuqta/measure";
 import { buildPlace, buildShortlist, passportFacts } from "@nuqta/places";
 import { loadWorld } from "@nuqta/places/node";
+import { SCORE_AS_OF } from "@nuqta/score";
 import {
   Fact, Format, Lang, MeasureOption, MeasurementDetail, PassportDetail, PlaceDetail, ShortlistRequest, ShortlistResponse,
 } from "@nuqta/contracts";
@@ -69,4 +70,4 @@ export const EVOS_PLACE_ID = "evos-chilanzar";
 export type { Format };
 
 /** Источник итогового скора (а не отдельной компоненты) — для Fact «Скор» в compare. */
-export const SCORE_SOURCE = { id: "nuqta-score", name: "Скоринг Nuqta по гриду 500 м", asOf: "2026-12-16" } as const;
+export const SCORE_SOURCE = { id: "nuqta-score", name: "Скоринг Nuqta по гриду 500 м", asOf: SCORE_AS_OF } as const;

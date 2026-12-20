@@ -9,7 +9,7 @@ const w = loadWorld();
 describe("places builder", () => {
   it("without rent filter equals pure @nuqta/score ranking", () => {
     const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"] })!;
-    const pure = shortlist(w.cells.map((c) => ({ ...c, rentUsd: null })), { format: "coffee", districts: ["Chilonzor"] });
+    const pure = shortlist(w.cells.map((c) => ({ ...c, rentUsdM2: null })), { format: "coffee", districts: ["Chilonzor"] });
     expect(b.entries.map((e) => [e.cellId, e.score])).toEqual(pure.map((e) => [e.cellId, e.score]));
   });
 
@@ -42,11 +42,65 @@ describe("places builder", () => {
     expect(uz.verdict).not.toBe(ru.verdict);
   });
 
-  it("rent filter: unknown rent passes with a note; impossible filter relaxes", () => {
+  it("rent filter: unknown rent passes labelled «Нет данных об аренде»; known rent over budget is dropped", () => {
     const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 1 }, "ru")!;
     expect(b.places.length).toBeGreaterThanOrEqual(3);
-    if (b.relaxed) expect(b.relaxed.rentMaxUsd).toBe(1);
-    else expect(b.places.every((p) => p.reason.includes("Аренда рядом неизвестна"))).toBe(true);
+    expect(b.relaxed).toBeUndefined();
+    expect(b.places.every((p) => p.reason.includes("Нет данных об аренде."))).toBe(true);
+    for (const e of b.entries) expect(w.cellById.get(e.cellId)!.rentUsdM2).toBeNull();
+    // без фильтра подписи нет
+    expect(buildShortlist(w, { format: "coffee", districts: ["Chilonzor"] }, "ru")!.places.some((p) => p.reason.includes("аренд"))).toBe(false);
+  });
+
+  it("rent filter uses $/m² × area: Chilonzor cells with data pass or fail by rate × 60 m² (or areaM2)", () => {
+    const known = w.cells.filter((c) => c.district === "Chilonzor" && c.rentUsdM2 != null);
+    expect(known.length).toBeGreaterThan(0);
+    const cheap = Math.min(...known.map((c) => c.rentUsdM2!));
+    const b = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: Math.ceil(cheap * 60) }, "ru")!;
+    for (const e of b.entries) {
+      const r = w.cellById.get(e.cellId)!.rentUsdM2;
+      if (r != null) expect(r * 60).toBeLessThanOrEqual(Math.ceil(cheap * 60));
+    }
+    const small = buildShortlist(w, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: Math.ceil(cheap * 60), areaM2: 1000 }, "ru")!;
+    expect(small.entries.every((e) => w.cellById.get(e.cellId)!.rentUsdM2 == null)).toBe(true);
+  });
+
+  it("cluster tag and pyatak tag come from the score's own numbers (audit 20.12, item 13)", () => {
+    for (const id of ["cell-C01404", "cell-C01405", "cell-C01469", "evos-chilanzar", "cell-C01400"]) {
+      const p = buildPlace(w, id, "coffee", "ru")!;
+      const facts = p.sections.find((s) => s.key === "nearby")!.facts;
+      const comp = p.components.find((c) => c.key === "competition")!.value;
+      const tagged = facts.find((f) => f.label.includes("с учётом расстояния"))!;
+      // weighted > 8 → насыщен (компонента < 100), ≥ 4 → кластер есть (компонента ≥ 50), иначе слабый (< 50)
+      if (tagged.tag!.tone === "good") expect(comp).toBeGreaterThanOrEqual(50);
+      else expect(comp).toBeLessThan(100);
+      if (Number(tagged.value) < 4) expect(tagged.tag!.text).toMatch(/слаб|нет/);
+      const food = facts.find((f) => f.label === "Общепит в 500 м")!;
+      const pyatak = p.components.find((c) => c.key === "pyatak")!.value;
+      if (food.tag?.tone === "good") expect(pyatak).toBeGreaterThanOrEqual(70);
+      if (food.tag?.tone === "bad") expect(pyatak).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it("pinned door (EVOS): card facts, score and formats are computed from the same point", () => {
+    const p = buildPlace(w, "evos-chilanzar", "coffee", "ru")!;
+    expect(p.formats.find((f) => f.format === "coffee")!.score).toBe(p.score);
+    const b = buildShortlist(w, { format: "coffee", near: { lat: 41.27941, lon: 69.19804, radiusM: 300 } }, "ru")!;
+    const evos = b.places.find((x) => x.placeId === "evos-chilanzar");
+    if (evos) expect(evos.score).toBe(p.score);
+  });
+
+  it("Yangi Toshkent: no imputed district wage shown as official (audit 20.12, item 14)", () => {
+    const yt = w.cells.find((c) => c.district === "Yangi Toshkent")!;
+    for (const lang of ["ru", "uz"] as const) {
+      const p = PlaceDetail.parse(buildPlace(w, `cell-${yt.id}`, "coffee", lang));
+      const wage = p.sections.find((s) => s.key === "money")!.facts[0]!;
+      expect(wage.value).toBe(lang === "ru" ? "нет данных" : "ma'lumot yo'q");
+      expect(wage.unit).toBeUndefined();
+      expect(p.sections.some((s) => s.key === "district")).toBe(false);
+      expect(p.components.find((c) => c.key === "wealth")!.value).toBe(50);
+      expect(p.components.find((c) => c.key === "momentum")!.value).toBe(50);
+    }
   });
 
   it("point places and passports", () => {
