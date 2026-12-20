@@ -1,23 +1,24 @@
 "use client";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useMemo, useState, type ReactNode } from "react";
 import { ToastProvider } from "@nuqta/ui-kit";
 import { Drawer } from "@/components/shell";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { ApiProvider } from "@/lib/app/ApiProvider";
 
-type Shell = { openMenu: () => void; closeMenu: () => void };
-const ShellCtx = createContext<Shell>({ openMenu: () => {}, closeMenu: () => {} });
+type Shell = { openMenu: () => void; closeMenu: () => void; /** Пересоздать текущий экран (новая проверка на той же странице). */ restart: () => void };
+const ShellCtx = createContext<Shell>({ openMenu: () => {}, closeMenu: () => {}, restart: () => {} });
 /** Экраны открывают сайдбар кнопкой меню в своей шапке. */
 export const useShell = () => useContext(ShellCtx);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
-  const shell = useMemo(() => ({ openMenu: () => setMenu(true), closeMenu: () => setMenu(false) }), []);
+  const [generation, setGeneration] = useState(0);
+  const shell = useMemo(() => ({ openMenu: () => setMenu(true), closeMenu: () => setMenu(false), restart: () => setGeneration((g) => g + 1) }), []);
   return (
     <ApiProvider>
       <ToastProvider>
         <ShellCtx.Provider value={shell}>
-          {children}
+          <Fragment key={generation}>{children}</Fragment>
           <Drawer open={menu} onClose={shell.closeMenu}>
             <Sidebar onNavigate={shell.closeMenu} />
           </Drawer>

@@ -88,11 +88,16 @@ export function Bars({ values, max, highlight, highlightLabel, topLabels, labels
         <div className="mt-2 flex text-[12px] tabular-nums text-ink-2" style={{ gap }}>
           {labels.map((l, i) => (
             <span key={i} className="min-w-0 flex-1 whitespace-nowrap text-center [overflow-wrap:normal]">
-              {l}
+              {i % labelStep(labels.length) === 0 ? l : null}
             </span>
           ))}
         </div>
       )}
     </div>
   );
+}
+
+/** Подписи оси не налезают друг на друга: при длинном ряду (часы 7–23) — каждая 2-я или 3-я. */
+function labelStep(n: number): number {
+  return n > 12 ? 3 : n > 8 ? 2 : 1;
 }

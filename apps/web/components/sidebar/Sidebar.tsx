@@ -14,6 +14,7 @@ import { routes } from "@/lib/app/routes";
 import { useLocaleState } from "@/lib/i18n";
 import { buildRows, type PlaceRow } from "./rows";
 import { resetMain } from "@/components/chat/storage";
+import { useShell } from "@/app/(app)/AppShell";
 
 /** id своего паспорта помещения, если он уже создан (fe-b кладёт после POST /api/passports). */
 export const PASSPORT_KEY = "nq_passport";
@@ -21,6 +22,7 @@ export const PASSPORT_KEY = "nq_passport";
 type State = { state: "loading" } | { state: "error" } | { state: "ready"; rows: PlaceRow[] };
 
 export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+  const { restart } = useShell();
   const t = useT();
   const api = useApi();
   const router = useRouter();
@@ -53,14 +55,14 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     resetMain();
     onNavigate();
     router.push(routes.home());
-    router.refresh();
+    restart();
   };
   const landlord = () => {
     if (passportId) return go(routes.passport(passportId));
     resetMain({ mode: "landlord" });
     onNavigate();
     router.push(routes.home());
-    router.refresh();
+    restart();
   };
   const open = (r: PlaceRow) => {
     if (r.placeId) go(routes.thread(r.threadId ?? crypto.randomUUID(), { placeId: r.placeId, measurementId: r.measurement?.id }));
