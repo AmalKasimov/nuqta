@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { CardEnter, Pulse, SkeletonCard } from "@/components/motion";
 import { CheckIcon } from "./icons";
@@ -17,8 +17,17 @@ export const RESULT_SKELETON_H = 890;
  * S4 «анализирую»: шаги с галочками ведёт фронт по таймеру (события step в API нет).
  * Последний шаг крутится, пока не пришла карточка — тогда компонент снимается.
  */
-export function AnalyzeSteps() {
+export function AnalyzeSteps({ onShow, className }: { onShow?: (el: HTMLElement) => void; className?: string } = {}) {
   const t = useT();
+  // Лента держит низ, а низ — это конец скелетона 890 px: шаги уезжали за верх экрана (QA 20.12).
+  // При появлении показываем начало блока (под шапкой) и отпускаем низ — тот же путь, что у крупной карточки.
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current || !box.current || !onShow) return;
+    shown.current = true;
+    onShow(box.current);
+  }, [onShow]);
   const reduced = useReducedMotion();
   const [done, setDone] = useState(0);
   useEffect(() => {
@@ -27,7 +36,7 @@ export function AnalyzeSteps() {
     return () => clearTimeout(id);
   }, [done]);
   return (
-    <div data-block="analyze" className="flex flex-col gap-3" aria-live="polite">
+    <div ref={box} data-block="analyze" className={cx("flex flex-col gap-3", className)} aria-live="polite">
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-accent-soft">
           <Pulse size={16} />
