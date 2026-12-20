@@ -27,10 +27,11 @@ const send = (d: ChatDeps, body: { sessionId: string; message: string; threadId?
 describe("чат места", () => {
   const ctx = { placeId: fx.EVOS_PLACE_ID, measurementId: fx.measurementDemoEvos.measurementId };
 
-  it("первое сообщение: без интервью, карточка места; вопрос про выходные — результат замера", async () => {
+  it("первое сообщение: без интервью, доводы по месту без повтора карточки; вопрос про выходные — результат замера", async () => {
     const d = deps();
-    let ev = await send(d, { sessionId: "s1", message: "стоит ли брать?", threadId: "th-1", context: ctx });
-    expect(cardsOf(ev).map((c) => c.type)).toEqual(["place"]);
+    let ev = await send(d, { sessionId: "s1", message: "стоит ли брать?", threadId: "th-1", context: { ...ctx, format: "coffee" } });
+    expect(cardsOf(ev).map((c) => c.type)).toEqual([]); // место уже сводкой наверху треда
+    expect(ev.filter((e) => e.event === "text").map((e) => (e.data as { delta: string }).delta).join("")).toMatch(/оценка \d+ из 100\. Сильнее всего здесь/);
     expect((ev.find((e) => e.event === "slots")!.data as { phase: string }).phase).toBe("analyze");
     expect(ev.at(-1)!.event).toBe("done");
     ev = await send(d, { sessionId: "s1", message: "что по выходным?", threadId: "th-1" }); // контекст сервер помнит

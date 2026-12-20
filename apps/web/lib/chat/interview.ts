@@ -5,6 +5,7 @@ import { Format as FormatSchema } from "@nuqta/contracts";
 import { ANY_AREA_RE, FORMAT_EXTRA, HOURS_WORDS, INTERVIEW, MODE_WORDS, SQM_RE } from "./prompts/interview-text";
 import { FORMAT_WORDS } from "./prompts/lexicon";
 import { detectDistricts, detectMoney } from "./parse";
+import { DONT_KNOW_RE, normApostrophes } from "./text";
 
 export type SlotName = "format" | "area" | "address" | "rentBudget" | "sqm" | "hours" | "areaM2" | "freeFrom";
 export const MAX_QUESTIONS = 4;
@@ -28,16 +29,23 @@ export function progress(slots: Slots, phase: ChatSlotsEvent["phase"]): ChatSlot
 }
 
 /** Следующий слот для вопроса или null — пора анализировать. asked — сколько вопросов уже задано в этом интервью. */
-export function nextSlot(slots: Slots, asked: number): SlotName | null {
+export function nextSlot(slots: Slots, asked: number, skipped: ReadonlySet<string> = new Set()): SlotName | null {
   const { required, optional } = plan(slots.mode ?? "pick");
-  const missing = required.find((k) => !isFilled(slots, k));
+  // «Не знаю» на вопрос — слот пропущен, второй раз не спрашиваем (формат и адрес без замены не пропускаются).
+  const open = (k: SlotName) => !isFilled(slots, k) && !(SKIPPABLE.has(k) && skipped.has(k));
+  const missing = required.find(open);
   if (missing) return asked >= MAX_QUESTIONS ? null : missing;
   // Необязательное спрашиваем, только если уже идёт диалог (не тормозим полный первый запрос) и вопросов меньше 3.
-  const opt = optional.find((k) => !isFilled(slots, k));
+  const opt = optional.find(open);
   if (!opt) return null;
   if (slots.mode === "address") return asked < MAX_QUESTIONS ? opt : null;
   return asked >= 1 && asked < MAX_QUESTIONS - 1 ? opt : null;
 }
+
+/** Слоты, которые можно пропустить «не знаю»: без них анализ всё равно возможен. */
+export const SKIPPABLE: ReadonlySet<SlotName> = new Set<SlotName>(["area", "rentBudget", "sqm", "hours"]);
+/** Значение чипсы «Не знаю». */
+export const SKIP_VALUE = "skip";
 
 /** Все обязательные заполнены (без них анализ невозможен: формат и где). */
 export function canAnalyze(slots: Slots): boolean {
@@ -56,6 +64,7 @@ function range(v: string): { min?: number; max?: number } {
 /** Ответ чипсой (action answer {slot, value}) → слоты. */
 export function applyAnswer(slots: Slots, slot: string, value: string): Slots {
   const s = { ...slots };
+  if (value === SKIP_VALUE) return s; // пропуск учитывает flow (skippedSlots), слот остаётся пустым
   switch (slot) {
     case "format":
       if (value === "other" || FormatSchema.safeParse(value).success) s.format = value as Format | "other";
@@ -82,7 +91,8 @@ export function applyAnswer(slots: Slots, slot: string, value: string): Slots {
 
 const NEGATED_RE = /(?:^|[\s,(])(?:не|нет|без)\s+$/i;
 /** Форматы, названные в тексте, в порядке упоминания; «не X» / «X emas» — не в счёт. */
-export function namedFormats(text: string): (Format | "other")[] {
+export function namedFormats(rawText: string): (Format | "other")[] {
+  const text = normApostrophes(rawText);
   const rules = [
     ...(Object.keys(FORMAT_WORDS) as Format[]).map((f) => ({ re: FORMAT_WORDS[f], value: f as Format | "other" })),
     ...FORMAT_EXTRA.map((x) => ({ re: x.re, value: x.value as Format | "other" })),
@@ -98,7 +108,8 @@ export function namedFormats(text: string): (Format | "other")[] {
 }
 
 /** Извлечение правилами. pending — слот, о котором спрашивали последним (число без слов «аренда» относим к нему). */
-export function extractRules(text: string, slots: Slots, pending?: string): Slots {
+export function extractRules(rawText: string, slots: Slots, pending?: string): Slots {
+  const text = normApostrophes(rawText);
   const s: Slots = { ...slots };
   if (!s.mode) {
     if (MODE_WORDS.landlord.test(text)) s.mode = "landlord";
@@ -122,7 +133,8 @@ export function extractRules(text: string, slots: Slots, pending?: string): Slot
   } else if (pending === "areaM2" && /^\s*\d{2,4}\s*$/.test(text)) s.areaM2 = Number(text.trim());
   const hours = HOURS_WORDS.find((h) => h.re.test(text))?.value;
   if (hours) s.hours = hours;
-  if (pending === "address" && text.trim().length >= 4 && !s.address) s.address = text.trim();
+  if (pending === "address" && DONT_KNOW_RE.test(text) && !s.address) { s.mode = "pick"; delete s.point; }
+  else if (pending === "address" && text.trim().length >= 4 && !s.address) s.address = text.trim();
   const date = /\b(\d{4}-\d{2}-\d{2})\b/.exec(text)?.[1];
   if (date && (s.mode === "landlord" || pending === "freeFrom")) s.freeFrom = date;
   return s;
@@ -145,7 +157,7 @@ export function startDateChips(today: Date, lang: Lang) {
   ];
 }
 
-export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date, opts: { retryAddress?: boolean; addressOptions?: string[]; otherFormat?: boolean } = {}): Card {
+export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date, opts: { retryAddress?: boolean; addressOptions?: string[]; otherFormat?: boolean; formatSkip?: string } = {}): Card {
   const d = INTERVIEW[lang];
   if (slot === "freeFrom") {
     const nextMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
@@ -159,8 +171,12 @@ export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date
     // Несколько похожих улиц — кнопками, человек выбирает свою, а не гадает, как написать.
     return { type: "question", id, slot, text: d.addressPick, allowFree: true, options: opts.addressOptions.map((o) => ({ label: o, value: o })) };
   }
-  const text = slot === "address" && opts.retryAddress ? d.addressRetry : slot === "format" && opts.otherFormat ? d.formatOther : q.text;
-  const options = slot === "format" && opts.otherFormat ? q.options.filter((o) => o.value !== "other") : q.options;
+  const text = slot === "address" && opts.retryAddress ? d.addressRetry
+    : slot === "format" && opts.formatSkip ? opts.formatSkip
+    : slot === "format" && opts.otherFormat ? d.formatOther : q.text;
+  const base = slot === "format" && (opts.otherFormat || opts.formatSkip) ? q.options.filter((o) => o.value !== "other") : q.options;
+  // «Не знаю» — чипсой у вопросов, которые можно пропустить (у района своя «подберите»).
+  const options = SKIPPABLE.has(slot) && slot !== "area" ? [...base, { label: d.skip, value: SKIP_VALUE }] : base;
   return { type: "question", id, slot, text, options, allowFree: true };
 }
 

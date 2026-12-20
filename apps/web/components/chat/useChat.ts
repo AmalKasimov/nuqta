@@ -10,7 +10,7 @@ export type UseChatOptions = {
   threadId?: string;
   /** Слоты интервью: шлём с каждым запросом (сервер без состояния). */
   getSlots?: () => Slots | undefined;
-  /** Контекст треда — только пока в треде нет сообщений. */
+  /** Контекст треда: создаёт тред при первом сообщении; дальше сервер берёт из него только формат, если в треде его нет. */
   getContext?: () => ChatContext | undefined;
   onSlots?: (e: ChatSlotsEvent) => void;
   /** Реплика бота крупным вопросом (фаза интервью). */
@@ -28,11 +28,6 @@ export function useChat(opts: UseChatOptions) {
   const abortRef = useRef<AbortController | null>(null);
   const lastReq = useRef<SendInput | null>(null);
   const busy = useRef(false);
-  const msgsRef = useRef<ChatMsg[]>([]);
-  useEffect(() => {
-    msgsRef.current = messages;
-  }, [messages]);
-
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const patch = useCallback((id: string, f: (m: ChatMsg) => ChatMsg) => {
@@ -40,7 +35,7 @@ export function useChat(opts: UseChatOptions) {
   }, []);
 
   const run = useCallback(
-    async (input: SendInput, botId: string, hasHistory: boolean) => {
+    async (input: SendInput, botId: string) => {
       const o = optsRef.current;
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -57,7 +52,7 @@ export function useChat(opts: UseChatOptions) {
             ...(input.action ? { action: input.action } : {}),
             ...(o.getSlots ? { slots: o.getSlots() ?? {} } : {}),
             ...(o.threadId ? { threadId: o.threadId } : {}),
-            ...(o.threadId && !hasHistory && o.getContext?.() ? { context: o.getContext() } : {}),
+            ...(o.threadId && o.getContext?.() ? { context: o.getContext() } : {}),
           },
           ctrl.signal,
         );
@@ -102,7 +97,6 @@ export function useChat(opts: UseChatOptions) {
       const text = (input.label ?? input.message ?? "").trim();
       const botId = uid();
       const big = optsRef.current.bigReply?.() ?? false;
-      const hasHistory = msgsRef.current.some((m) => m.role === "bot" && !m.error);
       setMessages((ms) => {
         const out = [...ms];
         if (text) out.push({ id: uid(), role: "user", text, cards: [], live: true });
@@ -110,7 +104,7 @@ export function useChat(opts: UseChatOptions) {
         return out;
       });
       lastReq.current = input;
-      void run(input, botId, hasHistory);
+      void run(input, botId);
     },
     [run],
   );
@@ -120,12 +114,11 @@ export function useChat(opts: UseChatOptions) {
     if (busy.current || !lastReq.current) return;
     const input = lastReq.current;
     const botId = uid();
-    const hasHistory = msgsRef.current.some((m) => m.role === "bot" && !m.error);
     setMessages((ms) => {
       const out = ms.filter((m, i) => !(i === ms.length - 1 && m.role === "bot" && m.error));
       return [...out, { id: botId, role: "bot", text: "", cards: [], streaming: true, live: true, big: optsRef.current.bigReply?.() ?? false }];
     });
-    void run(input, botId, hasHistory);
+    void run(input, botId);
   }, [run]);
 
   return { messages, setMessages, pending, send, retry };

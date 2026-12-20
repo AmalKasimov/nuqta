@@ -2,6 +2,7 @@
 // после 3-дневного замера без выходных — одно предложение продлить. Цены и правила — в коде, модель их не выбирает.
 import type { BusinessProfile, BusinessProfileSlots, Card, CardAction, Format, Lang, MeasureOption, Question, Slots } from "@nuqta/contracts";
 import { EXTEND_3_TO_7_UZS, salesOptions, USD_RATE_AS_OF, USD_RATE_UZS, type TariffId } from "@nuqta/measure";
+import { DONT_KNOW_RE, normApostrophes } from "./text";
 
 /** Пять вопросов профиля по порядку (docs/11 §2); остальные слоты необязательны. */
 export const PROFILE_KEYS = ["concept", "avgCheck", "audience", "peak", "stage"] as const;
@@ -71,8 +72,9 @@ const T = {
       chain: "У вас больше трёх адресов: подписка сети держит камеры на двух точках сразу",
       m1: "Открываетесь не скоро и вкладываете много: месяц покажет тренд и сезон",
       w1: "Ваш пик — вечер или выходные, за 3 будних дня их не увидеть, поэтому неделя",
+      w1cluster: "У кофеен и фастфуда поток сильно меняется в выходные, за 3 будних дня их не увидеть, поэтому неделя",
       d3: "Клиенты у вас будничные и адрес один: 3 дней хватит, чтобы увидеть поток у двери",
-    } as Record<TariffId, string>,
+    } as Record<TariffId | "w1cluster", string>,
     minDays: "Меньше 3 дней не продаём: монтаж и демонтаж — выезд двух человек, за 1 день вы платили бы за установку, а не за данные.",
     recommend: (label: string, price: string) => `Рекомендую: ${label} — ${price} сум.`,
     pitchPlace: (title: string) => `Камеру ставим у двери: ${title}.`,
@@ -80,7 +82,7 @@ const T = {
     assumed: "предположение",
     extLabel: "Продлить до недели", extGives: "Камера уже стоит, повторного монтажа нет",
     extText: (peak: string) => `Будни посчитали: пик у двери ${peak}. Выходных в данных нет, а для вашего формата они важны. Продлить до недели — доплата ${fmt(EXTEND_3_TO_7_UZS)} сум, камера уже стоит, монтажа заново нет.`,
-    extDone: `Продление до недели принято: доплата ${fmt(EXTEND_3_TO_7_UZS)} сум. Камера остаётся на месте, выходные появятся в данных через 4 дня.`,
+    extDone: `Продление до недели — доплата ${fmt(EXTEND_3_TO_7_UZS)} сум, камера остаётся на месте. Из чата его пока не оформить: продление подтверждает оператор, замер сейчас идёт на 3 дня.`,
   },
   uz: {
     offer: "Biznesingiz profilini tuzib, unga mos kamera o'lchovini tanlab beraymi? 5 ta savol, 1 daqiqa.",
@@ -101,8 +103,9 @@ const T = {
       chain: "Manzillar uchtadan ko'p: tarmoq obunasi ikki nuqtada kamerani bir vaqtda ushlab turadi",
       m1: "Tez ochilmaysiz va ko'p sarmoya kiritasiz: bir oy trend va mavsumni ko'rsatadi",
       w1: "Eng gavjum vaqtingiz kechqurun yoki dam olish kunlari, 3 ish kunida ular ko'rinmaydi, shuning uchun bir hafta",
+      w1cluster: "Qahvaxona va fastfudda oqim dam olish kunlari ancha o'zgaradi, 3 ish kunida ular ko'rinmaydi, shuning uchun bir hafta",
       d3: "Mijozlaringiz ish kunlari keladi va manzil bitta: eshik oldidagi oqimni ko'rish uchun 3 kun yetarli",
-    } as Record<TariffId, string>,
+    } as Record<TariffId | "w1cluster", string>,
     minDays: "3 kundan kam sotmaymiz: o'rnatish va yechish — ikki kishining chiqishi, 1 kunda siz ma'lumot uchun emas, o'rnatish uchun to'lardingiz.",
     recommend: (label: string, price: string) => `Tavsiya: ${label} — ${price} so'm.`,
     pitchPlace: (title: string) => `Kamerani eshik oldiga qo'yamiz: ${title}.`,
@@ -110,7 +113,7 @@ const T = {
     assumed: "taxmin",
     extLabel: "Bir haftagacha uzaytirish", extGives: "Kamera allaqachon turibdi, qayta o'rnatish yo'q",
     extText: (peak: string) => `Ish kunlarini hisobladik: eshik oldida eng gavjum vaqt ${peak}. Dam olish kunlari ma'lumotda yo'q, sizning formatingiz uchun esa ular muhim. Bir haftagacha uzaytirish — qo'shimcha ${fmt(EXTEND_3_TO_7_UZS)} so'm, kamera turibdi, qayta o'rnatish yo'q.`,
-    extDone: `Bir haftagacha uzaytirish qabul qilindi: qo'shimcha ${fmt(EXTEND_3_TO_7_UZS)} so'm. Kamera joyida qoladi, dam olish kunlari 4 kundan keyin ma'lumotda paydo bo'ladi.`,
+    extDone: `Bir haftagacha uzaytirish — qo'shimcha ${fmt(EXTEND_3_TO_7_UZS)} so'm, kamera joyida qoladi. Uni chatdan hozircha rasmiylashtirib bo'lmaydi: uzaytirishni operator tasdiqlaydi, o'lchov hozir 3 kunga.`,
   },
 };
 
@@ -143,10 +146,66 @@ export function profileOfferCard(id: string, lang: Lang): Card {
 export const profileOfferText = (lang: Lang) => T[lang].offer;
 export const profileLaterText = (lang: Lang) => T[lang].laterText;
 
-/** Ответ на вопрос профиля: кнопка — value; свободный текст — как написал человек. */
-export function applyProfileAnswer(slots: Slots, key: string, value: string): Slots {
+/** Ответ не распознан или «не знаю»: вопрос считается заданным, в профиль и подбор тарифа не идёт. */
+export const UNKNOWN = "unknown";
+
+/** Свободный текст ответа → значение кнопки. Порядок важен: первое совпадение. */
+const FREE: Record<ProfileKey, [RegExp, string][]> = {
+  concept: [
+    [/сет[ьи]|франшиз|tarmoq|franshiza/i, "chain"],
+    [/премиум|дорог|элит|premium|qimmat/i, "premium"],
+    [/эконом|дешев|дёшев|бюджетн|недорог|ekonom|arzon/i, "econ"],
+    [/(?<![\p{L}])сво[йяёю](?![\p{L}])|собственн|o'z\s+brend/iu, "own"],
+  ],
+  stage: [
+    [/ищу|пока\s+нет|ещё\s+не|еще\s+не|qidir/i, "searching"],
+    [/дв[аеу]|тр[иеё]|2\s*[-–—]?\s*3|несколько|пар[ау]|ikki|uch|bir\s+nechta/i, "few"],
+    [/много|больше|десят|[4-9]\s*(?:\+|и\s+больше|адрес|$)|ko'p/i, "many"],
+    [/один|одна|одно|только\s+(?:этот|это)|^\s*1\s*$|bitta|faqat/i, "one"],
+  ],
+  audience: [
+    [/студент|школьн|молод|talaba|yosh/i, "students"],
+    [/офис|сотрудник|работа|ofis|xodim/i, "office"],
+    [/сем[ьеи]|дет|мам|oila|bola/i, "families"],
+    [/жител|сосед|район|дом|aholi|mahalla/i, "residents"],
+    [/машин|водител|авто|проезж|mashina|haydovchi/i, "drivers"],
+  ],
+  peak: [
+    [/выходн|суббот|воскрес|dam\s+olish|shanba|yakshanba/i, "weekend"],
+    [/вечер|ночь|после\s+работы|kechqurun|kech/i, "evening"],
+    [/обед|днём|днем|полдень|tushlik|kunduz/i, "lunch"],
+    [/утр|завтрак|до\s+11|ertalab|nonushta/i, "morning"],
+  ],
+  avgCheck: [],
+};
+
+/** Средний чек числом: «50k», «50 тысяч», «45 000 сум» → корзина кнопок (тысячи сумов). */
+function checkBucket(text: string): string | undefined {
+  const m = /(\d+(?:[.,]\d+)?)\s*(k|к|тыс\w*|ming)?/i.exec(text.replace(/(\d)[\s\u00a0](?=\d{3}\b)/g, "$1"));
+  if (!m) return undefined;
+  let n = Number(m[1]!.replace(",", "."));
+  if (!m[2] && n >= 1000) n /= 1000; // 45000 → 45k
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return n < 30 ? "lt30" : n < 60 ? "30_60" : n <= 120 ? "60_120" : "gt120";
+}
+
+/** Свободный ответ → значение кнопки; «не знаю» и нераспознанное → UNKNOWN. Концепция — свой текст, коротко. */
+export function profileValue(key: ProfileKey, raw: string, lang: Lang = "ru"): string {
+  const text = raw.trim();
+  const byLabel = QS[lang][key].options.find((o) => o.value === text || o.label.toLowerCase() === text.toLowerCase());
+  if (byLabel) return byLabel.value;
+  if (DONT_KNOW_RE.test(text)) return UNKNOWN;
+  if (key === "avgCheck") return checkBucket(text) ?? UNKNOWN;
+  const hit = FREE[key].find(([re]) => re.test(text))?.[1];
+  // Концепция — единственный вопрос «своими словами»: не совпало с кнопкой — короткая выжимка, не весь ответ.
+  if (!hit && key === "concept") return text.replace(/\s+/g, " ").slice(0, 40) || UNKNOWN;
+  return hit ?? UNKNOWN;
+}
+
+/** Ответ на вопрос профиля: кнопка — value; свободный текст — приводится к значению кнопки (не хранится дословно). */
+export function applyProfileAnswer(slots: Slots, key: string, value: string, lang: Lang = "ru"): Slots {
   if (!(PROFILE_KEYS as readonly string[]).includes(key)) return slots;
-  return { ...slots, profile: { ...slots.profile, [key]: value.trim().slice(0, 80) } };
+  return { ...slots, profile: { ...slots.profile, [key]: profileValue(key as ProfileKey, normApostrophes(value), lang) } };
 }
 
 const labelOf = (lang: Lang, key: ProfileKey, value: string) => QS[lang][key].options.find((o) => o.value === value)?.label ?? value;
@@ -155,11 +214,12 @@ const labelOf = (lang: Lang, key: ProfileKey, value: string) => QS[lang][key].op
 export function businessProfileCard(id: string, slots: Slots, lang: Lang, where: string, placeId?: string): Card {
   const p = slots.profile ?? {};
   const d = T[lang];
-  const facts = PROFILE_KEYS.filter((k) => p[k]).map((k) => ({ key: k, label: QS[lang][k].label, value: labelOf(lang, k, p[k]!) }));
+  const facts = PROFILE_KEYS.filter((k) => p[k] && p[k] !== UNKNOWN).map((k) => ({ key: k, label: QS[lang][k].label, value: labelOf(lang, k, p[k]!) }));
   // Пик не спросили — выводим из формата и помечаем «предположение».
-  const peak = p.peak ?? (slots.format && CLUSTER_FORMATS.has(slots.format) ? "morning" : undefined);
-  if (!p.peak && peak) facts.push({ key: "peak", label: QS[lang].peak.label, value: labelOf(lang, "peak", peak), assumed: true } as never);
-  const aud = p.audience ? labelOf(lang, "audience", p.audience) : d.formats[slots.format ?? "other"]!;
+  const peakKnown = p.peak && p.peak !== UNKNOWN ? p.peak : undefined;
+  const peak = peakKnown ?? (slots.format && CLUSTER_FORMATS.has(slots.format) ? "morning" : undefined);
+  if (!peakKnown && peak) facts.push({ key: "peak", label: QS[lang].peak.label, value: labelOf(lang, "peak", peak), assumed: true } as never);
+  const aud = p.audience && p.audience !== UNKNOWN ? labelOf(lang, "audience", p.audience) : d.formats[slots.format ?? "other"]!;
   const win = peak ? d.peakWin[peak] ?? peak : "";
   const checks: string[] = [];
   if (win) checks.push((d.checks.peak as (w: string) => string)(win));
@@ -179,19 +239,25 @@ export function businessProfileCard(id: string, slots: Slots, lang: Lang, where:
 
 export type Offer = { options: MeasureOption[]; recommendedId: TariffId; reason: string; usdRate: number; usdRateAsOf: string; priceUsd: number };
 
+/** Почему этот тариф — по тому правилу, которое сработало: неделя из-за формата не говорит «ваш пик — вечер», если пик утро. */
+export function reasonFor(id: TariffId, p: BusinessProfileSlots, lang: Lang): string {
+  if (id === "w1" && p.peak !== "evening" && p.peak !== "weekend") return T[lang].reason.w1cluster;
+  return T[lang].reason[id];
+}
+
 /** offer_measurement: тарифы из pricing + рекомендация по правилу. Курс — константа с датой (демо). */
 export function offerMeasurement(slots: Slots, lang: Lang): Offer {
   const recommendedId = recommendTariff(slots.profile ?? {}, slots.format);
   const options = salesOptions(lang, { extra: recommendedId === "f3" || recommendedId === "chain", recommendedId });
   const rec = options.find((o) => o.id === recommendedId)!;
-  return { options, recommendedId, reason: T[lang].reason[recommendedId], usdRate: USD_RATE_UZS, usdRateAsOf: USD_RATE_AS_OF, priceUsd: Math.round(rec.priceUzs! / USD_RATE_UZS) };
+  return { options, recommendedId, reason: reasonFor(recommendedId, slots.profile ?? {}, lang), usdRate: USD_RATE_UZS, usdRateAsOf: USD_RATE_AS_OF, priceUsd: Math.round(rec.priceUzs! / USD_RATE_UZS) };
 }
 
 /** Строки «почему вам именно это» из профиля — шаблон; Sonnet может переписать (числа проверяются). */
 export function templatePitch(slots: Slots, offer: Offer, lang: Lang, placeTitle?: string): string[] {
   const out = [offer.reason + "."];
   const p = slots.profile ?? {};
-  const win = p.peak ? T[lang].peakWin[p.peak] : undefined;
+  const win = p.peak && p.peak !== UNKNOWN ? T[lang].peakWin[p.peak] : undefined;
   if (win) out.push((T[lang].checks.peak as (w: string) => string)(win) + ".");
   if (placeTitle) out.push(T[lang].pitchPlace(placeTitle));
   return out.slice(0, 3);
@@ -229,3 +295,7 @@ export const extensionDoneText = (lang: Lang) => T[lang].extDone;
 export const SALES_INTENT = /профил[ьяе]\s+бизнес|сколько\s+стоит\s+замер|зачем\s+(нужна\s+)?камер|biznes\s+profil|o'lchov\s+(narxi|qancha)/i;
 
 export type { Question };
+
+/** Ответ текстом на «соберу профиль?»: «да», «давайте» / «потом», «нет». */
+export const OFFER_YES_RE = /^\s*(?:да|давайте|давай|ага|ок|окей|хорошо|конечно|собери|соберите|ha|xa|mayli|albatta|yaxshi|ok)(?![\p{L}])/iu;
+export const OFFER_LATER_RE = /^\s*(?:нет|потом|позже|не\s+надо|не\s+сейчас|keyin|keyinroq|yo'q|kerak\s+emas)(?![\p{L}])/iu;
