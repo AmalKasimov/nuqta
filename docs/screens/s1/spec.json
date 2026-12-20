@@ -1,14 +1,77 @@
 {
   "route": "/",
-  "ref": { "m": "refs/s1/main-v3-light.png" },
-  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "ref": {
+    "m": "refs/s1/main-v3-light.png"
+  },
+  "viewports": [
+    {
+      "key": "m",
+      "w": 390,
+      "h": 844
+    }
+  ],
   "init": "sessionStorage.clear()",
   "blocks": [
-    { "name": "header", "sel": "[data-block=header]", "m": { "x": 0, "y": 45, "w": 390, "h": 56 } },
-    { "name": "avatar", "sel": "[data-block=avatar]", "m": { "x": 330, "y": 53, "w": 40, "h": 40 } },
-    { "name": "pulse dot", "sel": "[data-block=hero] > span", "m": { "x": 169, "y": 325, "w": 49, "h": 49 } },
-    { "name": "title", "sel": "[data-block=title]", "m": { "x": 35, "y": 410, "w": 320, "h": 90 } },
-    { "name": "mode switch (bottom-anchored, y n/a)", "sel": "[data-block=mode-switch] > div", "m": { "x": 25, "y": null, "w": 345, "h": 48 } },
-    { "name": "composer (bottom-anchored, y n/a)", "sel": "[data-block=composer]", "m": { "x": 18, "y": null, "w": 354, "h": 62 } }
-  ]
+    {
+      "name": "header",
+      "sel": "[data-block=header]",
+      "m": {
+        "x": 0,
+        "y": 45,
+        "w": 390,
+        "h": 56
+      }
+    },
+    {
+      "name": "avatar",
+      "sel": "[data-block=avatar]",
+      "m": {
+        "x": 330,
+        "y": 53,
+        "w": 40,
+        "h": 40
+      }
+    },
+    {
+      "name": "pulse dot",
+      "sel": "[data-block=hero] > span",
+      "m": {
+        "x": 169,
+        "y": 325,
+        "w": 49,
+        "h": 49
+      }
+    },
+    {
+      "name": "title",
+      "sel": "[data-block=title]",
+      "m": {
+        "x": 35,
+        "y": 410,
+        "w": 320,
+        "h": 90
+      }
+    },
+    {
+      "name": "mode switch (bottom-anchored, y n/a)",
+      "sel": "[data-block=mode-switch] > div",
+      "m": {
+        "x": 25,
+        "y": null,
+        "w": 345,
+        "h": 48
+      }
+    },
+    {
+      "name": "composer (bottom-anchored, y n/a)",
+      "sel": "[data-block=composer]",
+      "m": {
+        "x": 18,
+        "y": null,
+        "w": 354,
+        "h": 62
+      }
+    }
+  ],
+  "refOffsetY": 45
 }

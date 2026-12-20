@@ -48,6 +48,9 @@ for (const vp of viewports) {
         b[mode] = { x: sc(t.x), y: sc(t.y), w: sc(t.w), h: sc(t.h) };
     }
   }
+  // "refOffsetY": the ref has an iOS status bar on top (≈45 css px) that the page does not draw — shift ref y up by it.
+  if (spec.refOffsetY && !vp.scaleFrom)
+    for (const b of spec.blocks) if (b[mode] && b[mode].y != null && !b[mode]._shifted) b[mode] = { ...b[mode], y: b[mode].y - spec.refOffsetY, _shifted: true };
   if (!spec.blocks.some((b) => b[mode])) continue;
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   const problems = [];
@@ -65,7 +68,9 @@ for (const vp of viewports) {
     (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
   );
   if (spec.init) await page.addInitScript(spec.init); // e.g. clear sessionStorage for a clean chat
-  await page.goto(base + spec.route, { waitUntil: "networkidle" });
+  // "load", not "networkidle": map tiles and dev HMR keep the network busy.
+  await page.goto(base + spec.route, { waitUntil: "load" });
+  await page.waitForTimeout(1500);
   // Optional "steps" bring the screen to the state of the reference (chat answer, open sheet, menu):
   //   { "click": sel } | { "fill": [sel, text] } | { "press": key } | { "wait": ms } | { "waitFor": sel } | { "scroll": y }
   for (const st of spec.steps ?? []) {
@@ -142,14 +147,14 @@ for (const vp of viewports) {
       ? `data:image/png;base64,${readFileSync(refFile).toString("base64")}`
       : null;
   await page.evaluate(
-    ({ blocks, boxes, mode, W, img }) => {
+    ({ blocks, boxes, mode, W, img, spec }) => {
       const root = document.createElement("div");
       root.style.cssText =
         "position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:99999"; // tokens-ok: debug overlay
       if (img) {
         const i = document.createElement("img");
         i.src = img;
-        i.style.cssText = `position:absolute;left:0;top:0;width:${W}px;opacity:.5`;
+        i.style.cssText = `position:absolute;left:0;top:${-(spec.refOffsetY ?? 0)}px;width:${W}px;opacity:.5`;
         root.appendChild(i);
       }
       const rect = (b, color, label) => {
@@ -170,7 +175,7 @@ for (const vp of viewports) {
       ); // tokens-ok
       document.body.appendChild(root);
     },
-    { blocks: spec.blocks, boxes, mode, W, img },
+    { blocks: spec.blocks, boxes, mode, W, img, spec: { refOffsetY: spec.refOffsetY } },
   );
   await page.waitForTimeout(300);
   await page.screenshot({

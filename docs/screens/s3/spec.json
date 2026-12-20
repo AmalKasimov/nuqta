@@ -1,21 +1,97 @@
 {
   "route": "/",
-  "ref": { "m": "refs/s4/interview.png" },
-  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "ref": {
+    "m": "refs/s4/interview.png"
+  },
+  "viewports": [
+    {
+      "key": "m",
+      "w": 390,
+      "h": 844
+    }
+  ],
   "init": "sessionStorage.clear()",
   "steps": [
-    { "fill": ["textarea[aria-label=Сообщение]", "хочу открыть кофейню"] },
-    { "press": "Enter" },
-    { "waitFor": "[data-block=chips]" },
-    { "wait": 1500 },
-    { "scroll": 0 }
+    {
+      "fill": [
+        "textarea[aria-label=Сообщение]",
+        "хочу открыть кофейню"
+      ]
+    },
+    {
+      "press": "Enter"
+    },
+    {
+      "waitFor": "[data-block=chips]"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "scroll": 0
+    }
   ],
   "blocks": [
-    { "name": "header", "sel": "[data-block=header]", "m": { "x": 0, "y": 45, "w": 390, "h": 56 } },
-    { "name": "mode switch", "sel": "[data-block=mode-switch] > div", "m": { "x": 20, "y": 108, "w": 350, "h": 48 } },
-    { "name": "progress", "sel": "[data-block=progress]", "m": { "x": 24, "y": 179, "w": 343, "h": 7 } },
-    { "name": "question", "sel": "[data-block=question]", "m": { "x": 24, "y": null, "w": 346, "h": null } },
-    { "name": "chips grid", "sel": "[data-block=chips]", "m": { "x": 20, "y": null, "w": 358, "h": null } },
-    { "name": "composer", "sel": "[data-block=composer]", "m": { "x": 20, "y": null, "w": 350, "h": 58 } }
-  ]
+    {
+      "name": "header",
+      "sel": "[data-block=header]",
+      "m": {
+        "x": 0,
+        "y": 45,
+        "w": 390,
+        "h": 56
+      }
+    },
+    {
+      "name": "mode switch",
+      "sel": "[data-block=mode-switch] > div",
+      "m": {
+        "x": 20,
+        "y": 108,
+        "w": 350,
+        "h": 48
+      }
+    },
+    {
+      "name": "progress",
+      "sel": "[data-block=progress]",
+      "m": {
+        "x": 24,
+        "y": 179,
+        "w": 343,
+        "h": 7
+      }
+    },
+    {
+      "name": "question",
+      "sel": "[data-block=question]",
+      "m": {
+        "x": 24,
+        "y": null,
+        "w": 346,
+        "h": null
+      }
+    },
+    {
+      "name": "chips grid",
+      "sel": "[data-block=chips]",
+      "m": {
+        "x": 20,
+        "y": null,
+        "w": 358,
+        "h": null
+      }
+    },
+    {
+      "name": "composer",
+      "sel": "[data-block=composer]",
+      "m": {
+        "x": 20,
+        "y": null,
+        "w": 350,
+        "h": 58
+      }
+    }
+  ],
+  "refOffsetY": 45
 }

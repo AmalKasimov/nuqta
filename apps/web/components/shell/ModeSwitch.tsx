@@ -9,6 +9,7 @@ export function ModeSwitch({ value, onChange }: { value: Mode; onChange: (m: Mod
   return (
     <SegmentedControl<Mode>
       ariaLabel={t("shell.mode.label")}
+      tone="light"
       value={value}
       onChange={onChange}
       items={[
