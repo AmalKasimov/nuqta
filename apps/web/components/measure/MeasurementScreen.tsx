@@ -13,6 +13,7 @@ import { routes } from "@/lib/app/routes";
 import { SALES_BOT_CLIENT } from "@/lib/flags";
 import { Bars } from "./Bars";
 import { MeasureHeader } from "./MeasureHeader";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { KPI, factMissing, factText, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, measurementDay, peakIndex, pct, topBy } from "./stats";
 import { useDays, useMeasurement, useMeasurementPlace, useShortDate, type MeasurementPlace } from "./useMeasurement";
 
@@ -42,13 +43,14 @@ export function MeasurementScreen({ id }: { id: string }) {
 function Ready({ m, place, onReplace }: { m: MeasurementDetail; place: MeasurementPlace | null; onReplace: (m: MeasurementDetail) => void }) {
   const t = useT();
   const days = useDays();
+  const L = usePlaceLabels();
   const status = t(`measure.status.${m.status}`);
   const lines: ReactNode[] = [];
-  if (place) lines.push(place.areaLine);
+  if (place) lines.push(L.area(place.areaLine));
   lines.push(t("measure.subtitle", { days: days(m.days), status: status.startsWith("measure.") ? m.status : status }));
   return (
     <>
-      <MeasureHeader title={place?.title ?? m.placeTitle} lines={lines} badge={m.demo ? <DemoBadge /> : undefined} />
+      <MeasureHeader title={L.title(place?.title ?? m.placeTitle)} lines={lines} badge={m.demo ? <DemoBadge /> : undefined} />
       <div className="mt-2.5">{m.status === "done" ? <Result m={m} /> : <Pending m={m} onReplace={onReplace} />}</div>
     </>
   );

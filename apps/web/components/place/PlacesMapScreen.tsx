@@ -10,6 +10,7 @@ import { BackIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { useBack } from "@/lib/app/back";
+import { useOpenThread } from "@/components/chat/useOpenThread";
 import { PlaceSheetBody, PlaceSheetHeader, SHEET_HEADER_H } from "./PlaceSheetContent";
 import { EmptyState, ScreenError } from "./ScreenState";
 import { errorKind } from "./useLoad";
@@ -26,6 +27,9 @@ const FOOTER_H = 112;
 const HANDLE_H = 24;
 const PEEK_H = HANDLE_H + SHEET_HEADER_H + 12 + FOOTER_H;
 const TILE = 512;
+/** Вид до прихода мест: центр Ташкента — тайлы грузятся параллельно с запросами мест (без пустого экрана). */
+const CITY: [number, number] = [69.2797, 41.3111];
+const CITY_ZOOM = 11.5;
 const EARTH = 40_075_016.686;
 
 /** Зум, при котором от любого выбранного пина видны остальные в области над шторкой (half). */
@@ -189,6 +193,7 @@ export function PlacesMapScreen() {
     setNonce((x) => x + 1);
   };
   const back = useBack();
+  const openThread = useOpenThread();
   const home = () => router.push(routes.home());
 
   // Бейдж формата — только когда оценка посчитана под известный формат (из URL или фильтра).
@@ -200,7 +205,7 @@ export function PlacesMapScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
-        {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />}
+        <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
       </div>
 
       {/* верх: фильтры-пилюли от левого края (горизонтальный скролл без полосы), под ними «назад» — ряд не сдвигается */}
@@ -275,7 +280,7 @@ export function PlacesMapScreen() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId, format: activeFormat }))}
+                  onClick={() => void openThread(sel.placeId, undefined, activeFormat)}
                   className="inline-flex h-10 items-center gap-1.5 text-[16px] text-ink-2"
                 >
                   <ChatIcon width={18} height={18} />

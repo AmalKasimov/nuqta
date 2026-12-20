@@ -12,8 +12,9 @@ import { routes } from "@/lib/app/routes";
 import { Bars } from "./Bars";
 import { LineChart } from "./LineChart";
 import { MeasureHeader } from "./MeasureHeader";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { DemoBadge, ErrorState, bandText } from "./MeasurementScreen";
-import { KPI, factMissing, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, mergedSeries, peakIndex, pct, quietIndex, topBy, weekdayVsWeekend } from "./stats";
+import { KPI, factMissing, factUnit, factValue, formatNumber, gapHours, hasData, hourOf, hourRange, mergedSeries, peakIndex, pct, quietIndex, topBy, weekdayVsWeekend } from "./stats";
 import { TABS, type Tab } from "./tabs";
 import { useDays, useMeasurement, useMeasurementPlace } from "./useMeasurement";
 
@@ -29,6 +30,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
   const place = useMeasurementPlace(res.state === "ready" ? res.data.placeId : undefined);
   const t = useT();
   const days = useDays();
+  const L = usePlaceLabels();
   const router = useRouter();
   const reduced = useReducedMotion();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -50,7 +52,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
               title={t("measure.analytics.title")}
               lines={
                 res.state === "ready"
-                  ? [t("measure.analytics.subtitle", { place: place?.title ?? res.data.placeTitle, days: days(res.data.days) }), ...(place ? [place.areaLine] : [])]
+                  ? [t("measure.analytics.subtitle", { place: L.title(place?.title ?? res.data.placeTitle), days: days(res.data.days) }), ...(place ? [L.area(place.areaLine)] : [])]
                   : [<Skeleton key="s" width="60%" />]
               }
               badge={res.state === "ready" && res.data.demo ? <DemoBadge /> : undefined}
@@ -123,9 +125,10 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
         <LineChart
           height={CHART_H}
           ariaLabel={chartLabel}
+          // в легенде только сегменты, которые мерили (3-дневный будничный замер — без «Выходные»)
           series={[
-            { values: m.hourly.weekday, tone: "accent", label: t("measure.segment.weekday") },
-            { values: m.hourly.weekend, tone: "muted", label: t("measure.segment.weekend") },
+            ...(hasData(m.hourly.weekday) ? [{ values: m.hourly.weekday, tone: "accent" as const, label: t("measure.segment.weekday") }] : []),
+            ...(hasData(m.hourly.weekend) ? [{ values: m.hourly.weekend, tone: "muted" as const, label: t("measure.segment.weekend") }] : []),
           ]}
           xLabels={Array.from({ length: n }, (_, i) => i)
             .filter((i) => i % 2 === 0)
@@ -221,13 +224,15 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
     tiles = [
       peakI !== null ? { label: k(KPI.peak)?.label ?? "", value: hourRange(peakI) } : null,
       quietTile,
-      { label: t("measure.analytics.time.noDataHours"), value: formatNumber(m.quality.hoursNoData, locale) },
+      { label: t("measure.analytics.time.noDataHours"), value: formatNumber(gapHours(m.hourly), locale) },
       { label: t("measure.analytics.time.cameraOk"), value: `${formatNumber(m.quality.cameraOkPct, locale)}%` },
     ];
   }
 
   const shown = tiles.filter((x): x is NonNullable<Tile> => x !== null);
   if (!headline && !chart && !shown.length) return <p className="text-[17px] text-ink-2">{t("measure.analytics.noData")}</p>;
+  // есть график или плитки, но вывода нет (например, только будни): не «данных нет», а пик или подпись графика
+  if (!headline) headline = tab === "flow" && peakI !== null ? t("measure.analytics.flow.peakOnly", { peak: hourRange(peakI) }) : chart ? chartLabel : shown[0] ? `${shown[0].label}: ${shown[0].value}` : null;
 
   return (
     <div className="flex flex-col">
@@ -249,9 +254,9 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
             <CardEnter key={x.label} index={2 + i}>
               <Card variant="flush" data-block={i === 0 ? "an-kpi-first" : undefined} className="flex h-full flex-col justify-between gap-1 px-3.5 py-3">
                 <p className="text-[13px] leading-[18px] text-ink-2">{x.label}</p>
-                <p className="flex flex-wrap items-baseline gap-x-1 text-[22px] font-bold leading-7 tabular-nums [overflow-wrap:anywhere]">
+                <p className="flex flex-wrap items-baseline text-[22px] font-bold leading-7 tabular-nums [overflow-wrap:anywhere]">
                   {x.value}
-                  {x.unit && <span className="whitespace-nowrap text-[12px] font-medium text-ink-2">{x.unit}</span>}
+                  {x.unit && <span className="whitespace-nowrap text-[12px] font-medium text-ink-2">{`\u00a0${x.unit}`}</span>}
                 </p>
               </Card>
             </CardEnter>

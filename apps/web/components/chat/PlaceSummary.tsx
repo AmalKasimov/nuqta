@@ -13,10 +13,12 @@ import { CameraIcon, ChevronIcon } from "@/components/place/icons";
 import { routes } from "@/lib/app/routes";
 import { SALES_BOT_CLIENT } from "@/lib/flags";
 import { CardShell } from "./cards/Shell";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 
 const CHART_H = 64;
 
 export function PlaceSummary({ place, measurement, format }: { place: PlaceDetail; measurement: MeasurementDetail | null; format?: Format }) {
+  const L = usePlaceLabels();
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -66,7 +68,7 @@ export function PlaceSummary({ place, measurement, format }: { place: PlaceDetai
             {place.components.length > 0 && (
               <div className="grid grid-cols-2 gap-x-4 border-t border-line pt-1.5">
                 {place.components.map((c, i) => (
-                  <MiniBar key={c.key} label={c.label} value={c.value} index={i} />
+                  <MiniBar key={c.key} label={L.plain(c.label)} value={c.value} index={i} />
                 ))}
               </div>
             )}
@@ -97,7 +99,8 @@ function Stat({ value, unit, label }: { value: string; unit: string; label: stri
     <div className="flex min-w-0 flex-col rounded-row bg-sunken px-3 py-2">
       <span className="truncate text-[18px] font-bold leading-6 tabular-nums">
         {value}
-        {unit && <span className="ml-1 text-[13px] font-medium text-ink-2">{unit}</span>}
+        {/* пробел текстом (не отступом): копирование и читалка дают «≈8 342 чел./день» */}
+        {unit && <span className="text-[13px] font-medium text-ink-2">{`\u00a0${unit}`}</span>}
       </span>
       <span className="line-clamp-2 text-[13px] leading-4 text-ink-2">{label}</span>
     </div>

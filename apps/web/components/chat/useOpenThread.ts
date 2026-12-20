@@ -12,7 +12,8 @@ export function useOpenThread() {
   return useCallback(
     async (placeId: string, measurementId?: string, format?: Format) => {
       const found = await api.chatThreads().then(
-        (r) => r.threads.find((x) => x.placeId === placeId && (!measurementId || x.measurementId === measurementId)),
+        // формат входит в ключ треда: чат места под лаваш и под кофейню — разные диалоги с разной оценкой
+        (r) => r.threads.find((x) => x.placeId === placeId && (!measurementId || x.measurementId === measurementId) && (!format || x.format === format)),
         () => undefined,
       );
       const id = found?.threadId ?? crypto.randomUUID();

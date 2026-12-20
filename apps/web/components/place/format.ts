@@ -25,11 +25,13 @@ export function formatPrice(f: Fact, locale: Locale): string {
   return formatFactValue(f, locale);
 }
 
-/** asOf источника: «2026-12-16» → «16.12.2026», «2026» остаётся годом. */
+/** asOf источника: «2026-12-16» → «16 декабря 2026», «2026-12» → «декабрь 2026», «2026» остаётся годом. */
 export function formatAsOf(asOf: string, locale: Locale): string {
   const d = parseIsoDate(asOf);
-  if (!d) return asOf;
-  return new Intl.DateTimeFormat(intlLocale(locale), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(d);
+  if (d) return formatLongDate(asOf, locale);
+  const ym = /^(\d{4})-(\d{2})$/.exec(asOf);
+  if (ym) return new Intl.DateTimeFormat(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(Number(ym[1]), Number(ym[2]) - 1, 1)));
+  return asOf;
 }
 
 /** «2027-01-01» → «1 января 2027». */

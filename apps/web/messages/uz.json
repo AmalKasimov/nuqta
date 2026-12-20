@@ -53,17 +53,17 @@
     "about": "Siz haqingizda",
     "name": "Ism",
     "namePh": "Sizga qanday murojaat qilaylik",
-    "occupation": "Nima bilan shug'ullanasiz",
-    "occupationPh": "Masalan, barista yoki o'z do'koningiz",
+    "occupation": "Nima bilan shugʻullanasiz",
+    "occupationPh": "Masalan, barista yoki oʻz doʻkoningiz",
     "business": "Qanday biznes ochmoqchisiz",
-    "businessHint": "Chat formatni shu yerdan oladi va qayta so'ramaydi.",
+    "businessHint": "Chat formatni shu yerdan oladi va qayta soʻramaydi.",
     "district": "Tuman",
     "districtHint": "Ixtiyoriy",
     "districtAny": "Hali bilmayman",
     "settings": "Sozlamalar",
     "lang": "Til",
     "clear": "Tarixni tozalash",
-    "clearHint": "Shu qurilmadagi suhbatlar va joylar ro'yxati qaytadan boshlanadi. Profil saqlanib qoladi.",
+    "clearHint": "Shu qurilmadagi suhbatlar va joylar roʻyxati qaytadan boshlanadi. Profil saqlanib qoladi.",
     "clearConfirm": "Tozalash uchun yana bir marta bosing"
   }
 }

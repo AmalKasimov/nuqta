@@ -9,13 +9,15 @@ import { BackIcon } from "@/components/icons";
 import { NuqtaApiError } from "@/lib/api";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useBack } from "@/lib/app/back";
+import { routes } from "@/lib/app/routes";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
 import { ErrorRow } from "./ErrorRow";
 import { PlaceSummary } from "./PlaceSummary";
 import { measurementDay } from "@/components/measure/stats";
-import { actionHref } from "./navigate";
+import { actionHref, withFormat } from "./navigate";
 import { useAutoScroll } from "./useAutoScroll";
 import { useChat } from "./useChat";
 import type { ChatError } from "./types";
@@ -45,6 +47,9 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
     setLoad("loading");
     (async () => {
       try {
+        // место и замер из query грузятся сразу, вместе с историей (без цепочки запросов)
+        const early = qPlace ? api.place(qPlace, qFormat).catch(() => null) : null;
+        const earlyMeas = qMeasure ? api.measurement(qMeasure).catch(() => null) : null;
         const [hist, threads] = await Promise.all([
           api.chatHistory(threadId).catch((e: unknown) => {
             if (e instanceof NuqtaApiError && e.status === 404) return { messages: [] };
@@ -66,7 +71,12 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
         requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
         // формат треда — тот, под который смотрели место: оценка и вывод в сводке считаются под него
         const format = th?.format ?? qFormat;
-        const [place, meas] = await Promise.all([api.place(placeId, format).catch(() => null), measurementId ? api.measurement(measurementId).catch(() => null) : null]);
+        const samePlace = placeId === qPlace && format === qFormat;
+        const sameMeas = measurementId === qMeasure;
+        const [place, meas] = await Promise.all([
+          samePlace && early ? early : api.place(placeId, format).catch(() => null),
+          measurementId ? (sameMeas && earlyMeas ? earlyMeas : api.measurement(measurementId).catch(() => null)) : null,
+        ]);
         if (!alive) return;
         setHead({
           title: th?.title ?? place?.title ?? "",
@@ -100,32 +110,37 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
     },
     [send, toBottom],
   );
+  const threadFormat = ctx?.format ?? summary?.format;
   const onAction = useCallback(
-    (a: CardAction, label?: string) => {
+    (raw: CardAction, label?: string) => {
+      const a = withFormat(raw, threadFormat);
       const href = actionHref(a);
       if (href) router.push(href);
       else ask({ action: a, label });
     },
-    [ask, router],
+    [ask, router, threadFormat],
   );
-  const back = useBack();
+  // «назад»: шаг истории; без истории (вход по ссылке, перезагрузка) — на карту этого места, а не на главную
+  const fallbackPlace = ctx?.placeId ?? summary?.place.placeId;
+  const back = useBack(fallbackPlace ? routes.map({ ids: [fallbackPlace], focus: fallbackPlace, format: threadFormat }) : undefined);
+  const L = usePlaceLabels();
   const ready = load === "ready";
   const statusOk = head?.status === "running" || head?.status === "done";
 
   return (
-    <ChatActionsProvider value={{ onAction, busy: pending, inThread: true }}>
+    <ChatActionsProvider value={{ onAction, busy: pending, inThread: true, format: threadFormat }}>
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
-        <header data-block="thread-header" className="sticky top-0 z-10 grid h-16 grid-cols-[44px_1fr_44px] items-center gap-2 bg-bg/85 px-[calc(var(--screen-pad)-6px)] backdrop-blur-md">
+        <header data-block="thread-header" className="sticky top-0 z-10 grid min-h-16 grid-cols-[44px_1fr_44px] py-1.5 items-center gap-2 bg-bg/85 px-[calc(var(--screen-pad)-6px)] backdrop-blur-md">
           <IconButton icon={<BackIcon />} label={t("chat.thread.back")} onClick={back} />
           <div className="flex min-w-0 flex-col items-center text-center">
             {head ? (
               <>
-                <h1 data-block="thread-title" className="w-full truncate text-[20px] font-bold leading-[26px]">{head.title}</h1>
+                <h1 data-block="thread-title" className="line-clamp-2 w-full text-balance text-[18px] font-bold leading-[22px]">{L.title(head.title)}</h1>
                 <p data-block="thread-status" className="flex w-full items-center justify-center gap-1.5 truncate text-[14px] leading-5 text-ink-2">
                   {head.status && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", statusOk ? "bg-success" : "bg-ink-3")} />}
                   <span className="truncate">
-                    {head.status ? t(`chat.thread.status.${head.status}`) : head.sub}
+                    {head.status ? t(`chat.thread.status.${head.status}`) : L.area(head.sub)}
                     {head.status === "running" && head.from && head.days ? ` · ${t("chat.thread.day", { day: measurementDay(head.from, head.days), days: head.days })}` : null}
                   </span>
                 </p>
@@ -149,7 +164,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
           )}
           {load === "missing" && <p className="pt-10 text-center text-[17px] text-ink-2">{t("chat.thread.notFound")}</p>}
           {typeof load === "object" && <ErrorRow error={load} onRetry={() => setAttempt((n) => n + 1)} />}
-          {ready && head?.sub && head.status && <p className="pb-3 text-center text-[13px] text-ink-3">{head.sub}</p>}
+          {ready && head?.sub && head.status && <p className="pb-3 text-center text-[13px] text-ink-3">{L.area(head.sub)}</p>}
           {ready && summary && (
             <div data-block="thread-summary" className="pb-4">
               <PlaceSummary place={summary.place} measurement={summary.measurement} format={summary.format} />

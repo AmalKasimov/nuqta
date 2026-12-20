@@ -16,8 +16,8 @@ import { AddressSuggest, useGeocode } from "./AddressSuggest";
 import { AttachMenu, currentPosition, shrinkPhoto, type AttachKind } from "./AttachMenu";
 import { ProgressBar } from "./ProgressBar";
 import { districtLabel } from "./format";
-import { actionHref } from "./navigate";
-import { loadMain, saveMain, type MainState } from "./storage";
+import { actionHref, withFormat } from "./navigate";
+import { loadFeed, loadMain, loadStash, saveFeed, saveMain, saveStash, type MainState } from "./storage";
 import { rememberFormat, seedSlotsFromProfile } from "./profileSync";
 import { useAutoScroll } from "./useAutoScroll";
 import { useChat } from "./useChat";
@@ -69,7 +69,7 @@ export function MainChat() {
   const { messages, setMessages, pending, send, retry } = chat;
   const { ref: feedRef, toBottom, reveal } = useAutoScroll<HTMLDivElement>();
 
-  // Восстановление: перезагрузка вкладки — лента из истории после границы since; новая вкладка — чистый старт.
+  // Восстановление: перезагрузка вкладки — лента из sessionStorage (иначе из истории после since); новая вкладка — чистый старт.
   useEffect(() => {
     const saved = loadMain();
     if (!saved) {
@@ -79,27 +79,75 @@ export function MainChat() {
       return;
     }
     state.current = saved.progress ? saved : { ...saved, slots: seedSlotsFromProfile(saved.slots) };
-    if (saved.progress) setRestoring(true);
     setModeState(saved.slots.mode === "address" ? "address" : "pick");
     setProgress(saved.progress);
+    // Лента из вкладки (с ответами чипсами — в истории сервера их текста нет); оборванный ответ догружаем из истории.
+    const feed = loadFeed();
+    const tail = feed?.[feed.length - 1];
+    const cut = !!tail && tail.role === "bot" && (tail.streaming || (!tail.text && !tail.cards.length && !tail.error));
+    if (feed?.length && !cut) {
+      setMessages(feed);
+      requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+      return;
+    }
+    if (!saved.progress && !feed?.length) return;
+    setRestoring(true);
     let alive = true;
     api.chatHistory().then(
       (h) => {
         if (!alive) return;
-        const since = saved.since ?? "";
-        const restored: ChatMsg[] = h.messages
-          .filter((m) => m.createdAt > since && (m.role === "bot" || m.text.trim()))
-          .map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards, big: m.role === "bot" && m.cards.some((c) => c.type === "question") }));
-        setMessages(restored);
+        const toMsg = (m: (typeof h.messages)[number]): ChatMsg => ({ id: m.id, role: m.role, text: m.text, cards: m.cards, big: m.role === "bot" && m.cards.some((c) => c.type === "question") });
+        if (feed?.length) {
+          // оборванный ответ: берём последний ответ бота из истории, если его ещё нет в ленте
+          const known = feed.slice(0, -1);
+          const lastBot = [...known].reverse().find((m) => m.role === "bot");
+          const end = h.messages[h.messages.length - 1];
+          const add = end && end.role === "bot" && end.createdAt > (saved.since ?? "") && end.text !== lastBot?.text ? [toMsg(end)] : [];
+          setMessages([...known, ...add]);
+        } else {
+          const since = saved.since ?? "";
+          setMessages(h.messages.filter((m) => m.createdAt > since && (m.role === "bot" || m.text.trim())).map(toMsg));
+        }
         setRestoring(false);
         requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
       },
-      () => alive && setRestoring(false),
+      () => {
+        if (!alive) return;
+        if (feed?.length) setMessages(feed.slice(0, -1));
+        setRestoring(false);
+      },
     );
     return () => {
       alive = false;
     };
   }, [api, persist, setMessages]);
+
+  // Лента в sessionStorage: перезагрузка не теряет ответы пользователя.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!loaded.current) {
+      loaded.current = true;
+      return;
+    }
+    saveFeed(messages);
+  }, [messages]);
+
+  // Меню «+» закрывается по Esc и по тапу мимо (кнопка «+» сама переключает меню).
+  useEffect(() => {
+    if (!attachOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAttachOpen(false);
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (el?.closest?.('[data-block="attach"], [data-composer-add]')) return;
+      setAttachOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [attachOpen]);
 
   // Нет сети — тост (ответ при этом покажет «Повторить» у сообщения).
   useEffect(() => {
@@ -130,12 +178,16 @@ export function MainChat() {
     const switched = m !== mode;
     setModeState(m);
     setPicked(null);
-    if (switched && messages.length > 0) {
-      // Смена режима посреди разговора — новый диалог: иначе сообщение уйдёт в старый («Подобрать место» с его результатом).
-      state.current = { slots: seedSlotsFromProfile({ mode: m }), since: new Date().toISOString() };
-      setMessages([]);
-      setProgress(undefined);
+    if (switched && (messages.length > 0 || loadStash(m))) {
+      // У каждого режима свой диалог: текущий прячем, диалог другого режима возвращаем (или начинаем новый).
+      saveStash(mode, messages.length ? { state: state.current, messages } : null);
+      const back = loadStash(m);
+      saveStash(m, null);
+      state.current = back?.state ?? { slots: seedSlotsFromProfile({ mode: m }), since: new Date().toISOString() };
+      setMessages(back?.messages ?? []);
+      setProgress(back?.state.progress);
       setInput("");
+      setAttachOpen(false);
     } else state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
     persist();
   };
@@ -146,6 +198,7 @@ export function MainChat() {
       predicted.current =
         args.action?.kind === "show_results" ||
         (!!p && p.phase === "collect" && p.filled >= p.total - 1 && (args.action?.kind === "answer" || !!args.message));
+      setAttachOpen(false);
       send(args);
       toBottom();
     },
@@ -153,7 +206,8 @@ export function MainChat() {
   );
 
   const onAction = useCallback(
-    (a: CardAction, label?: string) => {
+    (raw: CardAction, label?: string) => {
+      const a = withFormat(raw, Format.safeParse(state.current.slots.format).data);
       if (a.kind === "open_place" && a.payload.thread && typeof a.payload.placeId === "string") {
         // формат из слотов интервью (кроме «другое») — под него смотрели место
         const f = Format.safeParse(a.payload.format ?? state.current.slots.format).data;
@@ -255,7 +309,7 @@ export function MainChat() {
   };
 
   return (
-    <ChatActionsProvider value={{ onAction, busy: pending }}>
+    <ChatActionsProvider value={{ onAction, busy: pending, format: Format.safeParse(slots.format).data }}>
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">

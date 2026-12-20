@@ -7,6 +7,7 @@ import { MapView } from "@/components/map";
 import { formatNumber } from "@/components/place/format";
 import { ZoneIcon } from "@/components/place/PlaceSheetContent";
 import { BandLabel, ScoreMark } from "@/components/place/ScoreMark";
+import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useChatActions } from "../ChatActions";
 import { CardShell } from "./Shell";
@@ -21,21 +22,22 @@ export function PlaceCard({ card }: { card: P }) {
   const t = useT();
   const locale = useLocale();
   const api = useApi();
-  const { onAction, busy, inThread } = useChatActions();
+  const { onAction, busy, inThread, format } = useChatActions();
   const p = card.place;
+  const L = usePlaceLabels();
   const [detail, setDetail] = useState<PlaceDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [moreFacts, setMoreFacts] = useState(false);
   useEffect(() => {
     let alive = true;
-    api.place(p.placeId).then(
+    api.place(p.placeId, format).then(
       (d) => alive && setDetail(d),
       () => alive && setFailed(true),
     );
     return () => {
       alive = false;
     };
-  }, [api, p.placeId]);
+  }, [api, p.placeId, format]);
 
   const primary = p.actions.find((a) => a.kind === "offer_measure" || a.kind === "order_measure");
   const rest = p.actions.filter((a) => a !== primary);
@@ -46,7 +48,7 @@ export function PlaceCard({ card }: { card: P }) {
   const hidden = p.facts.length - MAIN_FACTS;
 
   return (
-    <CardShell label={p.title} pad="p-4" className="flex flex-col gap-3">
+    <CardShell label={L.title(p.title)} pad="p-4" className="flex flex-col gap-3">
       <h3 data-block="verdict" className="text-balance text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-ink">{p.verdict}</h3>
       {detail ? (
         <MapView
@@ -69,8 +71,8 @@ export function PlaceCard({ card }: { card: P }) {
       )}
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
-          <p data-block="place-title" className="text-[18px] font-semibold leading-[1.25]">{p.title}</p>
-          <p className="min-h-5 text-[14px] leading-5 text-ink-3">{detail ? detail.areaLine : !failed && <Skeleton width="60%" />}</p>
+          <p data-block="place-title" className="text-[18px] font-semibold leading-[1.25]">{L.title(p.title)}</p>
+          <p className="min-h-5 text-[14px] leading-5 text-ink-3">{detail ? L.area(detail.areaLine) : !failed && <Skeleton width="60%" />}</p>
           <BandLabel score={p.score} className="mt-1.5" />
         </div>
         <ScoreMark score={p.score} size="lg" className="pt-0.5" />
@@ -103,7 +105,7 @@ export function PlaceCard({ card }: { card: P }) {
         {/* Вторичные действия — ссылками в строку (на рефе под кнопкой только «Подробнее»). */}
         <div className="flex flex-wrap justify-center gap-x-1">
           {!inThread && (
-            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true } })} >
+            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true, ...(format ? { format } : {}) } })} >
               {t("chat.place.ask")}
             </Button>
           )}

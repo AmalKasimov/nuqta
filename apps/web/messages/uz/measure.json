@@ -4,13 +4,13 @@
       "brand": "Nuqta",
       "new": "Yangi tekshiruv",
       "places": "Mening joylarim",
-      "empty": "Hozircha joylar yo'q. Yangi tekshiruvdan boshlang.",
-      "error": "Joylarni yuklab bo'lmadi",
+      "empty": "Hozircha joylar yoʻq. Yangi tekshiruvdan boshlang.",
+      "error": "Joylarni yuklab boʻlmadi",
       "score": "Baho: 100 dan {n}",
       "camera": {
         "scheduled": "Kamera · {date} dan",
         "running": "Kamera · {days} kundan {day}-kun",
-        "done": "O'lchov tayyor",
+        "done": "Oʻlchov tayyor",
         "offline": "Kamera aloqada emas"
       },
       "landlordTitle": "Joyni ijaraga beraman",
@@ -31,15 +31,15 @@
     },
     "back": "Orqaga",
     "demo": "demo",
-    "subtitle": "O'lchov {days} · {status}",
+    "subtitle": "Oʻlchov {days} · {status}",
     "segment": {
       "label": "Hafta kunlari",
       "weekday": "Ish kunlari",
       "weekend": "Dam olish"
     },
     "perHour": "soatiga {n} · {h}",
-    "hourlyAria": "Soatlar bo'yicha odamlar, {segment}",
-    "noData": "Ma'lumot yo'q",
+    "hourlyAria": "Soatlar boʻyicha odamlar, {segment}",
+    "noData": "Maʻlumot yoʻq",
     "women": "{n}% ayollar",
     "womenShort": "ayollar",
     "menShort": "erkaklar",
@@ -48,22 +48,22 @@
     "ageBand": "{band} yosh",
     "ageLine": "{band} yosh — {n}%",
     "toAnalytics": "Batafsil tahlil",
-    "ask": "O'lchov haqida so'rash",
+    "ask": "Oʻlchov haqida soʻrash",
     "privacy": "Yuzlar va raqamlar saqlanmaydi",
-    "calibration": "Qo'lda sanash bilan solishtirish: xatolik {n}%",
+    "calibration": "Qoʻlda sanash bilan solishtirish: xatolik {n}%",
     "pending": {
-      "scheduled": "Kamera {date} kuni o'rnatiladi. Natija {days}dan keyin chiqadi.",
+      "scheduled": "Kamera {date} kuni oʻrnatiladi. Natija {days}dan keyin chiqadi.",
       "running": "Kamera oqimni sanamoqda: {days} kundan {day}-kun.",
-      "offline": "Kamera aloqada emas. U qaytgach ma'lumotlar paydo bo'ladi.",
-      "simulate": "Natijagacha o'tkazish (demo)",
-      "simulateError": "O'tkazib bo'lmadi"
+      "offline": "Kamera aloqada emas. U qaytgach maʻlumotlar paydo boʻladi.",
+      "simulate": "Natijagacha oʻtkazish (demo)",
+      "simulateError": "Oʻtkazib boʻlmadi"
     },
-    "error": "O'lchovni yuklab bo'lmadi",
-    "notFound": "O'lchov topilmadi",
+    "error": "Oʻlchovni yuklab boʻlmadi",
+    "notFound": "Oʻlchov topilmadi",
     "analytics": {
       "title": "Tahlil",
-      "subtitle": "{place} · o'lchov {days}",
-      "tabsLabel": "Tahlil bo'limlari",
+      "subtitle": "{place} · oʻlchov {days}",
+      "tabsLabel": "Tahlil boʻlimlari",
       "tabs": {
         "flow": "Oqim",
         "people": "Odamlar",
@@ -75,47 +75,48 @@
         "weekendStronger": "Dam olish kunlari ish kunlaridan {n}% kuchliroq",
         "equal": "Ish va dam olish kunlari deyarli teng",
         "chart": "Soatiga odamlar",
-        "quiet": "Eng tinch soat"
+        "quiet": "Eng tinch soat",
+        "peakOnly": "Eng gavjum vaqt {peak}"
       },
       "people": {
-        "headline": "{n}% ayollar, ko'pchilik {band} yosh",
-        "headlineNoGender": "Ko'pchilik {band} yosh",
-        "chart": "O'tuvchilar yoshi",
+        "headline": "{n}% ayollar, koʻpchilik {band} yosh",
+        "headlineNoGender": "Koʻpchilik {band} yosh",
+        "chart": "Oʻtuvchilar yoshi",
         "women": "Ayollar",
         "men": "Erkaklar",
         "topAge": "Asosiy guruh"
       },
       "cars": {
-        "headline": "Kuniga {cars} mashina, ko'pincha {model}",
+        "headline": "Kuniga {cars} mashina, koʻpincha {model}",
         "chart": "Mashina modellari",
-        "topModel": "Eng ko'p",
+        "topModel": "Eng koʻp",
         "top3": "Uchta asosiy model"
       },
       "time": {
         "headline": "Eng gavjum {peak}, eng tinch {quiet}",
         "chart": "Soatiga odamlar, ish kunlari",
-        "noDataHours": "Ma'lumotsiz soatlar",
+        "noDataHours": "Maʻlumotsiz soatlar",
         "cameraOk": "Kamera ishladi"
       },
-      "noData": "Bu bo'lim bo'yicha hozircha ma'lumot yo'q"
+      "noData": "Bu boʻlim boʻyicha hozircha maʻlumot yoʻq"
     },
     "live": {
       "open": "Kamera hozir",
       "title": "Kamera hozir",
-      "frameAria": "Kamera kadri sxemasi: odamlar va mashinalar yuz va raqamlarsiz, o'rtada sanash chizig'i",
+      "frameAria": "Kamera kadri sxemasi: odamlar va mashinalar yuz va raqamlarsiz, oʻrtada sanash chizigʻi",
       "badge": "LIVE · anonim",
       "demoRecord": "demo-yozuv",
       "watermark": "Nuqta · buyurtma #{id} · {time}",
       "noOrder": "demo",
       "people": "Odamlar",
       "cars": "Mashinalar",
-      "counterNote": "ko'rish boshlanganidan beri sanash chizig'idan o'tdi",
-      "counterNoteStatic": "demo-yozuv davomida ({n} s) chiziqdan o'tdi",
+      "counterNote": "koʻrish boshlanganidan beri sanash chizigʻidan oʻtdi",
+      "counterNoteStatic": "demo-yozuv davomida ({n} s) chiziqdan oʻtdi",
       "privacy": "Yuzlar va raqamlar kamerada yashiriladi. Video saqlanmaydi",
-      "demoNote": "Demo-yozuv: harakat modellashtirilgan, hisoblagich shu bokslar chiziqni kesib o'tishini sanaydi.",
-      "chart": "Soatlar bo'yicha · {segment}, o'lchov",
+      "demoNote": "Demo-yozuv: harakat modellashtirilgan, hisoblagich shu bokslar chiziqni kesib oʻtishini sanaydi.",
+      "chart": "Soatlar boʻyicha · {segment}, oʻlchov",
       "loading": "Kameraga ulanmoqda…",
-      "error": "Kamera yozuvini yuklab bo'lmadi"
+      "error": "Kamera yozuvini yuklab boʻlmadi"
     }
   }
 }
