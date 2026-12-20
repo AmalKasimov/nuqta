@@ -1,14 +1,37 @@
 // Инструменты Claude = функции docs/08 §2 поверх DataSource. Возвращают JSON для Claude и карточки для клиента.
 import type { Card, Format, Lang } from "@nuqta/contracts";
 import { ShortlistRequest, Format as FormatSchema, MeasureDays } from "@nuqta/contracts";
+import { MIN_DAYS } from "@nuqta/measure";
 import { z } from "zod";
 import type { DataSource } from "@/lib/data";
 import * as cards from "./cards";
+import { simulateCard } from "./interview";
+import { orderOnce, orderProblem } from "./order";
 import { parseRequest, type Geocoder } from "./parse";
+import { t } from "./prompts/strings";
 export { TOOL_DEFS } from "./prompts/tool-defs";
 
-export type ToolDeps = { data: DataSource; sessionId: string; lang: Lang; newId: () => string; geocode?: Geocoder; verdict?: (d: import("@nuqta/contracts").PlaceDetail) => Promise<string | undefined> };
-export type ToolOutput = { result: unknown; cards: Card[] };
+export type ToolDeps = {
+  data: DataSource; sessionId: string; lang: Lang; newId: () => string; geocode?: Geocoder;
+  /** Формат треда/интервью: get_place и compare без format считают под него, а не молча под кофейню. */
+  format?: Format;
+  /** Сегодня (lib/clock): заказ в прошлом не принимаем. */
+  today?: Date;
+};
+export type ToolOutput = { result: unknown; cards: Card[]; order?: { placeId: string; days: number; startDate: string; measurementId: string; title: string; duplicate: boolean } };
+
+/** Без формата оценку не считаем: модель получает ошибку и спрашивает человека. */
+function needFormat(f: Format | undefined): Format {
+  if (!f) throw new Error("format unknown: ask the user which business (coffee, lavash, pharmacy, minimarket) before scoring");
+  return f;
+}
+
+const HOUR0 = 7; // hourly[0] = 07:00 (@nuqta/measure HOURS)
+const hourLabel = (i: number) => `${String(HOUR0 + i).padStart(2, "0")}:00`;
+/** Почасовые ряды с подписями часов: модель видит «12:00: 949», а не безымянный индекс. */
+export function labelHours(row: (number | null)[]): Record<string, number | null> {
+  return Object.fromEntries(row.map((v, i) => [hourLabel(i), v]));
+}
 
 const FormatArg = FormatSchema;
 const inputs = {
@@ -40,13 +63,12 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     }
     case "get_place": {
       const { placeId, format } = inputs.get_place.parse(rawInput);
-      const d = await data.getPlace(placeId, format as Format | undefined, lang);
-      const verdict = await deps.verdict?.(d);
-      return { result: d, cards: [cards.placeCard(newId(), d, verdict)] };
+      const d = await data.getPlace(placeId, needFormat((format as Format | undefined) ?? deps.format), lang);
+      return { result: d, cards: [cards.placeCard(newId(), d)] };
     }
     case "compare": {
       const { ids, format } = inputs.compare.parse(rawInput);
-      return { result: await data.compare(ids, format, lang), cards: [] };
+      return { result: await data.compare(ids, needFormat((format as Format | undefined) ?? deps.format), lang), cards: [] };
     }
     case "offer_measurement": {
       const { placeId } = inputs.offer_measurement.parse(rawInput);
@@ -55,12 +77,22 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     }
     case "order_measurement": {
       const req = inputs.order_measurement.parse(rawInput);
-      return { result: await data.orderMeasurement(sessionId, req), cards: [] };
+      const problem = orderProblem(req.days, req.startDate, deps.today ?? new Date());
+      if (problem === "minDays") throw new Error(t(lang, "orderMinDays", { min: MIN_DAYS }));
+      if (problem === "badDate") throw new Error(t(lang, "orderBadDate"));
+      const place = await data.getPlace(req.placeId, deps.format, lang);
+      const o = await orderOnce(data, sessionId, req);
+      return {
+        result: { measurementId: o.measurementId, status: o.status, alreadyOrdered: o.duplicate, placeTitle: place.title, days: req.days, startDate: req.startDate },
+        cards: [simulateCard(newId(), lang, o.measurementId)],
+        order: { ...req, measurementId: o.measurementId, title: place.title, duplicate: o.duplicate },
+      };
     }
     case "get_measurement": {
       const { measurementId } = inputs.get_measurement.parse(rawInput);
       const m = await data.getMeasurement(measurementId, lang);
-      return { result: m, cards: [cards.measureResultCard(newId(), m)] };
+      const result = { ...m, hourly: { note: "keys are local hours 07:00..23:00; value = people per hour", weekday: labelHours(m.hourly.weekday), weekend: labelHours(m.hourly.weekend) } };
+      return { result, cards: [cards.measureResultCard(newId(), m)] };
     }
     case "start_passport": {
       const req = inputs.start_passport.parse(rawInput);

@@ -5,10 +5,13 @@ import { pointPlaceId } from "@nuqta/places";
 import type { DataSource } from "@/lib/data";
 import * as cards from "./cards";
 import {
-  applyAnswer, canAnalyze, extractRules, nextSlot, parsedFields, progress, questionCard, simulateCard, startDateCard,
-  toShortlistRequest,
+  applyAnswer, canAnalyze, extractRules, namedFormats, nextSlot, parsedFields, progress, questionCard, simulateCard, SKIP_VALUE, SKIPPABLE,
+  startDateCard, toShortlistRequest, type SlotName,
 } from "./interview";
-import { narrate } from "./narrate";
+import { orderOnce, orderProblem, ownMeasurement } from "./order";
+import { DONT_KNOW_RE, normApostrophes, WHY_RE } from "./text";
+import { MIN_DAYS } from "@nuqta/measure";
+import { narrate, whyText } from "./narrate";
 import type { Geocoder } from "./parse";
 import { INTERVIEW } from "./prompts/interview-text";
 import { INTENT, ordinalIndex } from "./prompts/lexicon";
@@ -54,6 +57,31 @@ export const pendingSlot = (history: StoredMessage[]): string | undefined => {
   const q = last?.cards.find((c) => c.type === "question");
   return q?.type === "question" ? q.slot : undefined;
 };
+const INTERVIEW_SLOTS = new Set<string>(["format", "area", "address", "rentBudget", "sqm", "hours", "areaM2", "freeFrom"]);
+/** Вопрос интервью, на который сейчас отвечают. Вопросы профиля, «соберу профиль?», даты замера — не интервью. */
+const interviewPending = (history: StoredMessage[]): string | undefined => {
+  const p = pendingSlot(history);
+  return p && INTERVIEW_SLOTS.has(p) ? p : undefined;
+};
+/** Слоты, на которые человек ответил «не знаю» (текстом или чипсой) с последнего результата: второй раз не спрашиваем. */
+export function skippedSlots(history: StoredMessage[]): Set<string> {
+  const out = new Set<string>();
+  let asked: string | undefined;
+  for (const m of history) {
+    if (m.role === "bot") {
+      if (m.cards.some((c) => ANALYSIS_CARDS.has(c.type))) out.clear();
+      const q = m.cards.find((c) => c.type === "question");
+      asked = q?.type === "question" ? q.slot : undefined;
+    } else if (asked && SKIPPABLE.has(asked as SlotName) && DONT_KNOW_RE.test(normApostrophes(m.text))) out.add(asked);
+  }
+  return out;
+}
+/** Формат, под который считаем место: тред → интервью → последний шорт-лист. Нет — undefined (не кофейня молча). */
+export function formatOf(ctx: Pick<FlowCtx, "context" | "history">, slots: Slots): Format | undefined {
+  if (ctx.context?.format) return ctx.context.format;
+  if (slots.format && slots.format !== "other") return slots.format;
+  return lastOf(ctx.history, "shortlist")?.format;
+}
 const hadResult = (history: StoredMessage[]) => cardsOf(history).some((c) => ANALYSIS_CARDS.has(c.type));
 function lastOf<T extends Card["type"]>(history: StoredMessage[], type: T): Extract<Card, { type: T }> | undefined {
   return cardsOf(history).reverse().find((c): c is Extract<Card, { type: T }> => c.type === type);
@@ -101,26 +129,32 @@ async function analyze(ctx: FlowCtx, slots: Slots): Promise<FlowResult> {
 }
 
 /** Интервью: обновить слоты, задать следующий вопрос или перейти к анализу. */
-async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { retryAddress?: boolean; found?: string; addressOptions?: string[] } = {}): Promise<FlowResult> {
+type InterviewFlags = { retryAddress?: boolean; found?: string; addressOptions?: string[]; skipped?: Set<string>; formatSkip?: boolean };
+async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: InterviewFlags = {}): Promise<FlowResult> {
   const r = await interviewInner(ctx, slots, force, flags);
   if (!flags.found) return r;
   const note = INTERVIEW[ctx.lang].addressFound.replace("{place}", flags.found);
   return { ...r, text: r.text ? `${note}\n\n${r.text}` : note };
 }
 
-async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags: { retryAddress?: boolean; addressOptions?: string[] }): Promise<FlowResult> {
+async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags: InterviewFlags): Promise<FlowResult> {
   const asked = askedSinceResult(ctx.history);
-  const slot = force ? null : nextSlot(slots, asked);
+  const slot = force ? null : nextSlot(slots, asked, flags.skipped ?? skippedSlots(ctx.history));
   const mustAsk = !canAnalyze(slots);
   if (slot || mustAsk) {
     const which = slot ?? (slots.mode === "landlord" ? (!slots.address ? "address" : !slots.areaM2 ? "areaM2" : "freeFrom") : slots.mode === "address" && !slots.point ? "address" : "format");
-    const card = questionCard(ctx.newId(), which, ctx.lang, ctx.today, { retryAddress: flags.retryAddress, addressOptions: flags.addressOptions, otherFormat: slots.format === "other" });
+    const card = questionCard(ctx.newId(), which, ctx.lang, ctx.today, {
+      retryAddress: flags.retryAddress, addressOptions: flags.addressOptions, otherFormat: slots.format === "other",
+      ...(flags.formatSkip && which === "format" ? { formatSkip: t(ctx.lang, "formatSkip") } : {}),
+    });
     return { text: card.type === "question" ? card.text : "", cards: [card], slots: progress(slots, "collect") };
   }
   return analyze(ctx, slots);
 }
 
-export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult> {
+export async function flowTurn(ctx: FlowCtx, rawMessage: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult> {
+  // Узбекский апостроф (ʻ ’ …) → ' до любых регулярок (аудит #23).
+  const message = normApostrophes(rawMessage);
   if (!salesBotOn()) return baseTurn(ctx, message, action, incoming);
   const s = await salesTurn(ctx, message, action, incoming);
   if (s) return s;
@@ -171,7 +205,7 @@ async function salesTurn(ctx: FlowCtx, message: string, action: CardAction | und
       return { text: sales.profileLaterText(lang), cards: [], slots: ev() };
     }
     if (slot?.startsWith(`${sales.PROFILE_SLOT}.`) && value) {
-      slots = sales.applyProfileAnswer(slots, slot.slice(sales.PROFILE_SLOT.length + 1), value);
+      slots = sales.applyProfileAnswer(slots, slot.slice(sales.PROFILE_SLOT.length + 1), value, lang);
       return step();
     }
     return null;
@@ -182,23 +216,32 @@ async function salesTurn(ctx: FlowCtx, message: string, action: CardAction | und
   }
   if (action?.kind === "offer_measure" && p.profile) return finishProfile(ctx, slots);
   if (action?.kind === "order_measure" && str(p.measurementId) && Number(p.extendToDays) === 7) {
+    // Продление: сохранить его в данных из чата нельзя — честно говорим, а не «принято» (аудит #7). Чужой id — не наш замер.
+    if (!(await ownMeasurement(ctx.data, ctx.sessionId, str(p.measurementId)!))) return { text: t(lang, "measurementNotFound"), cards: [], slots: ev() };
     return { text: sales.extensionDoneText(lang), cards: [], slots: ev() };
   }
   if (action) return null;
   // Свободный текст: ответ на вопрос профиля или «сколько стоит замер / профиль бизнеса».
   const pending = pendingSlot(ctx.history);
   if (pending?.startsWith(`${sales.PROFILE_SLOT}.`) && message.trim()) {
-    slots = sales.applyProfileAnswer(slots, pending.slice(sales.PROFILE_SLOT.length + 1), message);
+    slots = sales.applyProfileAnswer(slots, pending.slice(sales.PROFILE_SLOT.length + 1), message, lang);
     return step();
   }
-  if (hadResult(ctx.history) && sales.SALES_INTENT.test(message)) return step();
+  // «Соберу профиль?» — ответ текстом «да» / «потом». Другой текст — обычный вопрос, не интервью (аудит #24).
+  if (pending === sales.OFFER_SLOT) {
+    if (sales.OFFER_YES_RE.test(message)) return step();
+    if (sales.OFFER_LATER_RE.test(message)) return { text: sales.profileLaterText(lang), cards: [], slots: ev() };
+  }
+  // Чат места — уже результат (место на экране): «профиль бизнеса» сразу в профиль.
+  if ((hadResult(ctx.history) || ctx.context) && sales.SALES_INTENT.test(message)) return step();
   return null;
 }
 
 /** Результат замера; 3 будних дня, а выходные важны — одно предложение продлить (не чаще раза на замер). */
 async function simulateWithUpsell(ctx: FlowCtx, measurementId: string, slots: Slots): Promise<FlowResult> {
   const { lang, newId } = ctx;
-  const m = await ctx.data.simulateMeasurement(ctx.sessionId, measurementId, lang);
+  const m = await ctx.data.simulateMeasurement(ctx.sessionId, measurementId, lang).catch(() => null);
+  if (!m) return { text: t(lang, "measurementNotFound"), cards: [], slots: progress(slots, "analyze") };
   const out: Card[] = [cards.measureResultCard(newId(), m)];
   const placeId = m.placeId ?? targetPlace(ctx)?.placeId;
   const upsell = !!placeId && sales.shouldOfferExtension(m, slots) && !extensionOffered(ctx.history, m.measurementId);
@@ -238,9 +281,13 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
         }
         if (slot === "simulate") return simulate(ctx, value, phase());
         slots = applyAnswer(slots, slot, value);
+        // Чат места: выбрали формат — сразу место под этот формат, без интервью.
+        if (inPlace) return followUp(ctx, "", slots);
         const loc = await locate(slots, ctx.geocode);
         slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
-        return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options });
+        const skipped = skippedSlots(ctx.history);
+        if (value === SKIP_VALUE) skipped.add(slot);
+        return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options, skipped });
       }
       case "show_results": return interview(ctx, slots, true);
       case "edit_field": {
@@ -251,7 +298,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
       case "open_place": {
         const id = str(p.placeId);
         if (!id) break;
-        const d = await data.getPlace(id, slots.format && slots.format !== "other" ? slots.format : undefined, lang);
+        const d = await data.getPlace(id, formatOf(ctx, slots), lang);
         return reply([cards.placeCard(newId(), d)], undefined, d);
       }
       case "offer_measure": {
@@ -262,6 +309,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
       case "order_measure": {
         const id = str(p.placeId), days = Number(p.days), date = str(p.startDate);
         if (!id || !days) break;
+        if (days < MIN_DAYS) return reply([cards.measureOfferCard(newId(), id, await data.getMeasureOptions(id, lang))], t(lang, "orderMinDays", { min: MIN_DAYS }));
         if (date) return orderMeasure(ctx, id, days, date, phase());
         return reply([startDateCard(newId(), lang, ctx.today, { placeId: id, days })], INTERVIEW[lang].startDate.text);
       }
@@ -273,7 +321,8 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
       case "open_measurement": {
         const id = str(p.measurementId);
         if (!id) break;
-        const m = await data.getMeasurement(id, lang);
+        const m = await data.getMeasurement(id, lang).catch(() => null);
+        if (!m) return reply([], t(lang, "measurementNotFound"));
         return reply([cards.measureResultCard(newId(), m)], undefined, m);
       }
       case "compare": {
@@ -294,10 +343,11 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
   }
 
   // Свободный текст.
-  const pending = pendingSlot(ctx.history);
+  const pending = interviewPending(ctx.history);
   const before = JSON.stringify(slots);
   slots = extractRules(message, slots, pending);
-  if (ctx.extract) slots = await ctx.extract(message, slots, pending).catch(() => slots);
+  // Haiku-слоты — только в интервью главного чата: в чате места и на вопросы после результата хватает правил (аудит #25).
+  if (ctx.extract && !inPlace && (pending || !hadResult(ctx.history))) slots = await ctx.extract(message, slots, pending).catch(() => slots);
   // Ориентир вместо района («у метро Ойбек», «рядом с рынком Чорсу»): район берём у геокодера, а не оставляем прежний.
   // Только явный ориентир: «у меня бюджет…» в Nominatim не уходит.
   const where = landmarkPhrase(message);
@@ -306,6 +356,8 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
     const area = hit?.district ? detectDistricts(hit.district) : [];
     if (area.length) slots = { ...slots, area };
   }
+  // «Почему кофейня?» — вопрос про формат, а не смена формата: прежний формат не трогаем.
+  if (WHY_RE.test(message) && hadResult(ctx.history)) slots = { ...slots, format: (JSON.parse(before) as Slots).format };
   const changed = JSON.stringify(slots) !== before;
 
   if (inPlace) return followUp(ctx, message, slots);
@@ -314,20 +366,32 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
   }
   const loc = await locate(slots, ctx.geocode);
   slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
-  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options });
+  // «Не знаю» на вопрос интервью: пропускаемый слот пропускаем (с чипсой), формат — спрашиваем другими словами (аудит #22).
+  const skipped = skippedSlots(ctx.history);
+  const dontKnow = !!pending && JSON.stringify(slots) === before && DONT_KNOW_RE.test(message);
+  if (dontKnow && SKIPPABLE.has(pending as SlotName)) skipped.add(pending!);
+  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options, skipped, formatSkip: dontKnow && pending === "format" });
 }
 
 
+/** Заказ по кнопкам: срок от MIN_DAYS, дата настоящая и не в прошлом, повтор (двойной клик, «Повторить») — тот же заказ. */
 async function orderMeasure(ctx: FlowCtx, placeId: string, days: number, date: string, slots: ChatSlotsEvent): Promise<FlowResult> {
   const { data, sessionId, lang, newId } = ctx;
-  const d = await data.getPlace(placeId, undefined, lang);
-  const o = await data.orderMeasurement(sessionId, { placeId, days: days as 1 | 3 | 7 | 30, startDate: date });
+  const problem = orderProblem(days, date, ctx.today);
+  if (problem === "minDays") {
+    return { text: t(lang, "orderMinDays", { min: MIN_DAYS }), cards: [cards.measureOfferCard(newId(), placeId, await data.getMeasureOptions(placeId, lang))], slots };
+  }
+  if (problem === "badDate") return { text: t(lang, "orderBadDate"), cards: [startDateCard(newId(), lang, ctx.today, { placeId, days })], slots };
+  const d = await data.getPlace(placeId, ctx.context?.format, lang);
+  const o = await orderOnce(data, sessionId, { placeId, days: days as 3 | 7 | 30, startDate: date });
   const card = simulateCard(newId(), lang, o.measurementId);
-  return { text: t(lang, "scheduledIntro", { title: d.title, days, date }), cards: [card], slots, analyzed: o };
+  const text = t(lang, o.duplicate ? "orderDuplicate" : "scheduledIntro", { title: d.title, days, date });
+  return { text, cards: [card], slots, analyzed: { measurementId: o.measurementId, status: o.status } };
 }
 
 async function simulate(ctx: FlowCtx, measurementId: string, slots: ChatSlotsEvent): Promise<FlowResult> {
-  const m = await ctx.data.simulateMeasurement(ctx.sessionId, measurementId, ctx.lang);
+  const m = await ctx.data.simulateMeasurement(ctx.sessionId, measurementId, ctx.lang).catch(() => null);
+  if (!m) return { text: t(ctx.lang, "measurementNotFound"), cards: [], slots };
   const out = [cards.measureResultCard(ctx.newId(), m)];
   return { text: narrate(out, ctx.lang), cards: out, slots, analyzed: m };
 }
@@ -343,7 +407,7 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
   const base: FlowResult = { text: "", cards: [], slots: ev, freeform: true };
   const mId = ctx.context?.measurementId;
   // Чат места с замером: вопрос про поток/людей/выходные — карточка результата замера.
-  if (mId && (INTENT.measure.test(message) || INTENT.flow.test(message))) {
+  if (mId && (INTENT.measure.test(message) || INTENT.flow.test(message)) && !WHY_RE.test(message)) {
     const m = await data.getMeasurement(mId, lang);
     const out = [cards.measureResultCard(newId(), m)];
     // Про выходные и пик отвечает вывод замера (пик и разница будни/выходные из данных), а не будний трафик.
@@ -359,7 +423,19 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
     return { ...base, cards: out, text: narrate(out, lang) };
   }
   if (placeId) {
-    const d = await data.getPlace(placeId, ctx.context?.format ?? sl?.format, lang);
+    const format = formatOf(ctx, slots);
+    // Формат неизвестен — не считаем молча под кофейню, а спрашиваем (аудит #3).
+    if (!format) {
+      const card = questionCard(newId(), "format", lang, ctx.today);
+      return { ...base, cards: [{ ...card, text: t(lang, "formatAsk") } as Card], text: t(lang, "formatAsk"), freeform: false };
+    }
+    const d = await data.getPlace(placeId, format, lang);
+    // «Почему кофейня?», «почему?» — доводы из компонентов оценки, а не повтор карточки (аудит #20).
+    if (WHY_RE.test(message)) {
+      const shown = !!ctx.context || cardsOf(ctx.history).some((c) => c.type === "place" && c.place.placeId === d.placeId);
+      const out = shown ? [] : [cards.placeCard(newId(), d)];
+      return { ...base, cards: out, text: whyText(d, lang, format, namedFormats(message).length > 0), analyzed: d };
+    }
     const out = [cards.placeCard(newId(), d)];
     return { ...base, cards: out, text: narrate(out, lang), analyzed: d };
   }

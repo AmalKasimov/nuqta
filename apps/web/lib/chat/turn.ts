@@ -5,9 +5,10 @@ import { ChatEventSchemas, type ChatContext, type ChatEventName, type ChatReques
 import { t } from "./prompts/strings";
 import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
-import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
+import { flowTurn, formatOf, type FlowCtx, type FlowResult } from "./flow";
 import type { RateLimiter, TokenBudget } from "../rate-limit";
-import { HAIKU, SONNET, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, type LlmClient } from "./live";
+import { HAIKU, SONNET, composeLive, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, newProgress, type LlmClient } from "./live";
+import { normApostrophes, plainText, WHY_RE } from "./text";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
 
@@ -57,13 +58,22 @@ function chunks(text: string): string[] {
 /** Тред чата места: найти свой или создать по context. Чужой или без контекста — null. */
 async function resolveThread(deps: ChatDeps, req: ChatRequest): Promise<ChatContext | null> {
   const t = await deps.store.getThread(req.threadId!);
-  if (t) return t.sessionId === req.sessionId ? { placeId: t.placeId, ...(t.measurementId ? { measurementId: t.measurementId } : {}), ...(t.format ? { format: t.format } : {}) } : null;
+  if (t) {
+    if (t.sessionId !== req.sessionId) return null;
+    // Старый тред без формата: формат из context клиента (тред открыт из шорт-листа под этот формат).
+    const format = t.format ?? req.context?.format;
+    return { placeId: t.placeId, ...(t.measurementId ? { measurementId: t.measurementId } : {}), ...(format ? { format } : {}) };
+  }
   if (!req.context) return null;
-  const d = await deps.data().getPlace(req.context.placeId, req.context.format, req.lang ?? "ru").catch(() => null);
+  const data = deps.data();
+  const d = await data.getPlace(req.context.placeId, req.context.format, req.lang ?? "ru").catch(() => null);
   if (!d) return null;
+  // Замер в контексте — только существующий: выдуманный id не попадает в тред (аудит #7).
+  const { measurementId, ...rest } = req.context;
+  const ctx: ChatContext = measurementId && (await data.getMeasurement(measurementId).catch(() => null)) ? req.context : rest;
   const at = now().toISOString();
-  await deps.store.createThread({ threadId: req.threadId!, sessionId: req.sessionId, ...req.context, title: d.title, createdAt: at, updatedAt: at });
-  return req.context;
+  await deps.store.createThread({ threadId: req.threadId!, sessionId: req.sessionId, ...ctx, title: d.title, createdAt: at, updatedAt: at });
+  return ctx;
 }
 
 export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerator<SseEvent> {
@@ -94,7 +104,9 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
       },
     } : {}),
   };
-  let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
+  // Формат треда — в слоты: интервью-профиль и ответы в чате места считают под него, а не под кофейню.
+  const incoming = context?.format && !req.slots?.format ? { ...req.slots, format: context.format } : (req.slots ?? {});
+  let result: FlowResult = await flowTurn(ctx, req.message, req.action, incoming);
   const model = req.deep ? SONNET : HAIKU; // свободный вопрос с инструментами: Haiku; deep — Sonnet (Opus убран 20.12)
 
   if (llm && result.sales) {
@@ -106,28 +118,35 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     }
   } else if (llm && result.freeform) {
     // После результата свободный вопрос — Sonnet с инструментами (docs/09 фаза 2).
-    const live = await withTimeout(deps.timeoutMs, (signal) => liveTurn(
+    // Таймаут обрывает ход, но собранное (карточки, заказ) не выбрасывается: progress живёт снаружи (аудит #16).
+    const progress = newProgress();
+    const format = formatOf(ctx, result.slots.slots);
+    await withTimeout(deps.timeoutMs, (signal) => liveTurn(
       llm,
-      { message: req.message, history, lang, signal, model, slots: result.slots.slots, context },
-      { data: ctx.data, sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode, verdict: (d) => modelVerdict(llm, d, lang, signal).catch(() => undefined) },
+      { message: req.message, history, lang, signal, model, slots: result.slots.slots, context, today: ctx.today.toISOString().slice(0, 10) },
+      { data: ctx.data, sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode, today: ctx.today, ...(format ? { format } : {}) },
+      progress,
     ));
-    if (live && (live.text || live.cards.length)) {
-      usedModel = true;
-      result = { ...result, text: live.text, cards: live.cards.length ? live.cards : result.cards };
-    }
+    const live = composeLive(progress, result, { lang, history, context, why: WHY_RE.test(normApostrophes(req.message)) });
+    if (live.fromModel) usedModel = true;
+    result = { ...result, text: live.text, cards: live.cards };
   } else if (llm && result.analyzed !== undefined) {
-    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? SONNET : HAIKU, signal));
+    // Текст и вывод карточки — параллельно: два коротких вызова Haiku укладываются в один таймаут.
     const place = result.cards.find((c) => c.type === "place");
-    if (place?.type === "place" && result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed) {
-      const v = await withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, result.analyzed as PlaceDetail, lang, signal));
-      if (v) place.place.verdict = v;
-    }
+    const detail = result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed ? (result.analyzed as PlaceDetail) : undefined;
+    const [text, v] = await Promise.all([
+      withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? SONNET : HAIKU, signal)),
+      place?.type === "place" && detail ? withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, detail, lang, signal)) : Promise.resolve(undefined),
+    ]);
+    if (v && place?.type === "place") place.place.verdict = v;
     if (text) {
       usedModel = true;
       result = { ...result, text };
     }
   }
 
+  // Markdown (**, «- », «# ») модели — не для чата: простой текст в любом пути (аудит #19).
+  result = { ...result, text: plainText(result.text) };
   const messageId = deps.newId();
   for (const delta of chunks(result.text)) yield { event: "text", data: { delta } };
   for (const card of result.cards) yield { event: "card", data: { card } };

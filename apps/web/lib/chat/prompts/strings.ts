@@ -30,6 +30,16 @@ type Dict = {
   relaxedIntro: string; // {rent}
   mapIntro: string;
   noPassport: string;
+  orderMinDays: string; // {min}
+  orderBadDate: string;
+  orderDuplicate: string; // {title} {days} {date}
+  measurementNotFound: string;
+  formatAsk: string;
+  whyFormat: string; // {format}
+  whyPros: string; // {pros}
+  whyRisk: string; // {risk}
+  whyNext: string;
+  formatSkip: string;
 };
 
 export const STRINGS: Record<Lang, Dict> = {
@@ -62,6 +72,16 @@ export const STRINGS: Record<Lang, Dict> = {
     relaxedIntro: "С арендой до ${rent} мест мало, показываю лучшие без этого фильтра.",
     mapIntro: "Открываю карту района.",
     noPassport: "Паспорта точки пока нет. Напишите, что сдаёте помещение, и я его соберу.",
+    orderMinDays: "Меньше {min} дней не ставим: монтаж и демонтаж — выезд двух человек, за 1 день вы платили бы за установку, а не за данные. Выберите срок от {min} дней.",
+    orderBadDate: "На эту дату замер не начать: дата прошла или её нет в календаре. Выберите день начала.",
+    orderDuplicate: "Этот замер уже заказан: «{title}», {days} дн. с {date}. Второй раз не оформляю.",
+    measurementNotFound: "Не нашёл такой замер у вас. Откройте его из списка замеров.",
+    formatAsk: "Под какой бизнес смотрим это место? Оценка зависит от формата.",
+    whyFormat: "Считаю под формат «{format}» — его вы выбрали для этого места; другой формат можно выбрать кнопкой.",
+    whyPros: "Сильнее всего здесь: {pros}.",
+    whyRisk: "Слабое место: {risk}.",
+    whyNext: "Проверить на деле можно замером камерой у двери.",
+    formatSkip: "Без формата оценку не посчитать: она для кофейни и аптеки разная. Выберите ближайший вариант.",
   },
   uz: {
     parsedIntro: "Sizni shunday tushundim. Hammasi to'g'rimi, tekshiring.",
@@ -92,6 +112,16 @@ export const STRINGS: Record<Lang, Dict> = {
     relaxedIntro: "${rent} gacha ijara bilan joylar kam, bu filtrsiz eng yaxshilarini ko'rsataman.",
     mapIntro: "Tuman xaritasini ochaman.",
     noPassport: "Nuqta pasporti hali yo'q. Xonani ijaraga berishingizni yozing, men uni yig'aman.",
+    orderMinDays: "{min} kundan kam qo'ymaymiz: o'rnatish va yechish — ikki kishining chiqishi, 1 kunda siz ma'lumot uchun emas, o'rnatish uchun to'lardingiz. {min} kundan boshlab muddat tanlang.",
+    orderBadDate: "Bu sanadan o'lchovni boshlab bo'lmaydi: sana o'tib ketgan yoki kalendarda yo'q. Boshlanish kunini tanlang.",
+    orderDuplicate: "Bu o'lchov allaqachon buyurtma qilingan: «{title}», {days} kun, {date} dan. Ikkinchi marta rasmiylashtirmayman.",
+    measurementNotFound: "Bunday o'lchovni topmadim. Uni o'lchovlar ro'yxatidan oching.",
+    formatAsk: "Bu joyni qaysi biznes uchun ko'ryapmiz? Baho formatga bog'liq.",
+    whyFormat: "«{format}» formati bo'yicha hisoblayman — bu joy uchun siz shuni tanlagansiz; boshqa formatni tugma bilan tanlash mumkin.",
+    whyPros: "Bu yerda eng kuchlisi: {pros}.",
+    whyRisk: "Zaif tomoni: {risk}.",
+    whyNext: "Amalda tekshirish uchun eshik oldiga kamera qo'yish mumkin.",
+    formatSkip: "Formatsiz bahoni hisoblab bo'lmaydi: qahvaxona va dorixona uchun u har xil. Eng yaqin variantni tanlang.",
   },
 };
 

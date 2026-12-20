@@ -1,7 +1,7 @@
 // Короткий текст бота по карточкам: шаблон, цифры только из карточек. Используется в демо-режиме
 // и как замена ответу Claude, если в нём нашлась цифра, которой нет в результатах инструментов.
-import type { Card, Lang } from "@nuqta/contracts";
-import { fmtNum, t } from "./prompts/strings";
+import type { Card, Format, Lang, PlaceDetail } from "@nuqta/contracts";
+import { fmtNum, STRINGS, t } from "./prompts/strings";
 
 function one(c: Card, lang: Lang): string | undefined {
   switch (c.type) {
@@ -25,4 +25,22 @@ export function narrate(cards: Card[], lang: Lang): string {
   const parts = cards.map((c) => one(c, lang)).filter((x): x is string => !!x);
   const text = (parts.length > 1 ? parts.filter((_, i) => cards[i]?.type !== "question") : parts).join(" ");
   return text || t(lang, "genericIntro");
+}
+
+/**
+ * «Почему?» без модели: доводы из компонентов оценки места (два сильных, один слабый) и, если спросили про формат, —
+ * под какой формат считаем. Цифры — только из компонентов (данные).
+ */
+export function whyText(d: PlaceDetail, lang: Lang, format?: Format, askedFormat = false): string {
+  const sorted = [...d.components].sort((a, b) => b.value - a.value);
+  const of = lang === "uz" ? (v: number) => `100 dan ${v}` : (v: number) => `${v} из 100`;
+  const item = (c: PlaceDetail["components"][number]) => `${c.label.toLowerCase()} — ${of(c.value)}`;
+  const parts: string[] = [];
+  if (askedFormat && format) parts.push(t(lang, "whyFormat", { format: STRINGS[lang].formats[format].toLowerCase() }));
+  parts.push(`${d.title}: ${lang === "uz" ? "baho" : "оценка"} ${of(d.score)}.`);
+  if (sorted.length) parts.push(t(lang, "whyPros", { pros: sorted.slice(0, 2).map(item).join(", ") }));
+  const weak = sorted.at(-1);
+  if (weak && sorted.length > 2) parts.push(t(lang, "whyRisk", { risk: item(weak) }));
+  parts.push(t(lang, "whyNext"));
+  return parts.join(" ");
 }

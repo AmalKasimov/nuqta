@@ -5,6 +5,8 @@ import {
   DINE_IN_RE, DISTRICTS, FORMAT_WORDS, HOURS_RE, MONEY_RE, NEAR_RE, RENT_WORDS, ROUND_CLOCK, TAKEAWAY_RE,
 } from "./prompts/lexicon";
 import { STRINGS, t } from "./prompts/strings";
+import { USD_RATE_UZS } from "@nuqta/measure";
+import { normApostrophes } from "./text";
 
 export type { GeoHit, Geocoder } from "@/lib/geo/geocode";
 import type { Geocoder } from "@/lib/geo/geocode";
@@ -24,15 +26,24 @@ function toNumber(raw: string, suffix?: string): number {
   return suffix ? n * 1000 : n;
 }
 
-/** Суммы в долларах: делим на «аренда» (слово рядом слева) и бюджет. */
+/** Валюта — сумы: «8 000 000 сум», «8 млн so'm». */
+export const UZS_RE = /\d\s*(?:млн|миллион\w*|mln|тыс\.?|ming)?\s*(?:сум|сўм|so'm|som|sum|uzs)(?![\p{L}])/iu;
+const UZS_AMOUNT_RE = /(\d{1,3}(?:[\s ]\d{3})+|\d+(?:[.,]\d+)?)\s*(млн|миллион\w*|mln|тыс\.?|ming)?\s*(?:сум|сўм|so'm|som|sum|uzs)(?![\p{L}])/giu;
+
+/** Суммы в долларах: делим на «аренда» (слово рядом слева) и бюджет. Сумы переводим в доллары по курсу с датой (@nuqta/measure). */
 export function detectMoney(text: string): { budget?: number; rent?: number } {
   const out: { budget?: number; rent?: number } = {};
-  for (const m of text.matchAll(MONEY_RE)) {
-    const value = toNumber(m[1] ?? m[3] ?? "", m[2] ?? m[4]);
-    if (!Number.isFinite(value) || value <= 0) continue;
-    const before = text.slice(Math.max(0, (m.index ?? 0) - 25), m.index ?? 0);
+  const put = (value: number, at: number) => {
+    if (!Number.isFinite(value) || value <= 0) return;
+    const before = text.slice(Math.max(0, at - 25), at);
     if (RENT_WORDS.test(before)) out.rent ??= value;
     else out.budget ??= value;
+  };
+  for (const m of text.matchAll(MONEY_RE)) put(toNumber(m[1] ?? m[3] ?? "", m[2] ?? m[4]), m.index ?? 0);
+  for (const m of text.matchAll(UZS_AMOUNT_RE)) {
+    const raw = Number(m[1]!.replace(/[\s ]/g, "").replace(",", "."));
+    const mult = !m[2] ? 1 : /^(тыс|ming)/i.test(m[2]) ? 1_000 : 1_000_000;
+    put(Math.round((raw * mult) / USD_RATE_UZS), m.index ?? 0);
   }
   return out;
 }
@@ -64,7 +75,8 @@ export function districtQuestion(lang: Lang, geo = false): Question {
   };
 }
 
-export async function parseRequest(text: string, lang: Lang = "ru", geocode?: Geocoder): Promise<ParseRequestResponse> {
+export async function parseRequest(rawText: string, lang: Lang = "ru", geocode?: Geocoder): Promise<ParseRequestResponse> {
+  const text = normApostrophes(rawText);
   const fields: ParsedField[] = [];
   const missing: Question[] = [];
 

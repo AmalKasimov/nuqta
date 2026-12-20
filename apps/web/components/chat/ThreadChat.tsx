@@ -1,9 +1,10 @@
 "use client";
 // S8: чат места. Тред threadId, контекст {placeId, measurementId?, format?} из query уходит с первым сообщением (docs/09).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Chip, IconButton, Skeleton, cx, useT, useToast } from "@nuqta/ui-kit";
-import type { CardAction, ChatContext, Format, MeasurementDetail, PlaceDetail } from "@nuqta/contracts";
+import type { CardAction, ChatContext, ChatSlotsEvent, Format, MeasurementDetail, PlaceDetail, Slots } from "@nuqta/contracts";
+import { initialThreadSlots, saveThreadSlots } from "@/lib/chat/threadSlots";
 import { Composer, Glow } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { NuqtaApiError } from "@/lib/api";
@@ -35,7 +36,17 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
   const [attempt, setAttempt] = useState(0);
   const [summary, setSummary] = useState<{ place: PlaceDetail; measurement: MeasurementDetail | null; format?: Format } | null>(null);
 
-  const chat = useChat({ threadId, getContext: () => ctx });
+  // Слоты треда (формат, профиль бизнеса) ходят туда-обратно с каждым сообщением: сервер без состояния (аудит #4).
+  const slotsRef = useRef<Slots>({});
+  const storage = () => (typeof window !== "undefined" ? window.sessionStorage : null);
+  useEffect(() => {
+    slotsRef.current = initialThreadSlots(threadId, qFormat, storage());
+  }, [threadId, qFormat]);
+  const onSlots = useCallback((e: ChatSlotsEvent) => {
+    slotsRef.current = e.slots;
+    saveThreadSlots(threadId, e.slots, storage());
+  }, [threadId]);
+  const chat = useChat({ threadId, getContext: () => ctx, getSlots: () => slotsRef.current, onSlots });
   const { messages, setMessages, pending, send, retry } = chat;
   const { ref: feedRef, toBottom, reveal } = useAutoScroll<HTMLDivElement>();
 
@@ -60,7 +71,10 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
           setLoad("missing");
           return;
         }
-        if (!th) setCtx({ placeId, ...(measurementId ? { measurementId } : {}), ...(qFormat ? { format: qFormat } : {}) });
+        // Формат треда уходит на сервер: без него место считалось бы кофейней (аудит #3).
+        const threadFormat = th?.format ?? qFormat;
+        setCtx({ placeId, ...(measurementId ? { measurementId } : {}), ...(threadFormat ? { format: threadFormat } : {}) });
+        if (threadFormat && !slotsRef.current.format) slotsRef.current = { ...slotsRef.current, format: threadFormat };
         setMessages(hist.messages.filter((m) => m.role === "bot" || m.text.trim()).map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards })));
         setLoad("ready");
         requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));

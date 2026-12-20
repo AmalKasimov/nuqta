@@ -9,6 +9,7 @@ type Dict = {
   startDate: { text: string; short: string; tomorrow: string; dayAfter: string; monday: string };
   simulate: { text: string; button: string };
   showResults: string;
+  skip: string;
 };
 
 export const INTERVIEW: Record<Lang, Dict> = {
@@ -40,6 +41,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     startDate: { text: "Когда начать замер?", short: "Когда начать?", tomorrow: "Завтра", dayAfter: "Послезавтра", monday: "С понедельника" },
     simulate: { text: "Замер заказан. Показать, как будет выглядеть результат?", button: "Перемотать до результата (демо)" },
     showResults: "Хватит, покажи",
+    skip: "Не знаю",
   },
   uz: {
     format: { text: "Qanday biznes ochyapsiz?", options: [
@@ -69,6 +71,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     startDate: { text: "O'lchovni qachon boshlaymiz?", short: "Qachon boshlaymiz?", tomorrow: "Ertaga", dayAfter: "Indinga", monday: "Dushanbadan" },
     simulate: { text: "O'lchov buyurtma qilindi. Natija qanday ko'rinishini ko'rsataymi?", button: "Natijagacha o'tkazish (demo)" },
     showResults: "Yetarli, ko'rsat",
+    skip: "Bilmayman",
   },
 };
 
