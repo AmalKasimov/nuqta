@@ -13,6 +13,8 @@ const FORMATS: Format[] = ["coffee", "lavash", "pharmacy", "minimarket"];
 
 /** Именованные точки демо: адрес не центр ячейки, а конкретная дверь. */
 export const PINNED: Record<string, { cellId: string; lat: number; lon: number; title: string; measurementId?: string }> = {
+  // Демо-паспорт арендодателя (packages/fixtures/data/passport-katortol-12.json); та же ячейка, что у EVOS — EVOS ниже, он и остаётся местом ячейки.
+  "katortol-12": { cellId: "C01395", lat: 41.27941, lon: 69.19804, title: "Катортол, 12", measurementId: "ms-demo-katortol-7d" },
   "evos-chilanzar": { cellId: "C01395", lat: 41.27941, lon: 69.19804, title: "EVOS Chilanzar", measurementId: "ms-demo-evos-7d" },
 };
 const PINNED_BY_CELL = new Map(Object.entries(PINNED).map(([id, p]) => [p.cellId, id]));
