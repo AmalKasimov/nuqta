@@ -10,7 +10,8 @@ import {
   createSupabaseLimiter, sessionCookie, sessionFromCookie, type RateLimiter, type TokenBudget,
 } from "@/lib/rate-limit";
 import type { LlmClient } from "./live";
-import { nominatimGeocoder, nominatimSuggest, parseRequest, type GeoSuggest } from "./parse";
+import { streetGeocoder, streetSuggest } from "@/lib/geo/geocode";
+import { parseRequest, type GeoSuggest } from "./parse";
 import { t } from "./prompts/strings";
 import { chatTurn, defaultDeps, encodeSse, type ChatDeps } from "./turn";
 
@@ -27,9 +28,13 @@ function chatBudget(env: Record<string, string | undefined> = process.env): Toke
   return (g.__nuqtaChatBudget ??= resolveKind() === "supabase" ? createSupabaseBudget(createSupabaseClient(), limit) : createMemoryBudget(limit, wallClockMs));
 }
 
+const gg = globalThis as { __nuqtaGeocoder?: ReturnType<typeof streetGeocoder> };
+/** Один геокодер на процесс: кэш адресов и очередь к Nominatim (ориентиры) общие. */
+const sharedGeocoder = () => (gg.__nuqtaGeocoder ??= streetGeocoder());
+
 export function routeDeps(): ChatDeps {
   const d = defaultDeps();
-  return { ...d, llm: createLlm(), geocode: nominatimGeocoder(), limiter: chatLimiter(), budget: chatBudget() };
+  return { ...d, llm: createLlm(), geocode: sharedGeocoder(), limiter: chatLimiter(), budget: chatBudget() };
 }
 
 /** Модель с учётом токенов: каждый ответ Claude прибавляет input+output к дневному бюджету сервиса. */
@@ -138,9 +143,9 @@ export async function handleGeocode(req: Request, suggest: GeoSuggest = defaultS
   return Response.json(GeocodeResponse.parse({ results }), { headers: { "cache-control": "public, max-age=3600" } });
 }
 const gs = globalThis as { __nuqtaSuggest?: GeoSuggest };
-const defaultSuggest = () => (gs.__nuqtaSuggest ??= nominatimSuggest());
+const defaultSuggest = () => (gs.__nuqtaSuggest ??= streetSuggest());
 
-export async function handleParse(req: Request, deps: Pick<ChatDeps, "geocode"> = { geocode: nominatimGeocoder() }): Promise<Response> {
+export async function handleParse(req: Request, deps: Pick<ChatDeps, "geocode"> = { geocode: sharedGeocoder() }): Promise<Response> {
   try {
     const { text } = ParseRequestBody.parse(await req.json().catch(() => null));
     const lang = new URL(req.url).searchParams.get("lang") === "uz" ? "uz" : "ru";

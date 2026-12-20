@@ -7,6 +7,8 @@ const DATA_FILES = [
   "../../data/districts_tashkent.csv",
   "../../data/raw/derived/points.json",
   "../../data/raw/derived/cell_population.csv",
+  "../../data/raw/derived/streets.json",
+  "../../data/raw/derived/houses.json",
 ];
 
 const config: NextConfig = {

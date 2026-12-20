@@ -57,11 +57,12 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 /** Короткая подпись найденного места: улица, дом, район — чтобы человек видел, какую точку взяли. */
 const shortPlace = (displayName: string) => displayName.split(",").map((x) => x.trim()).filter((x) => x && !/^\d{6}$/.test(x)).slice(0, 4).join(", ");
 
-async function locate(slots: Slots, geocode?: Geocoder): Promise<{ slots: Slots; failed: boolean; found?: string }> {
+async function locate(slots: Slots, geocode?: Geocoder): Promise<{ slots: Slots; failed: boolean; found?: string; options?: string[] }> {
   if (!slots.address || slots.point || !geocode) return { slots, failed: false };
   const hit = await geocode(slots.address).catch(() => null);
-  if (hit?.lat === undefined || hit.lon === undefined) return { slots, failed: true };
-  return { slots: { ...slots, point: { lat: hit.lat, lon: hit.lon } }, failed: false, found: shortPlace(hit.displayName) };
+  if (hit?.lat === undefined || hit.lon === undefined) return { slots, failed: true, ...(hit?.options?.length ? { options: hit.options } : {}) };
+  const found = shortPlace(hit.displayName) + (hit.approx ? " ≈" : "");
+  return { slots: { ...slots, point: { lat: hit.lat, lon: hit.lon } }, failed: false, found };
 }
 
 /** Фаза анализа: карточки по слотам. */
@@ -94,20 +95,20 @@ async function analyze(ctx: FlowCtx, slots: Slots): Promise<FlowResult> {
 }
 
 /** Интервью: обновить слоты, задать следующий вопрос или перейти к анализу. */
-async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { retryAddress?: boolean; found?: string } = {}): Promise<FlowResult> {
+async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { retryAddress?: boolean; found?: string; addressOptions?: string[] } = {}): Promise<FlowResult> {
   const r = await interviewInner(ctx, slots, force, flags);
   if (!flags.found) return r;
   const note = INTERVIEW[ctx.lang].addressFound.replace("{place}", flags.found);
   return { ...r, text: r.text ? `${note}\n\n${r.text}` : note };
 }
 
-async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags: { retryAddress?: boolean }): Promise<FlowResult> {
+async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags: { retryAddress?: boolean; addressOptions?: string[] }): Promise<FlowResult> {
   const asked = askedSinceResult(ctx.history);
   const slot = force ? null : nextSlot(slots, asked);
   const mustAsk = !canAnalyze(slots);
   if (slot || mustAsk) {
     const which = slot ?? (slots.mode === "landlord" ? (!slots.address ? "address" : !slots.areaM2 ? "areaM2" : "freeFrom") : slots.mode === "address" && !slots.point ? "address" : "format");
-    const card = questionCard(ctx.newId(), which, ctx.lang, ctx.today, { retryAddress: flags.retryAddress, otherFormat: slots.format === "other" });
+    const card = questionCard(ctx.newId(), which, ctx.lang, ctx.today, { retryAddress: flags.retryAddress, addressOptions: flags.addressOptions, otherFormat: slots.format === "other" });
     return { text: card.type === "question" ? card.text : "", cards: [card], slots: progress(slots, "collect") };
   }
   return analyze(ctx, slots);
@@ -134,7 +135,7 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
         slots = applyAnswer(slots, slot, value);
         const loc = await locate(slots, ctx.geocode);
         slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
-        return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found });
+        return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options });
       }
       case "show_results": return interview(ctx, slots, true);
       case "edit_field": {
@@ -200,7 +201,7 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
   }
   const loc = await locate(slots, ctx.geocode);
   slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
-  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found });
+  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options });
 }
 
 

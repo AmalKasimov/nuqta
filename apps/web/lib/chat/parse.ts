@@ -6,8 +6,8 @@ import {
 } from "./prompts/lexicon";
 import { STRINGS, t } from "./prompts/strings";
 
-export type GeoHit = { displayName: string; district?: string; lat?: number; lon?: number };
-export type Geocoder = (query: string) => Promise<GeoHit | null>;
+export type { GeoHit, Geocoder } from "@/lib/geo/geocode";
+import type { Geocoder } from "@/lib/geo/geocode";
 
 const FORMATS = Object.keys(FORMAT_WORDS) as Format[];
 

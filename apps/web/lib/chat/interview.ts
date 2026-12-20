@@ -125,7 +125,7 @@ export function startDateChips(today: Date, lang: Lang) {
   ];
 }
 
-export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date, opts: { retryAddress?: boolean; otherFormat?: boolean } = {}): Card {
+export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date, opts: { retryAddress?: boolean; addressOptions?: string[]; otherFormat?: boolean } = {}): Card {
   const d = INTERVIEW[lang];
   if (slot === "freeFrom") {
     const nextMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
@@ -135,6 +135,10 @@ export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date
     ] };
   }
   const q = d[slot];
+  if (slot === "address" && opts.addressOptions?.length) {
+    // Несколько похожих улиц — кнопками, человек выбирает свою, а не гадает, как написать.
+    return { type: "question", id, slot, text: d.addressPick, allowFree: true, options: opts.addressOptions.map((o) => ({ label: o, value: o })) };
+  }
   const text = slot === "address" && opts.retryAddress ? d.addressRetry : slot === "format" && opts.otherFormat ? d.formatOther : q.text;
   const options = slot === "format" && opts.otherFormat ? q.options.filter((o) => o.value !== "other") : q.options;
   return { type: "question", id, slot, text, options, allowFree: true };
