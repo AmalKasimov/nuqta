@@ -58,7 +58,11 @@ describe("streetGeocoder (без сети)", () => {
     expect(await geo("Катартал 14")).toMatchObject({ lat: 41.2805, approx: true });
   });
   it("подсказки под полем — из справочника", async () => {
-    const s = await streetSuggest({ streets: () => streets, houses: () => HOUSES })("2-я Катартал 38а");
-    expect(s[0]).toMatchObject({ label: "Qatortol 2-ko'chasi, 38a", lat: 41.28775 });
+    const s = await streetSuggest({ streets: () => streets, houses: () => HOUSES, districtOf: () => "Chilonzor" })("Qatortol 2 38a");
+    expect(s[0]).toMatchObject({ label: "Qatortol 2-ko'chasi, 38a", district: "Chilonzor", lat: 41.28775 });
+  });
+  it("запрос кириллицей — название кириллицей (name:ru из OSM), район под каждой подсказкой", async () => {
+    const s = await streetSuggest({ streets: () => streets, houses: () => HOUSES, districtOf: () => "Chilonzor" })("2-я Катартал 38а");
+    expect(s[0]).toMatchObject({ label: "2-я улица Катартал, 38a", district: "Chilonzor", lat: 41.28775 });
   });
 });

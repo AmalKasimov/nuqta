@@ -2,7 +2,8 @@
 // Итог один из трёх: точка (дом найден или середина улицы, если дома нет в OSM), варианты улиц на выбор, или ничего.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { findDataDir } from "@nuqta/places/node";
+import { cellAt } from "@nuqta/places";
+import { findDataDir, loadWorld } from "@nuqta/places/node";
 import { landmarkPhrase, landmarkQueries } from "./landmark";
 import { buildStreets, fold, isClear, matchStreets, parseAddress, type Street, type StreetMatch, type StreetRow } from "./address";
 
@@ -140,21 +141,39 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
 
 export type Suggestion = { label: string; district?: string; lat: number; lon: number };
 
-/** Подсказки под полем адреса — из справочника, без внешних запросов: улица (и дом, если он есть в OSM). */
-export function streetSuggest(opts: { streets?: () => Street[]; houses?: () => Houses } = {}) {
+/** Район точки по гриду 500 м (канонический, как в API мест: «Chilonzor»). Нет данных — undefined. */
+function gridDistrict(lat: number, lon: number): string | undefined {
+  try {
+    return cellAt(loadWorld(), lat, lon)?.district || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Подсказки под полем адреса — из справочника, без внешних запросов: улица (и дом, если он есть в OSM) + район точки,
+ * чтобы человек видел, если улица нашлась не в том районе (QA 20.12: «Бунёдкор 5» → Бектемир). Запрос кириллицей —
+ * название кириллицей, где оно есть в OSM.
+ */
+export function streetSuggest(opts: { streets?: () => Street[]; houses?: () => Houses; districtOf?: (lat: number, lon: number) => string | undefined } = {}) {
   const streets = opts.streets ?? (() => loadStreets());
   const houses = opts.houses ?? (() => loadHouses());
+  const districtOf = opts.districtOf ?? gridDistrict;
   return async (query: string): Promise<Suggestion[]> => {
     const p = parseAddress(query);
     const house = p.house ? houseKey(p.house) : null;
+    const cyrQuery = /[а-яёўқғҳ]/i.test(query);
     const seen = new Set<string>();
     const out: Suggestion[] = [];
     for (const m of matchStreets(streets(), p, 6)) {
       const h = house ? (houses()[m.street.name] ?? []).find((x) => houseKey(x[0]) === house) : undefined;
-      const label = h ? `${m.street.name}, ${h[0]}` : m.street.name;
+      const name = cyrQuery && m.street.cyr ? m.street.cyr : m.street.name;
+      const label = h ? `${name}, ${h[0]}` : name;
       if (seen.has(label)) continue;
       seen.add(label);
-      out.push(h ? { label, lat: h[1], lon: h[2] } : { label, lat: m.street.lat, lon: m.street.lon });
+      const [lat, lon] = h ? [h[1], h[2]] : [m.street.lat, m.street.lon];
+      const district = districtOf(lat, lon);
+      out.push({ label, ...(district ? { district } : {}), lat, lon });
       if (out.length === 3) break;
     }
     return out;

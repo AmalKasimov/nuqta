@@ -7,7 +7,8 @@ export type StreetRow = [name: string, lat: number, lon: number, aliases: string
 /** Вид улицы: основная, проезд (o'tish, проезд, yo'li), тупик (berk, тупик). Одно имя часто у всех трёх. */
 export type StreetKind = "main" | "pass" | "dead";
 type Key = { core: string; lane: number | null; kind: StreetKind; old: boolean };
-export type Street = { name: string; lat: number; lon: number; keys: Key[] };
+/** cyr — кириллическое название из OSM (name:ru), если есть: подсказки русскому интерфейсу. */
+export type Street = { name: string; lat: number; lon: number; keys: Key[]; cyr?: string };
 export type ParsedAddress = { street: string; core: string; lane: number | null; kind: StreetKind; house: string | null };
 export type StreetMatch = { street: Street; score: number };
 
@@ -78,7 +79,8 @@ export function buildStreets(rows: readonly StreetRow[]): Street[] {
         if (k.core && !keys.has(id)) keys.set(id, { ...k, old });
       }
     }
-    return { name, lat, lon, keys: [...keys.values()] };
+    const cyr = [name, ...aliases].find((x) => /[а-яё]/i.test(x));
+    return { name, lat, lon, keys: [...keys.values()], ...(cyr ? { cyr } : {}) };
   });
 }
 

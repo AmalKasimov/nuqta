@@ -43,7 +43,6 @@ export function MainChat() {
   const [restoring, setRestoring] = useState(false);
   const [input, setInput] = useState("");
   const [focused, setFocused] = useState(false);
-  const [picked, setPicked] = useState<{ hit: GeocodeHit; text: string } | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachBusy, setAttachBusy] = useState<AttachKind | null>(null);
@@ -177,7 +176,6 @@ export function MainChat() {
     if (pending) return;
     const switched = m !== mode;
     setModeState(m);
-    setPicked(null);
     if (switched && (messages.length > 0 || loadStash(m))) {
       // У каждого режима свой диалог: текущий прячем, диалог другого режима возвращаем (или начинаем новый).
       saveStash(mode, messages.length ? { state: state.current, messages } : null);
@@ -223,11 +221,6 @@ export function MainChat() {
 
   const submit = (text: string) => {
     if (pending) return;
-    if (picked && text === picked.text) {
-      state.current = { ...state.current, slots: { ...state.current.slots, mode: "address", address: text, point: { lat: picked.hit.lat, lon: picked.hit.lon } } };
-      persist();
-    }
-    setPicked(null);
     setInput("");
     dispatch({ message: text });
   };
@@ -282,7 +275,7 @@ export function MainChat() {
   const slots: Slots = state.current.slots;
   const started = messages.length > 0;
   const wantsAddress = mode === "address" && !slots.point && !pending;
-  const geo = useGeocode(input, wantsAddress && !picked);
+  const geo = useGeocode(input, wantsAddress);
   const suggesting = !!geo && input.trim().length >= 3;
   const collecting = progress?.phase === "collect";
   // S1: до диалога режим внизу над полем (как на рефе); в диалоге и при подсказках адреса — под шапкой (S2–S4).
@@ -300,12 +293,14 @@ export function MainChat() {
       ? t("chat.composer.free")
       : t("chat.composer.afterResult");
 
+  // Тап по подсказке сразу отправляет адрес (docs/01 S2): точка подсказки идёт в слоты, текст — с районом.
   const pick = (h: GeocodeHit) => {
+    if (pending) return;
     const text = [h.label, districtLabel(t, h.district)].filter(Boolean).join(", ");
-    setPicked({ hit: h, text });
-    setInput(text);
-    // поле остаётся в фокусе: «отправить» одним нажатием (и клавиатура не прячется)
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("[data-chat-dock] textarea")?.focus());
+    state.current = { ...state.current, slots: { ...state.current.slots, mode: "address", address: text, point: { lat: h.lat, lon: h.lon } } };
+    persist();
+    setInput("");
+    dispatch({ message: text });
   };
 
   return (
@@ -398,10 +393,7 @@ export function MainChat() {
         <Composer
           dock={false}
           value={input}
-          onChange={(v) => {
-            setInput(v);
-            if (picked && v !== picked.text) setPicked(null);
-          }}
+          onChange={setInput}
           onSubmit={submit}
           onAdd={() => setAttachOpen((o) => !o)}
           placeholder={placeholder}
