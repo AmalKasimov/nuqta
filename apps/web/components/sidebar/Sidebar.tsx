@@ -13,9 +13,8 @@ import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { useLocaleState } from "@/lib/i18n";
 import { buildRows, type PlaceRow } from "./rows";
+import { resetMain } from "@/components/chat/storage";
 
-/** Слоты главного чата (fe-a): очищаем при «Новой проверке», кладём mode: landlord для «Сдаю помещение». */
-export const SLOTS_KEY = "nq_slots";
 /** id своего паспорта помещения, если он уже создан (fe-b кладёт после POST /api/passports). */
 export const PASSPORT_KEY = "nq_passport";
 
@@ -51,14 +50,14 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     router.push(href);
   };
   const newCheck = () => {
-    window.sessionStorage.removeItem(SLOTS_KEY);
+    resetMain();
     onNavigate();
     router.push(routes.home());
     router.refresh();
   };
   const landlord = () => {
     if (passportId) return go(routes.passport(passportId));
-    window.sessionStorage.setItem(SLOTS_KEY, JSON.stringify({ mode: "landlord" }));
+    resetMain({ mode: "landlord" });
     onNavigate();
     router.push(routes.home());
     router.refresh();

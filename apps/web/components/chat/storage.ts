@@ -22,3 +22,8 @@ export function saveMain(s: MainState) {
     /* приватный режим: без восстановления */
   }
 }
+
+/** Новая проверка (сайдбар): чистая лента с этого момента; slots — стартовые (например, mode: landlord). */
+export function resetMain(slots: Slots = { mode: "pick" }) {
+  saveMain({ slots, since: new Date().toISOString() });
+}

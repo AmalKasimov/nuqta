@@ -6,7 +6,6 @@ import type { Card, CardAction, PlaceDetail } from "@nuqta/contracts";
 import { MapView } from "@/components/map";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useChatActions } from "../ChatActions";
-import { fullAddress } from "../format";
 import { CardShell } from "./Shell";
 import { FactList, Sources } from "./FactList";
 
@@ -54,7 +53,7 @@ export function PlaceCard({ card }: { card: P }) {
       <div className="flex flex-col gap-0.5">
         <p className="text-[22px] font-bold leading-tight">{p.title}</p>
         <div className="flex min-h-6 flex-wrap items-baseline gap-x-2 text-[15px] text-ink-2">
-          {detail ? <span>{fullAddress(t, detail.address, detail.district)}</span> : !failed && <Skeleton width="60%" />}
+          {detail ? <span>{detail.areaLine}</span> : !failed && <Skeleton width="60%" />}
         </div>
         <p className="text-[15px] font-medium text-accent-ink tabular-nums">{t("chat.score", { n: p.score })}</p>
       </div>

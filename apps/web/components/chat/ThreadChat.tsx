@@ -13,7 +13,6 @@ import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
 import { ErrorRow } from "./ErrorRow";
-import { fullAddress } from "./format";
 import { actionHref } from "./navigate";
 import { useAutoScroll } from "./useAutoScroll";
 import { useChat } from "./useChat";
@@ -66,7 +65,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
         if (!alive) return;
         setHead({
           title: th?.title ?? place?.title ?? "",
-          sub: place ? fullAddress(t, place.address, place.district) : undefined,
+          sub: place ? place.areaLine : undefined,
           status: meas?.status,
         });
       } catch (e) {

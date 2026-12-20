@@ -148,7 +148,7 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
         const id = str(p.placeId), days = Number(p.days), date = str(p.startDate);
         if (!id || !days) break;
         if (date) return orderMeasure(ctx, id, days, date, phase());
-        return reply([startDateCard(newId(), lang, ctx.today, { placeId: id, days })], INTERVIEW[lang].startDate.short);
+        return reply([startDateCard(newId(), lang, ctx.today, { placeId: id, days })], INTERVIEW[lang].startDate.text);
       }
       case "simulate_measure": {
         const id = str(p.measurementId);

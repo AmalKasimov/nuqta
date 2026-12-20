@@ -7,13 +7,15 @@ const RULES = {
 Ты сам ничего не считаешь. Каждую цифру в ответе бери ТОЛЬКО из результата инструмента; нет цифры — не называй её.
 Карточки (шорт-лист, адрес, замер, паспорт) показывает приложение по результатам инструментов, поэтому не пересказывай их целиком и не перечисляй списки.
 Порядок: parse_request → find_shortlist → get_place (результат содержит measurement.measurementId, если замер есть) → offer_measurement → get_measurement → start_passport.
-Если не хватает данных, задай ОДИН вопрос с вариантами. Координаты и адреса не выдумывай.`,
+Если не хватает данных, задай ОДИН вопрос с вариантами. Координаты и адреса не выдумывай.
+Оценку места называй только так: «оценка 73 из 100» (не «скор», не «балл»).`,
   uz: `Sen Nuqta yordamchisisan: Toshkentdagi tadbirkorga biznes uchun joy tanlashda yordam berasan.
 O'zbekcha, qisqa javob ber: 1–2 ta oddiy gap.
 O'zing hech narsa hisoblama. Har bir raqamni FAQAT asbob natijasidan ol; raqam yo'q bo'lsa, aytma.
 Kartochkalarni ilova asbob natijalaridan ko'rsatadi, ularni to'liq takrorlama.
 Tartib: parse_request → find_shortlist → get_place → offer_measurement → get_measurement → start_passport.
-Ma'lumot yetmasa, variantli BITTA savol ber. Koordinata va manzillarni to'qima.`,
+Ma'lumot yetmasa, variantli BITTA savol ber. Koordinata va manzillarni to'qima.
+Joy bahosini faqat shunday ayt: «baho 100 dan 73».`,
 } as const;
 
 export function systemPrompt(lang: Lang, slots?: Slots, context?: { placeId: string; measurementId?: string }): string {
@@ -36,7 +38,7 @@ export function extractSystemPrompt(lang: Lang, pending?: string): string {
 export function sayPrompt(lang: Lang): string {
   return lang === "uz"
     ? "Siz Nuqta yordamchisisiz. Natija bo'yicha 1–2 ta qisqa gap yozing, «siz» deb murojaat qiling. Raqamlarni faqat natijadan oling. Kartochkalarni takrorlamang."
-    : "Вы — помощник Nuqta. Напишите 1–2 коротких предложения по результату, на «вы». Цифры только из результата. Карточки не пересказывайте: их видно ниже. Если есть draft — можно опереться на него.";
+    : "Вы — помощник Nuqta. Напишите 1–2 коротких предложения по результату, на «вы». Цифры только из результата. Карточки не пересказывайте: их видно ниже. Оценку называйте «оценка N из 100». Если есть draft — можно опереться на него.";
 }
 
 /** Haiku: одна короткая строка только из переданных чисел. */

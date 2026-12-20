@@ -43,7 +43,12 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
         ml.setWorkerUrl(`${location.origin}/maplibre/maplibre-gl-worker.mjs`);
         m = new ml.Map({ container: box.current, style: STYLE_URL, center, zoom, interactive, attributionControl: { compact: true } });
         map.current = m;
-        m.on("load", () => !cancelled && setReady(true));
+        m.on("load", () => {
+          if (cancelled) return;
+          // Компактная атрибуция MapLibre стартует раскрытой и закрывает мини-карты: сворачиваем, кнопка «i» остаётся.
+          box.current?.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
+          setReady(true);
+        });
         m.on("error", (e) => {
           if (!cancelled && !m?.loaded() && String(e.error?.message ?? "").match(/webgl|context/i)) setFailed(true);
         });

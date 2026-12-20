@@ -1,9 +1,10 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
-import { ease, press, useReducedMotion, useT, cx } from "@nuqta/ui-kit";
+import { ease, press, useLocale, useReducedMotion, useT, cx } from "@nuqta/ui-kit";
 import { ArrowUpIcon, MicIcon, PlusIcon } from "../icons";
 import { useKeyboardInset } from "./useKeyboardInset";
+import { useDictation } from "./useDictation";
 
 export interface ComposerProps {
   placeholder?: string;
@@ -37,6 +38,11 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
   const ta = useRef<HTMLTextAreaElement>(null);
   const dockRef = useKeyboardInset<HTMLDivElement>();
   const hasText = value.trim().length > 0;
+  const locale = useLocale();
+  const dictation = useDictation(locale === "uz" ? "uz-UZ" : "ru-RU", (text) => set(value.trim() ? `${value.trim()} ${text}` : text));
+  // Микрофон: свой обработчик или голосовой ввод браузера; нет ни того ни другого — только стрелка отправки.
+  const micAvailable = Boolean(onMic) || dictation.supported;
+  const showMic = !hasText && micAvailable;
 
   useLayoutEffect(() => {
     const el = ta.current;
@@ -74,14 +80,16 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
         className,
       )}
     >
-      <button
-        type="button"
-        aria-label={t("shell.composer.add")}
-        onClick={onAdd}
-        className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-sunken text-ink active:scale-[0.97]"
-      >
-        <PlusIcon />
-      </button>
+      {onAdd && (
+        <button
+          type="button"
+          aria-label={t("shell.composer.add")}
+          onClick={onAdd}
+          className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-sunken text-ink active:scale-[0.97]"
+        >
+          <PlusIcon />
+        </button>
+      )}
       <textarea
         ref={ta}
         rows={1}
@@ -104,18 +112,22 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
       />
       <motion.button
         type="button"
-        aria-label={hasText ? t("shell.composer.send") : t("shell.composer.mic")}
-        onClick={hasText ? submit : onMic}
-        disabled={disabled}
+        aria-label={showMic ? t("shell.composer.mic") : t("shell.composer.send")}
+        aria-pressed={showMic ? dictation.listening : undefined}
+        onClick={showMic ? (onMic ?? dictation.toggle) : submit}
+        disabled={disabled || (!showMic && !hasText)}
         className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-pill text-ink"
         {...press}
       >
         <span aria-hidden="true" className="absolute inset-0 rounded-pill bg-sunken" />
-        <motion.span aria-hidden="true" className="absolute inset-0 rounded-pill bg-accent" initial={false} animate={{ opacity: hasText ? 1 : 0 }} transition={{ duration: reduced ? 0 : MORPH }} />
-        <motion.span className="absolute" {...fade(!hasText)}>
+        <motion.span aria-hidden="true" className="absolute inset-0 rounded-pill bg-accent" initial={false} animate={{ opacity: hasText || dictation.listening ? 1 : 0 }} transition={{ duration: reduced ? 0 : MORPH }} />
+        {dictation.listening && !reduced && (
+          <motion.span aria-hidden="true" className="absolute inset-0 rounded-pill bg-accent" initial={{ opacity: 0.5, scale: 1 }} animate={{ opacity: 0, scale: 1.6 }} transition={{ duration: 1, repeat: Infinity, ease: ease.out }} />
+        )}
+        <motion.span className={cx("absolute", dictation.listening && "text-on-accent")} {...fade(showMic)}>
           <MicIcon />
         </motion.span>
-        <motion.span className="absolute text-on-accent" {...fade(hasText)}>
+        <motion.span className={cx("absolute", hasText ? "text-on-accent" : "text-ink-3")} {...fade(!showMic)}>
           <ArrowUpIcon />
         </motion.span>
       </motion.button>
