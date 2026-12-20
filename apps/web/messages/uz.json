@@ -44,5 +44,25 @@
   },
   "toast": {
     "offline": "Aloqa yoʻq"
+  },
+  "profile": {
+    "title": "Profil",
+    "guest": "Mehmon",
+    "local": "Faqat shu qurilmada saqlanadi",
+    "about": "Siz haqingizda",
+    "name": "Ism",
+    "namePh": "Sizga qanday murojaat qilaylik",
+    "occupation": "Nima bilan shug'ullanasiz",
+    "occupationPh": "Masalan, barista yoki o'z do'koningiz",
+    "business": "Qanday biznes ochmoqchisiz",
+    "businessHint": "Chat formatni shu yerdan oladi va qayta so'ramaydi.",
+    "district": "Tuman",
+    "districtHint": "Ixtiyoriy",
+    "districtAny": "Hali bilmayman",
+    "settings": "Sozlamalar",
+    "lang": "Til",
+    "clear": "Tarixni tozalash",
+    "clearHint": "Shu qurilmadagi suhbatlar va joylar ro'yxati qaytadan boshlanadi. Profil saqlanib qoladi.",
+    "clearConfirm": "Tozalash uchun yana bir marta bosing"
   }
 }

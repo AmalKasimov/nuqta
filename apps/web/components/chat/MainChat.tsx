@@ -17,6 +17,7 @@ import { ProgressBar } from "./ProgressBar";
 import { districtLabel } from "./format";
 import { actionHref } from "./navigate";
 import { loadMain, saveMain, type MainState } from "./storage";
+import { rememberFormat, seedSlotsFromProfile } from "./profileSync";
 import { useAutoScroll } from "./useAutoScroll";
 import { useChat } from "./useChat";
 import { useOpenThread } from "./useOpenThread";
@@ -50,6 +51,7 @@ export function MainChat() {
     (e: ChatSlotsEvent) => {
       state.current = { ...state.current, slots: { ...e.slots, mode: e.slots.mode ?? state.current.slots.mode }, progress: { filled: e.filled, total: e.total, phase: e.phase } };
       setProgress(state.current.progress);
+      rememberFormat(state.current.slots);
       persist();
     },
     [persist],
@@ -67,12 +69,12 @@ export function MainChat() {
   useEffect(() => {
     const saved = loadMain();
     if (!saved) {
-      state.current = { slots: { mode: "pick" }, since: new Date(Date.now() - 2000).toISOString() };
+      state.current = { slots: seedSlotsFromProfile({ mode: "pick" }), since: new Date(Date.now() - 2000).toISOString() };
       persist();
       setRestoring(false);
       return;
     }
-    state.current = saved;
+    state.current = saved.progress ? saved : { ...saved, slots: seedSlotsFromProfile(saved.slots) };
     if (saved.progress) setRestoring(true);
     setModeState(saved.slots.mode === "address" ? "address" : "pick");
     setProgress(saved.progress);
@@ -198,7 +200,7 @@ export function MainChat() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
-          <Header onMenu={openMenu} onAvatar={openMenu} />
+          <Header onMenu={openMenu} />
           {switchTop && (
             <motion.div layoutId="mode-switch" transition={switchMove} data-block="mode-switch" className="px-[var(--screen-pad)]">
               <ModeSwitch value={mode} onChange={setMode} />
