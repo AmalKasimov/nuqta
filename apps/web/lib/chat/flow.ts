@@ -14,6 +14,8 @@ import { INTERVIEW } from "./prompts/interview-text";
 import { INTENT, ordinalIndex } from "./prompts/lexicon";
 import { fmtNum, t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
+import { salesBotOn } from "@/lib/flags";
+import * as sales from "./sales";
 
 export type FlowCtx = {
   data: DataSource; sessionId: string; lang: Lang; newId: () => string; today: Date; history: StoredMessage[];
@@ -29,6 +31,8 @@ export type FlowResult = {
   analyzed?: unknown;
   /** Свободный текст после анализа — отдать Sonnet с инструментами. */
   freeform?: boolean;
+  /** КП на замер (amal-patch-02): turn.ts просит Sonnet переписать текст и pitch, числа проверяются. */
+  sales?: { offer: sales.Offer; placeTitle?: string };
 };
 
 const ANALYSIS_CARDS = new Set<Card["type"]>(["shortlist", "place", "passport", "measure_result", "measure_offer"]);
@@ -115,6 +119,105 @@ async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags:
 }
 
 export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult> {
+  if (!salesBotOn()) return baseTurn(ctx, message, action, incoming);
+  const s = await salesTurn(ctx, message, action, incoming);
+  if (s) return s;
+  return offerProfileAfterResult(ctx, await baseTurn(ctx, message, action, incoming));
+}
+
+// ── amal-patch-02: бот-консультант (docs/11), только при SALES_BOT ──────────────────────────────────────────
+
+/** Где ставить камеру: место из чата места, последняя карточка места или первое место шорт-листа. */
+function targetPlace(ctx: FlowCtx): { placeId: string; title?: string } | undefined {
+  if (ctx.context?.placeId) return { placeId: ctx.context.placeId };
+  const pl = lastOf(ctx.history, "place");
+  if (pl) return { placeId: pl.place.placeId, title: pl.place.title };
+  const sl = lastOf(ctx.history, "shortlist");
+  const top = sl?.places[0];
+  return top ? { placeId: top.placeId, title: top.title } : undefined;
+}
+const askedProfileOffer = (h: StoredMessage[]) => cardsOf(h).some((c) => c.type === "question" && c.slot === sales.OFFER_SLOT);
+const extensionOffered = (h: StoredMessage[], measurementId: string) =>
+  cardsOf(h).some((c) => c.type === "measure_offer" && c.measurementId === measurementId);
+
+/** После первого результата один раз спросить «соберу профиль?». Отказ — больше сам не предлагает. */
+function offerProfileAfterResult(ctx: FlowCtx, r: FlowResult): FlowResult {
+  const result = r.cards.some((c) => c.type === "shortlist" || c.type === "place");
+  if (!result || askedProfileOffer(ctx.history) || !sales.nextProfileKey(r.slots.slots.profile)) return r;
+  return { ...r, cards: [...r.cards, sales.profileOfferCard(ctx.newId(), ctx.lang)] };
+}
+
+async function salesTurn(ctx: FlowCtx, message: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult | null> {
+  const { lang, newId } = ctx;
+  let slots: Slots = { ...incoming };
+  const ev = () => progress(slots, "analyze");
+  const ask = (key: sales.ProfileKey): FlowResult => {
+    const card = sales.profileQuestionCard(newId(), key, lang);
+    return { text: card.type === "question" ? card.text : "", cards: [card], slots: ev() };
+  };
+  const step = async (): Promise<FlowResult> => {
+    const key = sales.nextProfileKey(slots.profile);
+    return key ? ask(key) : finishProfile(ctx, slots);
+  };
+  const p = action?.payload ?? {};
+  const simId = action?.kind === "simulate_measure" ? str(p.measurementId) : action?.kind === "answer" && str(p.slot) === "simulate" ? str(p.value) : undefined;
+  if (simId) return simulateWithUpsell(ctx, simId, slots);
+  if (action?.kind === "answer") {
+    const slot = str(p.slot), value = str(p.value);
+    if (slot === sales.OFFER_SLOT) {
+      if (value === "yes") return step();
+      return { text: sales.profileLaterText(lang), cards: [], slots: ev() };
+    }
+    if (slot?.startsWith(`${sales.PROFILE_SLOT}.`) && value) {
+      slots = sales.applyProfileAnswer(slots, slot.slice(sales.PROFILE_SLOT.length + 1), value);
+      return step();
+    }
+    return null;
+  }
+  if (action?.kind === "edit_field" && str(p.key) === "profile") {
+    slots = { ...slots, profile: undefined };
+    return step();
+  }
+  if (action?.kind === "offer_measure" && p.profile) return finishProfile(ctx, slots);
+  if (action?.kind === "order_measure" && str(p.measurementId) && Number(p.extendToDays) === 7) {
+    return { text: sales.extensionDoneText(lang), cards: [], slots: ev() };
+  }
+  if (action) return null;
+  // Свободный текст: ответ на вопрос профиля или «сколько стоит замер / профиль бизнеса».
+  const pending = pendingSlot(ctx.history);
+  if (pending?.startsWith(`${sales.PROFILE_SLOT}.`) && message.trim()) {
+    slots = sales.applyProfileAnswer(slots, pending.slice(sales.PROFILE_SLOT.length + 1), message);
+    return step();
+  }
+  if (hadResult(ctx.history) && sales.SALES_INTENT.test(message)) return step();
+  return null;
+}
+
+/** Результат замера; 3 будних дня, а выходные важны — одно предложение продлить (не чаще раза на замер). */
+async function simulateWithUpsell(ctx: FlowCtx, measurementId: string, slots: Slots): Promise<FlowResult> {
+  const { lang, newId } = ctx;
+  const m = await ctx.data.simulateMeasurement(ctx.sessionId, measurementId, lang);
+  const out: Card[] = [cards.measureResultCard(newId(), m)];
+  const placeId = m.placeId ?? targetPlace(ctx)?.placeId;
+  const upsell = !!placeId && sales.shouldOfferExtension(m, slots) && !extensionOffered(ctx.history, m.measurementId);
+  if (!upsell) return { text: narrate(out, lang), cards: out, slots: progress(slots, "analyze"), analyzed: m };
+  const res = out[0]!;
+  const peakText = res.type === "measure_result" ? res.summary.peak.value : undefined;
+  out.push(sales.extensionCard(newId(), placeId!, m.measurementId, lang));
+  return { text: sales.extensionText(lang, peakText ? String(peakText) : "—"), cards: out, slots: progress(slots, "analyze") };
+}
+
+/** Профиль готов: карточка профиля + КП (measure_offer с ★ и pitch). Текст — шаблон, turn.ts отдаёт его Sonnet. */
+function finishProfile(ctx: FlowCtx, slots: Slots): FlowResult {
+  const { lang, newId } = ctx;
+  const place = targetPlace(ctx);
+  const offer = sales.offerMeasurement(slots, lang);
+  const out: Card[] = [sales.businessProfileCard(newId(), slots, lang, place?.title ?? "", place?.placeId)];
+  if (place) out.push(sales.offerCard(newId(), place.placeId, offer, sales.templatePitch(slots, offer, lang, place.title)));
+  return { text: sales.templateOfferText(offer, lang), cards: out, slots: progress(slots, "analyze"), sales: { offer, placeTitle: place?.title } };
+}
+
+async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | undefined, incoming: Slots): Promise<FlowResult> {
   const { data, lang, newId } = ctx;
   let slots: Slots = { ...incoming };
   const inPlace = !!ctx.context;

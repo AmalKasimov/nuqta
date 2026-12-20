@@ -96,7 +96,8 @@
     "offer": {
       "title": "Eshik oldida kamera bilan o'lchov",
       "choose": "Tanlash: {label}",
-      "order": "Buyurtmani ochish"
+      "order": "Buyurtmani ochish",
+      "recommended": "Tavsiya"
     },
     "measure": {
       "peak": "cho'qqi {v}",
@@ -133,7 +134,8 @@
         "label": "Joy bo‘yicha xulosa",
         "openMeasure": "O‘lchov natijasi",
         "order": "Oqimni kamera bilan tekshirish",
-        "of100": "100 dan {n}"
+        "of100": "100 dan {n}",
+        "rentHint": "OLX e'lonlari bo'yicha: bu taklif narxlari, kelishuv emas"
       },
       "day": "{days} kundan {day}-kun"
     },
@@ -153,6 +155,13 @@
       "geoFailed": "Geolokatsiyani aniqlab bo'lmadi. Manzilni yozing.",
       "geoHere": "Mening joylashuvim",
       "photoFailed": "Suratni yuborib bo'lmadi."
+    },
+    "profile": {
+      "label": "Biznes profili",
+      "assumed": "taxmin",
+      "checks": "Kamera nimani tekshiradi",
+      "order": "O'lchovni tanlash",
+      "edit": "Profilni o'zgartirish"
     }
   }
 }

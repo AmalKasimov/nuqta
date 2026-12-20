@@ -17,3 +17,17 @@ describe.each(modes)("GET /api/places/:id/measure-options [%s]", (mode) => {
     expect((await route.GET(get("/x"), ctx({ id: "nope" }))).status).toBe(404);
   });
 });
+
+describe("SALES_BOT: tariffs in sums", () => {
+  it("3/7/30 days, week recommended, no 1-day option", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("SALES_BOT", "1");
+    const route = await loadRoute("fixtures", () => import("./route"));
+    const res = await route.GET(get("/x"), ctx({ id: EVOS_PLACE_ID }));
+    const body = (await res.json()) as { options: { days: number; priceUzs?: number; recommended?: boolean }[] };
+    expect(body.options.map((o) => o.days)).toEqual([3, 7, 30]);
+    expect(body.options.map((o) => o.priceUzs)).toEqual([490_000, 790_000, 1_990_000]);
+    expect(body.options.find((o) => o.recommended)?.days).toBe(7);
+    vi.unstubAllEnvs();
+  });
+});

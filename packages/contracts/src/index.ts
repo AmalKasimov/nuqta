@@ -95,7 +95,11 @@ export type PlaceSummary = z.infer<typeof PlaceSummary>;
 export const MeasureDays = z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)]);
 export type MeasureDays = z.infer<typeof MeasureDays>;
 /** price — Fact в USD (тариф Nuqta, решение 20.12): $69 / $99 / $158 / $429 за 1 / 3 / 7 / 30 дней, установка $39 включена. */
-export const MeasureOption = z.object({ days: MeasureDays, label: z.string().min(1), gives: z.string().min(1), price: Fact });
+export const MeasureOption = z.object({
+  days: MeasureDays, label: z.string().min(1), gives: z.string().min(1), price: Fact,
+  /** amal-patch-02 (за флагом SALES_BOT): id тарифа, цена в сумах, «Рекомендуем ★». */
+  id: z.string().optional(), priceUzs: z.number().int().positive().optional(), recommended: z.boolean().optional(),
+});
 export type MeasureOption = z.infer<typeof MeasureOption>;
 
 export const MeasureSummary = z.object({
@@ -122,6 +126,19 @@ export type PassportSummary = z.infer<typeof PassportSummary>;
 export const SlotKey = z.enum(["format", "area", "address", "rentBudget", "sqm", "hours", "areaM2", "freeFrom"]);
 export type SlotKey = z.infer<typeof SlotKey>;
 /** Слоты хранит фронт и шлёт обратно с каждым запросом; сервер без состояния. */
+/** Профиль бизнеса (amal-patch-02, docs/11 §2): собирается после результата, за флагом SALES_BOT. */
+export const BusinessProfileSlots = z.object({
+  concept: z.string().min(1).optional(),
+  avgCheck: z.string().min(1).optional(),
+  audience: z.string().min(1).optional(),
+  peak: z.string().min(1).optional(),
+  stage: z.string().min(1).optional(),
+  competitorsFear: z.string().min(1).optional(),
+  openBy: z.string().min(1).optional(),
+  capexUsd: z.number().positive().optional(),
+});
+export type BusinessProfileSlots = z.infer<typeof BusinessProfileSlots>;
+
 export const Slots = z.object({
   /** pick — «подобрать место»; address — «мой адрес»; landlord — паспорт точки для арендодателя. */
   mode: z.enum(["pick", "address", "landlord"]).optional(),
@@ -138,6 +155,7 @@ export const Slots = z.object({
   /** Арендодатель: площадь помещения и дата, с которой свободно. */
   areaM2: z.number().positive().optional(),
   freeFrom: z.string().optional(),
+  profile: BusinessProfileSlots.optional(),
 });
 export type Slots = z.infer<typeof Slots>;
 export const QuestionOption = z.object({ label: z.string().min(1), value: z.string().min(1), icon: z.string().optional() });
@@ -147,13 +165,24 @@ export const ChatSlotsEvent = z.object({
 });
 export type ChatSlotsEvent = z.infer<typeof ChatSlotsEvent>;
 
+/** Карточка профиля бизнеса (docs/11 §4). assumed — бот вывел сам, человек не отвечал. */
+export const BusinessProfile = z.object({
+  title: z.string().min(1),
+  facts: z.array(z.object({ key: z.string().min(1), label: z.string().min(1), value: z.string().min(1), assumed: z.boolean().optional() })),
+  audienceHint: z.string().min(1),
+  whatCameraChecks: z.array(z.string().min(1)).max(3),
+  actions: z.array(CardAction),
+});
+export type BusinessProfile = z.infer<typeof BusinessProfile>;
+
 export const Card = z.discriminatedUnion("type", [
   z.object({ type: z.literal("parsed"), id: z.string(), fields: z.array(ParsedField), missing: z.array(Question) }),
   z.object({ type: z.literal("shortlist"), id: z.string(), requestId: z.string(), format: Format, map: MiniMap, places: z.array(PlaceTeaser) }),
   z.object({ type: z.literal("place"), id: z.string(), place: PlaceSummary }),
-  z.object({ type: z.literal("measure_offer"), id: z.string(), placeId: z.string(), options: z.array(MeasureOption) }),
+  z.object({ type: z.literal("measure_offer"), id: z.string(), placeId: z.string(), options: z.array(MeasureOption), pitch: z.array(z.string().min(1)).max(3).optional(), measurementId: z.string().optional() }),
   z.object({ type: z.literal("measure_result"), id: z.string(), measurementId: z.string(), summary: MeasureSummary }),
   z.object({ type: z.literal("passport"), id: z.string(), passport: PassportSummary }),
+  z.object({ type: z.literal("business_profile"), id: z.string(), profile: BusinessProfile }),
   z.object({ type: z.literal("question"), id: z.string(), slot: z.string().min(1), text: z.string().min(1), options: z.array(QuestionOption), allowFree: z.boolean() }),
 ]);
 export type Card = z.infer<typeof Card>;
@@ -278,6 +307,24 @@ export const CompareResponse = z.object({
   bestIndex: z.number().int().nonnegative(),
 });
 export type CompareResponse = z.infer<typeof CompareResponse>;
+
+/** GET /api/rent/compare (docs/12 §4, за флагом SALES_BOT). Ставки $/м²/мес по объявлениям OLX, не сделки. */
+export const RentCompareResponse = z.object({
+  /** Медиана района (n ≥ 15) или города (base: "city"). */
+  districtMedianUsdM2: z.number().nonnegative(),
+  base: z.enum(["district", "city"]),
+  nDistrict: z.number().int().nonnegative(),
+  /** null — в 1 км меньше 5 объявлений. */
+  nearMedianUsdM2: z.number().nonnegative().nullable(),
+  nNear: z.number().int().nonnegative(),
+  /** Ставка из priceUsd/areaM2, если переданы. */
+  offeredUsdM2: z.number().nonnegative().optional(),
+  /** Предложенная ставка к медиане рядом (или района), иначе медиана рядом к медиане района; null — сравнивать не с чем. */
+  deltaPct: z.number().int().nullable(),
+  tone: FactTag.shape.tone.nullable(),
+  snapshotDate: z.string().min(1),
+});
+export type RentCompareResponse = z.infer<typeof RentCompareResponse>;
 
 export const MeasureOptionsResponse = z.object({ options: z.array(MeasureOption) });
 export type MeasureOptionsResponse = z.infer<typeof MeasureOptionsResponse>;

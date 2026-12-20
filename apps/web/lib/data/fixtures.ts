@@ -1,10 +1,11 @@
+import { salesBotOn, weekdaysOnly } from "@/lib/flags";
 // Адаптер DATA_SOURCE=fixtures: места и шорт-листы считает @nuqta/places из data/ (любой формат, район, адрес),
 // замеры — @nuqta/measure; состояние сессий (сохранённые места, заказы, паспорта) — в памяти процесса.
 import { randomUUID } from "node:crypto";
 import type { MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
 import {
-  DEMO_MEASUREMENTS, addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
+  DEMO_MEASUREMENTS, addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
   type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
@@ -56,7 +57,7 @@ export function createFixturesSource(): DataSource {
     },
 
     async getPlace(id, format = "coffee", lang = "ru") {
-      const p = buildPlace(world, id, format, lang);
+      const p = buildPlace(world, id, format, lang, { rentBadge: salesBotOn() });
       if (!p) throw new DataError("not_found", `place ${id} not found`);
       return p;
     },
@@ -70,14 +71,14 @@ export function createFixturesSource(): DataSource {
 
     async getMeasureOptions(placeId, lang = "ru") {
       placeOrThrow(placeId);
-      return { options: measureOptions(lang) };
+      return { options: salesBotOn() ? salesOptions(lang) : measureOptions(lang) };
     },
 
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const o = ordered.get(id);
       if (!o || o.sessionId !== sessionId) throw new DataError("not_found", `measurement ${id} not found for this session`);
       const { measurementId, placeTitle, placeId, days, from } = o.data;
-      o.data = { ...syntheticMeasurement({ measurementId, placeTitle, days, from }), ...(placeId ? { placeId } : {}) };
+      o.data = { ...weekdaysOnly(syntheticMeasurement({ measurementId, placeTitle, days, from })), ...(placeId ? { placeId } : {}) };
       return renderMeasurement(o.data, lang);
     },
 

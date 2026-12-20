@@ -58,6 +58,11 @@ type Dict = {
   };
   verdict: { strong: (f: Format) => string; ok: (f: Format) => string; weak: (f: Format) => string; risky: (f: Format, n: number) => string };
   reason: { top: (a: string, av: number, b: string, bv: number) => string; tie: (n: number, a: string, b: string) => string; rentUnknown: string };
+  /** Сравнение ставки $/м² с рынком района (docs/12), за флагом rentBadge. */
+  rentCmp: {
+    districtMedian: (n: number) => string; cityMedian: (n: number) => string; near: (n: number) => string; unit: string;
+    cheaper: (pct: number) => string; pricier: (pct: number) => string; atMarket: string; fewInDistrict: string;
+  };
   sourceName: Record<string, string>;
   scoreLabel: string;
 };
@@ -102,7 +107,13 @@ const RU: Dict = {
     tie: (n, a, b) => `Оценка как у №${n}, но без округления чуть ниже (${a} против ${b}).`,
     rentUnknown: "Аренда рядом неизвестна.",
   },
+  rentCmp: {
+    districtMedian: (n) => `Медиана района, ${n} объявл.`, cityMedian: (n) => `Медиана по городу, ${n} объявл.`, near: (n) => `Рядом (1 км), ${n} объявл.`, unit: "$/м²/мес",
+    cheaper: (p) => `Аренда рядом на ${p} % дешевле района`, pricier: (p) => `Аренда рядом на ${p} % дороже района`, atMarket: "Аренда рядом по рынку района",
+    fewInDistrict: "мало объявлений в районе",
+  },
   sourceName: {
+    "olx-rent-snapshot": "по объявлениям OLX.uz, ставки, не сделки",
     "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, банкоматы ЦБ",
     "egov-mvd-cameras": "data.egov.uz, камеры МВД", "nuqta-dasymetric": "Дасиметрия Nuqta (SIAT 246 × здания Overture)", "meta-hrsl": "Meta HRSL, доли",
     "siat-246": "SIAT, население районов", "siat-2157": "SIAT, субъекты торговли", "egov-msb-wage": "data.egov.uz, ФОТ МСБ 2-002-0055", "olx-rent": "OLX.uz, аренда коммерческой недвижимости",
@@ -151,7 +162,13 @@ const UZ: Dict = {
     tie: (n, a, b) => `Baho №${n} bilan teng, lekin yaxlitlanmagan baho pastroq (${a} va ${b}).`,
     rentUnknown: "Yaqin atrofda ijara noma'lum.",
   },
+  rentCmp: {
+    districtMedian: (n) => `Tuman medianasi, ${n} ta e'lon`, cityMedian: (n) => `Shahar medianasi, ${n} ta e'lon`, near: (n) => `Yaqin atrofda (1 km), ${n} ta e'lon`, unit: "$/m²/oy",
+    cheaper: (p) => `Yaqin atrofda ijara tumandagidan ${p} % arzon`, pricier: (p) => `Yaqin atrofda ijara tumandagidan ${p} % qimmat`, atMarket: "Yaqin atrofda ijara tuman bozori darajasida",
+    fewInDistrict: "tumanda e'lonlar kam",
+  },
   sourceName: {
+    "olx-rent-snapshot": "OLX.uz e'lonlari bo'yicha, kelishuv emas",
     "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, MB bankomatlari",
     "egov-mvd-cameras": "data.egov.uz, IIV kameralari", "nuqta-dasymetric": "Nuqta dasimetriyasi (SIAT 246 × Overture binolari)", "meta-hrsl": "Meta HRSL, ulushlar",
     "siat-246": "SIAT, tumanlar aholisi", "siat-2157": "SIAT, savdo subyektlari", "egov-msb-wage": "data.egov.uz, KOB ish haqi fondi 2-002-0055", "olx-rent": "OLX.uz, tijorat ko'chmas mulk ijarasi",

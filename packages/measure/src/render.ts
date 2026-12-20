@@ -1,5 +1,6 @@
 import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, SourceRef } from "@nuqta/contracts";
 import { DICT } from "./i18n";
+import { CHAIN_TARIFF, FINALISTS_TARIFF, MEASURE_TARIFFS, PRICING_AS_OF, type TariffId } from "./pricing";
 import { HOURS, type MeasurementData } from "./types";
 
 export const TARIFF_USD = { 1: 69, 3: 99, 7: 158, 30: 429 } as const;
@@ -92,6 +93,20 @@ export function measureOptions(lang: Lang = "ru"): MeasureOption[] {
   return ([1, 3, 7, 30] as const).map((days) => ({
     days, label: d.options[days].label, gives: d.options[days].gives,
     price: { label: d.price, value: TARIFF_USD[days], unit: "$", source },
+  }));
+}
+
+/** Тарифы в сумах (флаг SALES_BOT): 3 дня, неделя ★, месяц; finalists/chain — только в КП бота. */
+export function salesOptions(lang: Lang = "ru", opts: { extra?: boolean; recommendedId?: TariffId } = {}): MeasureOption[] {
+  const d = DICT[lang];
+  const source: SourceRef = { id: "nuqta-tariff", name: d.tariff, asOf: PRICING_AS_OF };
+  const list: { id: TariffId; days: 3 | 7 | 30; priceUzs: number; recommended?: boolean }[] = [...MEASURE_TARIFFS];
+  if (opts.extra) list.push(FINALISTS_TARIFF, CHAIN_TARIFF);
+  const rec = opts.recommendedId ?? "w1";
+  return list.map((x) => ({
+    id: x.id, days: x.days, label: d.tariffs[x.id].label, gives: d.tariffs[x.id].gives, priceUzs: x.priceUzs,
+    price: { label: d.price, value: x.priceUzs, unit: d.som, source },
+    ...(x.id === rec ? { recommended: true } : {}),
   }));
 }
 

@@ -21,3 +21,16 @@ describe.each(modes)("/api/measurements [%s]", (mode) => {
     expect((await route.POST(post("/api/measurements", { placeId: "nope", days: 1, startDate: "2026-12-21" }))).status).toBe(404);
   });
 });
+
+describe("SALES_BOT: min 3 days", () => {
+  it("400 MIN_DAYS for days < 3 with the flag, 200 without", async () => {
+    const route = await loadRoute("fixtures", () => import("./route"));
+    const { vi } = await import("vitest");
+    vi.stubEnv("SALES_BOT", "1");
+    const res = await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 1, startDate: "2026-12-21" }));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("MIN_DAYS");
+    vi.unstubAllEnvs();
+    expect((await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 1, startDate: "2026-12-21" }))).status).toBe(200);
+  });
+});

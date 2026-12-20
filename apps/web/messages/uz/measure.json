@@ -98,6 +98,24 @@
         "cameraOk": "Kamera ishladi"
       },
       "noData": "Bu bo'lim bo'yicha hozircha ma'lumot yo'q"
+    },
+    "live": {
+      "open": "Kamera hozir",
+      "title": "Kamera hozir",
+      "frameAria": "Kamera kadri sxemasi: odamlar va mashinalar yuz va raqamlarsiz, o'rtada sanash chizig'i",
+      "badge": "LIVE · anonim",
+      "demoRecord": "demo-yozuv",
+      "watermark": "Nuqta · buyurtma #{id} · {time}",
+      "noOrder": "demo",
+      "people": "Odamlar",
+      "cars": "Mashinalar",
+      "counterNote": "ko'rish boshlanganidan beri sanash chizig'idan o'tdi",
+      "counterNoteStatic": "demo-yozuv davomida ({n} s) chiziqdan o'tdi",
+      "privacy": "Yuzlar va raqamlar kamerada yashiriladi. Video saqlanmaydi",
+      "demoNote": "Demo-yozuv: harakat modellashtirilgan, hisoblagich shu bokslar chiziqni kesib o'tishini sanaydi.",
+      "chart": "Soatlar bo'yicha · {segment}, o'lchov",
+      "loading": "Kameraga ulanmoqda…",
+      "error": "Kamera yozuvini yuklab bo'lmadi"
     }
   }
 }

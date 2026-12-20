@@ -1,3 +1,4 @@
+import { salesBotOn, weekdaysOnly } from "@/lib/flags";
 // Adapter DATA_SOURCE=supabase by docs/07 section C. Same shapes as fixtures.ts; every result goes through a contract schema.
 // Places, shortlists, compare and passport facts are computed from open data by @nuqta/places (same as fixtures);
 // the database keeps what users create: requests, shortlists, measurements (language-neutral data), passports, chat.
@@ -10,7 +11,7 @@ import {
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID as DEMO_SESSION } from "@nuqta/db";
 import * as fx from "@nuqta/fixtures";
 import {
-  addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, type MeasurementData,
+  addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
 import { now } from "../clock";
@@ -116,7 +117,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     },
 
     async getPlace(id, format = "coffee", lang = "ru") {
-      const p = buildPlace(world, id, format, lang);
+      const p = buildPlace(world, id, format, lang, { rentBadge: salesBotOn() });
       if (!p) throw new DataError("not_found", `place ${id} not found`);
       return p;
     },
@@ -130,7 +131,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
     async getMeasureOptions(placeId, lang = "ru") {
       if (!resolvePlace(world, placeId)) throw new DataError("not_found", `place ${placeId} not found`);
-      return { options: measureOptions(lang) };
+      return { options: salesBotOn() ? salesOptions(lang) : measureOptions(lang) };
     },
 
     async orderMeasurement(sessionId, req) {
@@ -148,7 +149,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const m = await measurementRow(id);
       if (m.session_id !== session(sessionId)) throw new DataError("not_found", `measurement ${id} not found for this session`);
-      const data = syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on });
+      const data = weekdaysOnly(syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on }));
       check(await db.from("measurements").update({ data, status: "done", demo: true, calibration: data.calibration }).eq("id", id));
       return MeasurementDetail.parse(renderMeasurement({ ...data, placeId: m.address_id }, lang));
     },

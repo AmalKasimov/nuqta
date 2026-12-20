@@ -10,6 +10,7 @@ import { Glow } from "@/components/shell";
 import { NuqtaApiError } from "@/lib/api";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
+import { SALES_BOT_CLIENT } from "@/lib/flags";
 import { Bars } from "./Bars";
 import { MeasureHeader } from "./MeasureHeader";
 import { KPI, factMissing, factText, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, measurementDay, peakIndex, pct, topBy } from "./stats";
@@ -217,6 +218,11 @@ function Result({ m }: { m: MeasurementDetail }) {
             onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: m.placeId!, measurementId: m.measurementId }))}
           >
             {t("measure.ask")}
+          </Button>
+        )}
+        {SALES_BOT_CLIENT && m.placeId && (
+          <Button variant="ghost" size="md" onClick={() => router.push(routes.live(m.placeId!, m.measurementId))}>
+            {t("measure.live.open")}
           </Button>
         )}
       </CardEnter>

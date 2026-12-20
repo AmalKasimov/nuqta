@@ -109,6 +109,12 @@ type MeasurementDetail = {
 type PassportDetail = PassportSummary & { formats: { format: Format; score: number }[]; requests: { id: string; format: Format; date: string; status: "new" | "in_progress" | "closed" }[]; measurement?: MeasurementDetail };
 ```
 
+### Аренда к рынку района (amal-patch-02 A4, docs/12; за флагом `SALES_BOT`, 20.12)
+- `Fact` не меняли: бейдж из docs/12 §4 (`badge?: { tone; text }`) — это уже существующий `Fact.tag` (`{ text, tone: "good" | "bad" | "neutral" }`), отдельного поля `badge` нет.
+- Флаг включён → в `PlaceDetail.sections[key="rent"]` после прежних фактов добавляются: «Медиана района, N объявл.» (`$/м²/мес`; если в районе < 15 объявлений — «Медиана по городу, N объявл.» с меткой «мало объявлений в районе») и, если в 1 км ≥ 5 объявлений, «Рядом (1 км), N объявл.» с `tag`: ≤ −5 % `good` «Аренда рядом на N % дешевле района», ≥ +5 % `bad` «… дороже района», иначе `neutral` «по рынку района». `source.id = "olx-rent-snapshot"`, `asOf` = дата снапшота OLX. Флаг выключен — ответ байт-в-байт как раньше.
+- Снапшот: `data/rent_snapshot_2026-12-19.json` (`pnpm tsx scripts/rent-snapshot.ts` из `data/raw/derived/points.json`, OLX 19.12.2026; район = район ячейки 500 м; площадь 10–1000 м², цена ≥ $50/мес, p1–p99 $/м² по району).
+- `GET /api/rent/compare?placeId=&priceUsd=&areaM2=` → `RentCompareResponse` `{ districtMedianUsdM2, base: "district" | "city", nDistrict, nearMedianUsdM2 | null, nNear, offeredUsdM2?, deltaPct | null, tone | null, snapshotDate }`. Флаг выключен — 404. Инструмента Claude пока нет.
+
 ## 3. Контрольные значения (тесты бэкенда)
 - **Пересчёт 20.12 (ночь):** соседи и якоря считаются с весом по расстоянию (соседние квадраты сетки): конкуренты/кластер — полный вес до 300/500 м, к 800/1000 м — 0; «дневной поток» под формат — `FORMAT_ANCHORS` (офисы, вузы, ТЦ, вокзалы для кофейни; больницы и клиники для аптеки и т. д.), до 300 м — 1, к 1 км — 0. Значения ниже — как вышли, без подгонки.
 - `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }` (запрос демо) → C01331 (73) / C01530 (72) / C01265 (72) / C01401 (72): C01400 отсеян медианой аренды OLX в 1 км > $700. Заголовки — ориентиры («Чиланзар, у ТЦ Integro»), никогда не id ячейки.
@@ -121,3 +127,11 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 **Добавлено 20.12 (день, оркестратор).** `PlaceSection.list[].url?: string` — ссылка на объявление. В секции `rent` теперь до 5 ближайших объявлений OLX об аренде коммерческих помещений в 1 км: `name` — заголовок объявления, `category` — «цена $/мес · площадь м²», `distanceM` — до точки (координаты OLX примерные). Объявления дешевле $50/мес отброшены. Для адреса (`pt-…`) оценка теперь считается от самой точки: конкуренты и якоря спроса — от неё, остальные компоненты — от квадрата 500 м.
 
 **Добавлено 20.12 (вечер, оркестратор).** `GET /api/geocode?lat=&lon=` — обратный поиск: ближайший дом из справочника OSM в 150 м (`results` из 0–1 элемента, та же форма `GeocodeResponse`). `POST /api/photo` — `PhotoRequest {image: base64, mediaType: jpeg|png|webp, point?, format?, lang?}` → `PhotoResponse {text}`: разбор фото помещения словами (Claude Sonnet, vision), без чисел. Без ключа — 503 `no_model`, лимит 10 фото за 10 мин с IP — 429, токены идут в общий дневной бюджет чата.
+
+### amal-patch-02 (20.12, ветка feat/upsell-camera, за флагом SALES_BOT / NEXT_PUBLIC_SALES_BOT)
+- `MeasureOption` + необязательные `id`, `priceUzs`, `recommended`. С флагом `GET /api/places/:id/measure-options` отдаёт 3 дня 490 000 / неделя 790 000 ★ / месяц 1 990 000 сум (`price.unit = "сум"`); без флага — прежние 4 варианта в $. Цены — `packages/measure/src/pricing.ts`.
+- `POST /api/measurements` с флагом и `days < 3` → `400 {error: {code: "MIN_DAYS"}}`. `MeasureDays` не сужали.
+- `Slots.profile` (`BusinessProfileSlots`: concept, avgCheck, audience, peak, stage, competitorsFear, openBy, capexUsd) — профиль бизнеса, собирается после результата, ≤ 5 вопросов.
+- Новая карточка `business_profile {profile: {title, facts[{key,label,value,assumed?}], audienceHint, whatCameraChecks[≤3], actions}}`. Клиент неизвестные типы карточек игнорирует.
+- `measure_offer` + `pitch?: string[≤3]` (почему этот тариф) и `measurementId?` — предложение продлить уже идущий замер; кнопка → `order_measure {placeId, measurementId, extendToDays: 7}`.
+- Демо-замер на 3 дня с флагом — только будни (`hourly.weekend` = null).

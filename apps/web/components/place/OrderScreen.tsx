@@ -131,7 +131,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                   <div data-block="order-options" role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-0.5">
                     {options.map((o, i) => (
                       <CardEnter key={o.days} index={i}>
-                        <OptionRow option={o} selected={o.days === chosenDays} recommended={o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
+                        <OptionRow option={o} selected={o.days === chosenDays} recommended={o.recommended ?? o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
                       </CardEnter>
                     ))}
                   </div>
@@ -203,7 +203,7 @@ function OptionRow({ option, selected, recommended, onSelect }: { option: Measur
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">
           <span className="text-[17px] font-bold leading-snug">{option.label}</span>
-          {recommended && <span className="inline-flex h-5 items-center rounded-pill bg-accent-soft px-2 text-[12px] font-medium text-accent-ink">{t("place.order.recommended")}</span>}
+          {recommended && <span className="inline-flex h-5 items-center rounded-pill bg-accent-soft px-2 text-[12px] font-medium text-accent-ink">{option.recommended ? "★ " : ""}{t("place.order.recommended")}</span>}
         </span>
         <span className="truncate text-[14px] leading-snug text-ink-2">{option.gives}</span>
       </span>
