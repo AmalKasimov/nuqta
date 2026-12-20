@@ -7,7 +7,7 @@ import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
 import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
 import type { RateLimiter, TokenBudget } from "../rate-limit";
-import { HAIKU, OPUS, SONNET, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, type LlmClient } from "./live";
+import { HAIKU, SONNET, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, type LlmClient } from "./live";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
 
@@ -95,7 +95,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     } : {}),
   };
   let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
-  const model = req.deep ? OPUS : SONNET; // свободный вопрос с инструментами; короткие тексты — Haiku (или Opus при deep)
+  const model = req.deep ? HAIKU : SONNET; // свободный вопрос с инструментами; deep и короткие тексты — Haiku (Opus убран 20.12: дорого)
 
   if (llm && result.sales) {
     const s = result.sales;
@@ -116,7 +116,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
       result = { ...result, text: live.text, cards: live.cards.length ? live.cards : result.cards };
     }
   } else if (llm && result.analyzed !== undefined) {
-    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? OPUS : HAIKU, signal));
+    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, HAIKU, signal));
     const place = result.cards.find((c) => c.type === "place");
     if (place?.type === "place" && result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed) {
       const v = await withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, result.analyzed as PlaceDetail, lang, signal));

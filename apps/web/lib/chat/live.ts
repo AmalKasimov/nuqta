@@ -22,6 +22,8 @@ export const OPUS = "claude-opus-5-5";
 export function replyParams(model: string, maxTokens: number): { model: string; max_tokens: number } {
   if (model === OPUS) return { model, max_tokens: maxTokens + 2000, thinking: { type: "adaptive" }, output_config: { effort: "low" } } as never;
   if (model === SONNET) return { model, max_tokens: maxTokens, thinking: { type: "between_tools" } } as never;
+  // Haiku 5.5 тоже думает по умолчанию (effort medium) и съедал короткие ответы: effort low + запас.
+  if (model === HAIKU) return { model, max_tokens: maxTokens + 1000, output_config: { effort: "low" } } as never;
   return { model, max_tokens: maxTokens };
 }
 /** Технические id (measurementId, placeId, …) модели не нужны: без них она их и не перескажет. */
