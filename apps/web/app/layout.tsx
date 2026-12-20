@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#F5F6F8", // tokens-ok: meta theme-color не может читать CSS-переменную
+  themeColor: "#FBF8F5", // tokens-ok: meta theme-color не может читать CSS-переменную
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

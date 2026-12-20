@@ -3,33 +3,29 @@
 
 /* Единственное место с цветами (проверка: node scripts/check-tokens.mjs). docs/01-screens.md §Токены. */
 @theme {
-  /* Светлая холодная палитра: воздух, графит и один яркий кобальт (вместо тёплой кремово-коралловой). */
-  --color-bg: #f5f6f8;
+  --color-bg: #fbf8f5;
   --color-surface: #ffffff;
-  --color-sunken: #eef0f3;
-  --color-line: #e4e7ec;
-  --color-bar: #dadfe6;
-  --color-ink: #0e1116;
-  --color-ink-hover: #2a2f37;
-  --color-ink-2: #5b6270;
-  --color-ink-3: #959ca7;
-  --color-accent: #2b5cff;
-  --color-accent-press: #1e47d9;
-  --color-accent-soft: #e8eeff;
-  --color-accent-ink: #1c42c4;
-  --color-accent-on-dark: #8eaaff;
+  --color-sunken: #f3f1ee;
+  --color-line: #e8e3de;
+  --color-bar: #e4ded8;
+  --color-ink: #1e1714;
+  --color-ink-hover: #3a2f2a;
+  --color-ink-2: #7a6f69;
+  --color-ink-3: #a59b95;
+  --color-accent: #e2552f;
+  --color-accent-press: #c9441f;
+  --color-accent-soft: #fbe3da;
+  --color-accent-ink: #b8401f;
+  --color-accent-on-dark: #f4a95b;
   --color-on-accent: #ffffff;
-  --color-glow-a: #2b5cff;
-  --color-glow-b: #2fc6f0;
-  --color-success: #12a26a;
-  --color-success-soft: #dcf4e8;
-  --color-success-ink: #0b7149;
-  --color-warn: #f2a10c;
-  --color-warn-soft: #fdf1d8;
-  --color-warn-ink: #95600a;
-  --color-danger: #e0413f;
-  --color-danger-soft: #fde3e2;
-  --color-scrim: #0e1116;
+  --color-glow-a: #e2552f;
+  --color-glow-b: #f4a95b;
+  --color-success: #3bb273;
+  --color-success-soft: #dff3e8;
+  --color-success-ink: #23764b;
+  --color-danger: #c8382b;
+  --color-danger-soft: #fbe1dd;
+  --color-scrim: #1e1714;
 
   --radius-card: 28px;
   --radius-row: 20px;
@@ -78,11 +74,11 @@
   }
   .nq-hscroll::-webkit-scrollbar { display: none; }
 
-  /* Свечение снизу: лёгкое, кобальт + циан 16–18%. */
+  /* Свечение снизу: радиальный градиент 20–35% прозрачности. */
   .nq-glow {
     background:
-      radial-gradient(ellipse 60% 90% at 62% 105%, color-mix(in srgb, var(--color-glow-a) 16%, transparent), transparent 70%),
-      radial-gradient(ellipse 80% 70% at 28% 112%, color-mix(in srgb, var(--color-glow-b) 18%, transparent), transparent 70%);
+      radial-gradient(ellipse 70% 100% at 50% 100%, color-mix(in srgb, var(--color-glow-a) 32%, transparent), transparent 70%),
+      radial-gradient(ellipse 90% 80% at 30% 110%, color-mix(in srgb, var(--color-glow-b) 28%, transparent), transparent 70%);
     transition: opacity 200ms var(--ease-out);
   }
 
@@ -135,21 +131,15 @@
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    /* Переливчатое ядро: блик + конический перелив кобальт → циан → светлый кобальт. */
-    background:
-      radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--color-surface) 85%, transparent) 0%, transparent 26%),
-      conic-gradient(from 200deg at 50% 50%, var(--color-accent) 0deg, var(--color-glow-b) 120deg, var(--color-accent-on-dark) 210deg, var(--color-accent) 360deg);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--color-surface) 40%, transparent) inset,
-      0 10px 30px -6px color-mix(in srgb, var(--color-glow-a) 55%, transparent);
+    background: radial-gradient(circle at 34% 30%, var(--color-accent-on-dark) 0%, var(--color-accent) 58%, var(--color-accent-press) 100%);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--color-glow-a) 45%, transparent);
   }
   .nq-orb-sheen {
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--color-surface) 60%, transparent) 60deg, transparent 140deg, transparent 360deg);
-    opacity: 0.35;
-    mix-blend-mode: soft-light;
+    background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--color-glow-b) 55%, transparent) 70deg, transparent 150deg, transparent 360deg);
+    opacity: 0.4;
     animation: nq-orb-spin 14s linear infinite;
     will-change: transform;
   }
@@ -167,9 +157,6 @@
   /* S1: слова заголовка поднимаются по очереди (задержка в --nq-delay). */
   @keyframes nq-rise { from { opacity: 0; transform: translate3d(0, 0.45em, 0); } to { opacity: 1; transform: none; } }
   .nq-rise { animation: nq-rise 650ms var(--ease-out) var(--nq-delay, 0ms) both; }
-
-  /* Акцентное слово заголовка: сплошной кобальт (без градиентного текста). */
-  .nq-ink-accent { color: var(--color-accent); }
 
   /* Карта */
   .maplibregl-ctrl-attrib { font-size: 10px; }
