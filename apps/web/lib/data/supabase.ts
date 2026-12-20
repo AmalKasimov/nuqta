@@ -16,6 +16,7 @@ import {
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
 import { now } from "../clock";
 import { DataError } from "./errors";
+import { newShareToken } from "./share-token";
 import type { DataSource } from "./types";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows, validated by contract schemas
@@ -67,8 +68,11 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     return m;
   }
 
-  async function loadMeasurement(id: string, lang: Lang = "ru"): Promise<MeasurementDetail> {
+  async function loadMeasurement(id: string, lang: Lang = "ru", sessionId?: string): Promise<MeasurementDetail> {
     const m = await measurementRow(id);
+    if (sessionId !== undefined && m.session_id !== sessionId && m.session_id !== DEMO_SESSION) {
+      throw new DataError("not_found", `measurement ${id} not found for this session`);
+    }
     if (m.data) return MeasurementDetail.parse(renderMeasurement({ ...(m.data as MeasurementData), placeId: m.address_id }, lang));
     const report = check<Row>(await db.from("reports").select("snapshot").eq("type", "measurement").eq("ref_id", id).maybeSingle());
     if (report) return MeasurementDetail.parse(report.snapshot);
@@ -78,12 +82,12 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     }), lang));
   }
 
-  async function loadPassport(column: "id" | "token", value: string, lang: Lang) {
+  async function loadPassport(column: "id" | "token", value: string, lang: Lang, sessionId?: string) {
     const p = check<Row>(await db.from("passports").select("*, tenant_requests(*)").eq(column, value).maybeSingle());
-    if (!p) throw new DataError("not_found", `passport ${value} not found`);
+    if (!p || (sessionId !== undefined && p.session_id !== sessionId)) throw new DataError("not_found", `passport ${value} not found`);
     const record: fx.PassportRecord = fx.PassportRecord.parse({
       passportId: p.id, title: p.title, areaM2: Number(p.area_m2), freeFrom: p.free_from,
-      lat: p.lat ?? null, lon: p.lon ?? null, shareToken: p.token, ownerId: p.owner_id ?? `session-${p.session_id}`, placeId: p.address_id,
+      lat: p.lat ?? null, lon: p.lon ?? null, shareToken: p.token, ownerId: p.owner_id ?? "landlord", sessionId: p.session_id, placeId: p.address_id,
       ...(p.measurement_id ? { measurementId: p.measurement_id } : {}),
       landlordSourceAsOf: p.landlord_as_of ?? String(p.created_at ?? today()).slice(0, 10),
       requests: (p.tenant_requests as Row[]).map((r) => ({ id: r.id, format: r.format, date: r.requested_on, status: r.status })),
@@ -154,7 +158,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       return MeasurementDetail.parse(renderMeasurement({ ...data, placeId: m.address_id }, lang));
     },
 
-    getMeasurement: loadMeasurement,
+    getMeasurement: (id, lang, sessionId) => loadMeasurement(id, lang, sessionId),
 
     async listMeasurements(sessionId) {
       const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, session_id, address_id, addresses(title)")
@@ -189,7 +193,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       }, { onConflict: "id", ignoreDuplicates: true }));
       const freeFromDate = /^\d{4}-\d{2}-\d{2}$/.test(req.freeFrom) ? req.freeFrom : null;
       const premise = check<Row>(await db.from("premises").insert({ address_id: addressId, area_m2: req.areaM2, free_from: freeFromDate }).select("id").single())!;
-      const shareToken = randomUUID().slice(0, 8);
+      const shareToken = newShareToken();
       const p = check<Row>(await db.from("passports").insert({
         org_id: demoOrg(), session_id: session(sessionId), address_id: addressId, premise_id: premise.id, token: shareToken,
         title: req.address, area_m2: req.areaM2, free_from: req.freeFrom, landlord_as_of: today(),
@@ -198,12 +202,12 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       return StartPassportResponse.parse({ passportId: p.id, placeId: addressId, shareToken });
     },
 
-    async getPassport(id, lang = "ru") {
-      return PassportDetail.parse(await loadPassport("id", id, lang));
+    async getPassport(id, lang = "ru", sessionId) {
+      return PassportDetail.parse(await loadPassport("id", id, lang, sessionId));
     },
 
     async getPublicPassport(token, lang = "ru") {
-      const { requests: _requests, ...pub } = await loadPassport("token", token, lang);
+      const { requests: _requests, passportId: _id, ...pub } = await loadPassport("token", token, lang);
       return PublicPassport.parse(pub);
     },
   };

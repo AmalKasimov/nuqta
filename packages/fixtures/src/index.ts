@@ -31,18 +31,22 @@ export const measureOptions = z.array(MeasureOption).parse(renderOptions("ru"));
 export const PassportRecord = z.object({
   passportId: z.string(), title: z.string(), areaM2: z.number().positive(), freeFrom: z.string(),
   lat: z.number().nullable(), lon: z.number().nullable(), shareToken: z.string(), ownerId: z.string(), placeId: z.string(),
+  /** Сессия-владелец (проверка в GET /api/passports/:id). Нет — демо-паспорт сида (сессия "demo"). Наружу не уходит. */
+  sessionId: z.string().optional(),
   measurementId: z.string().optional(), landlordSourceAsOf: z.string(),
   requests: PassportDetail.shape.requests,
 });
 export type PassportRecord = z.infer<typeof PassportRecord>;
 export const passportKatortolRecord = PassportRecord.parse(passportJson);
 
+/** Источник «данные арендодателя»: непрозрачный id, без владельца и сессии (аудит 20.12, п. 1: id утекал в публичный паспорт). */
+export const LANDLORD_SOURCE_ID = "landlord";
 const LANDLORD = { ru: { name: "Данные арендодателя", area: "Площадь", unit: "м²" }, uz: { name: "Ijaraga beruvchi ma'lumotlari", area: "Maydon", unit: "m²" } } as const;
 
 /** Рендер паспорта на языке lang (без замера — его подставляет адаптер). */
 export function renderPassport(r: PassportRecord, lang: Lang = "ru"): Omit<PassportDetail, "measurement"> {
   const l = LANDLORD[lang];
-  const area = Fact.parse({ label: l.area, value: r.areaM2, unit: l.unit, source: { id: `landlord-${r.ownerId}`, name: l.name, asOf: r.landlordSourceAsOf } });
+  const area = Fact.parse({ label: l.area, value: r.areaM2, unit: l.unit, source: { id: LANDLORD_SOURCE_ID, name: l.name, asOf: r.landlordSourceAsOf } });
   const around = r.lat !== null && r.lon !== null ? passportFacts(world, r.lat, r.lon, lang) : null;
   return {
     passportId: r.passportId, title: r.title, placeId: r.placeId, ...(around ? { areaLine: around.areaLine } : {}), areaM2: r.areaM2, freeFrom: r.freeFrom,

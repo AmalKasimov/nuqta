@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { handleChat, meteredLlm } from "@/lib/chat/handler";
 import type { LlmClient } from "@/lib/chat/live";
 import { defaultDeps } from "@/lib/chat/turn";
-import { clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget, createSupabaseLimiter, sessionFromCookie, SESSION_COOKIE } from "./rate-limit";
+import { CHAT_LIMITS, TURN_TOKEN_RESERVE, clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget, createSupabaseLimiter, sessionFromCookie, SESSION_COOKIE } from "./rate-limit";
 
 const SID_A = "11111111-1111-4111-8111-111111111111";
 const SID_B = "22222222-2222-4222-8222-222222222222";
@@ -57,11 +57,22 @@ describe("chat limits", () => {
     expect((await handleChat(post(body, { sid: SID_B }), deps)).status).toBe(200);
   });
 
-  it("IP ceiling 300/10 min catches cookie-less floods", async () => {
+  it("IP ceiling 300/10 min catches floods with fresh cookies", async () => {
     const deps = { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) };
-    for (let i = 0; i < 300; i++) expect((await handleChat(post(body), deps)).status).not.toBe(429);
-    const r = await handleChat(post(body), deps);
+    const sidN = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    for (let i = 0; i < 300; i++) expect((await handleChat(post(body, { sid: sidN(i) }), deps)).status).not.toBe(429);
+    const r = await handleChat(post(body, { sid: sidN(999) }), deps);
     expect(r.status).toBe(429);
+  }, 60_000);
+
+  it("requests without a cookie do not get a fresh 20 each: counted together per IP (60/10 min)", async () => {
+    const deps = { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) };
+    for (let i = 0; i < CHAT_LIMITS.cookieless.limit; i++) expect((await handleChat(post(body, { ip: "7.7.7.7" }), deps)).status).toBe(200);
+    const r = await handleChat(post(body, { ip: "7.7.7.7" }), deps);
+    expect(r.status).toBe(429);
+    expect(r.headers.get("set-cookie")).toMatch(new RegExp(`^${SESSION_COOKIE}=`));
+    // Соседи по NAT с cookie не задеты.
+    expect((await handleChat(post(body, { ip: "7.7.7.7", sid: SID_B }), deps)).status).toBe(200);
   }, 60_000);
 
   it("new visitor gets an HttpOnly session cookie", async () => {
@@ -102,6 +113,61 @@ describe("chat limits", () => {
     const r = await handleChat(post(body), { ...defaultDeps({}), llm, budget });
     expect(r.status).toBe(200);
     await r.text();
+    expect(calls).toBe(0);
+  });
+
+  it("deep (Sonnet): own per-session cap, then Haiku; no deep without a session cookie", async () => {
+    const models: string[] = [];
+    const llm: LlmClient = {
+      messages: { create: async (b) => (models.push((b as { model: string }).model), { content: [{ type: "text", text: "ok" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } as unknown as Anthropic.Message) },
+    };
+    const deps = { ...defaultDeps({}), llm, limiter: createMemoryLimiter(() => 0) };
+    const deep = { sessionId: "deep", message: "кофейня на Чиланзаре, аренда до $700", deep: true };
+    const sonnetTurns = async (opts: { sid?: string }) => {
+      models.length = 0;
+      await (await handleChat(post(deep, opts), deps)).text();
+      return models.includes("claude-sonnet-5-5");
+    };
+    for (let i = 0; i < CHAT_LIMITS.deep.limit; i++) expect(await sonnetTurns({ sid: SID_A })).toBe(true);
+    expect(await sonnetTurns({ sid: SID_A })).toBe(false);
+    expect(models.length).toBeGreaterThan(0); // ход всё равно идёт, на Haiku
+    expect(await sonnetTurns({ sid: SID_B })).toBe(true);
+    expect(await sonnetTurns({})).toBe(false);
+  });
+
+  it("budget is reserved before the turn: parallel requests cannot overshoot", async () => {
+    const b = createMemoryBudget(TURN_TOKEN_RESERVE.normal * 2, () => 0);
+    const got = await Promise.all([1, 2, 3, 4].map(() => b.reserve(TURN_TOKEN_RESERVE.normal)));
+    expect(got.filter(Boolean)).toHaveLength(2);
+    await b.add(-TURN_TOKEN_RESERVE.normal);
+    expect(await b.reserve(TURN_TOKEN_RESERVE.normal)).toBe(true);
+  });
+
+  it("chat turn reserves and then releases its reserve; actual usage stays counted", async () => {
+    const llm: LlmClient = {
+      messages: { create: async () => ({ content: [{ type: "text", text: "ok" }], stop_reason: "end_turn", usage: { input_tokens: 70, output_tokens: 30 } } as unknown as Anthropic.Message) },
+    };
+    let used = 0;
+    const seen: number[] = [];
+    const budget = {
+      available: async () => true,
+      add: async (t: number) => { used += t; },
+      reserve: async (t: number) => { used += t; seen.push(used); return true; },
+    };
+    const r = await handleChat(post(body, { sid: SID_A }), { ...defaultDeps({}), llm, budget });
+    await r.text();
+    await new Promise((res) => setTimeout(res, 0));
+    expect(seen[0]).toBe(TURN_TOKEN_RESERVE.normal);
+    expect(used % 100).toBe(0);
+    expect(used).toBeGreaterThan(0);
+    expect(used).toBeLessThan(TURN_TOKEN_RESERVE.normal);
+  });
+
+  it("no budget left → reserve refused, model not called", async () => {
+    let calls = 0;
+    const llm: LlmClient = { messages: { create: async () => (calls++, { content: [], usage: { input_tokens: 1, output_tokens: 1 } } as unknown as Anthropic.Message) } };
+    const budget = createMemoryBudget(TURN_TOKEN_RESERVE.normal - 1, () => 0);
+    await (await handleChat(post(body, { sid: SID_A }), { ...defaultDeps({}), llm, budget })).text();
     expect(calls).toBe(0);
   });
 

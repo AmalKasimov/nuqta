@@ -6,8 +6,8 @@ import { resolveKind } from "@/lib/data";
 import { createSupabaseClient } from "@/lib/data/supabase";
 import { errorResponse } from "@/lib/http";
 import {
-  CHAT_LIMITS, DEFAULT_DAILY_TOKEN_BUDGET, clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget,
-  createSupabaseLimiter, sessionCookie, sessionFromCookie, type RateLimiter, type TokenBudget,
+  CHAT_LIMITS, DEFAULT_DAILY_TOKEN_BUDGET, TURN_TOKEN_RESERVE, clientIpKey, createMemoryBudget, createSupabaseBudget,
+  sessionCookie, sessionFromCookie, sharedLimiter, type RateLimiter, type RateResult, type TokenBudget,
 } from "@/lib/rate-limit";
 import type { LlmClient } from "./live";
 import { nearestHouse, streetGeocoder, streetSuggest } from "@/lib/geo/geocode";
@@ -19,10 +19,8 @@ export function createLlm(env: Record<string, string | undefined> = process.env)
   return env.ANTHROPIC_API_KEY ? (new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) as unknown as LlmClient) : null;
 }
 
-const g = globalThis as { __nuqtaChatLimiter?: RateLimiter; __nuqtaChatBudget?: TokenBudget };
-function chatLimiter(): RateLimiter {
-  return (g.__nuqtaChatLimiter ??= resolveKind() === "supabase" ? createSupabaseLimiter(createSupabaseClient()) : createMemoryLimiter(wallClockMs));
-}
+const g = globalThis as { __nuqtaChatBudget?: TokenBudget };
+const chatLimiter = (): RateLimiter => sharedLimiter();
 function chatBudget(env: Record<string, string | undefined> = process.env): TokenBudget {
   const limit = Number(env.CHAT_DAILY_TOKEN_BUDGET) || DEFAULT_DAILY_TOKEN_BUDGET;
   return (g.__nuqtaChatBudget ??= resolveKind() === "supabase" ? createSupabaseBudget(createSupabaseClient(), limit) : createMemoryBudget(limit, wallClockMs));
@@ -70,17 +68,17 @@ export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Pr
       ? Response.json({ error: { code: "too_long", message: t(rawLang, "errorTooLong", { max: CHAT_MESSAGE_MAX }) } }, { status: 400 })
       : Response.json({ error: { code: "bad_request", message: t(rawLang, "errorBadRequest") } }, { status: 400 });
   }
-  const body = parsed.data;
-  const lang = body.lang ?? "ru";
+  const lang = parsed.data.lang ?? "ru";
   const { sid, isNew } = sessionFromCookie(req);
   const extra: Record<string, string> = isNew ? { "set-cookie": sessionCookie(sid) } : {};
+  let body = parsed.data;
   if (deps.limiter) {
-    const open = { allowed: true, retryAfterS: 0 };
-    const [bySession, byIp] = await Promise.all([
-      failOpen(deps.limiter.hit(`sid:${sid}`, CHAT_LIMITS.session.limit, CHAT_LIMITS.session.windowS), open, "rate limit"),
-      failOpen(deps.limiter.hit(clientIpKey(req), CHAT_LIMITS.ip.limit, CHAT_LIMITS.ip.windowS), open, "rate limit"),
-    ]);
-    const blocked = [bySession, byIp].find((r) => !r.allowed);
+    const open: RateResult = { allowed: true, retryAfterS: 0 };
+    const hit = (key: string, l: { limit: number; windowS: number }) => failOpen(deps.limiter!.hit(key, l.limit, l.windowS), open, "rate limit");
+    const ip = clientIpKey(req);
+    // Без cookie каждый запрос получал бы новую сессию и свежие 20 ходов: такие запросы считаем вместе по IP.
+    const checks = [hit(`sid:${sid}`, CHAT_LIMITS.session), hit(ip, CHAT_LIMITS.ip), ...(isNew ? [hit(`nosid:${ip}`, CHAT_LIMITS.cookieless)] : [])];
+    const blocked = (await Promise.all(checks)).find((r) => !r.allowed);
     if (blocked) {
       const min = Math.ceil(blocked.retryAfterS / 60);
       return Response.json(
@@ -88,13 +86,23 @@ export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Pr
         { status: 429, headers: { "retry-after": String(blocked.retryAfterS), ...extra } },
       );
     }
+    // deep (Sonnet) — только с настоящей сессией и в пределах своего лимита; сверх — обычный ход на Haiku.
+    if (body.deep && (isNew || !(await hit(`deep:${sid}`, CHAT_LIMITS.deep)).allowed)) body = { ...body, deep: false };
   }
-  // Дневной бюджет токенов исчерпан — отвечаем правилами, без модели.
+  // Дневной бюджет токенов: резерв до хода (параллельные ходы не проскакивают лимит), после хода резерв снимается.
+  // Бюджета нет — отвечаем правилами, без модели.
   let turnDeps = deps;
+  let reserved = 0;
   if (deps.llm && deps.budget) {
-    const ok = await failOpen(deps.budget.available(), true, "token budget");
+    const want = body.deep ? TURN_TOKEN_RESERVE.deep : TURN_TOKEN_RESERVE.normal;
+    const ok = await failOpen(deps.budget.reserve(want), true, "token budget");
+    if (ok) reserved = want;
     turnDeps = { ...deps, llm: ok ? meteredLlm(deps.llm, deps.budget) : null };
   }
+  const release = () => {
+    if (reserved && deps.budget) void deps.budget.add(-reserved).catch((e: unknown) => console.error("token budget release failed", e));
+    reserved = 0;
+  };
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -103,6 +111,7 @@ export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Pr
       } catch {
         controller.enqueue(enc.encode(encodeSse({ event: "error", data: { code: "internal", message: t(lang, "errorInternal") } })));
       } finally {
+        release();
         controller.close();
       }
     },

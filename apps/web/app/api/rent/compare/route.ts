@@ -27,6 +27,6 @@ export async function GET(req: Request): Promise<Response> {
     if (!c) throw new DataError("not_found", `place ${placeId} not found or no rent snapshot`);
     return Response.json(rentCompareResponse(c, priceUsd !== undefined && areaM2 !== undefined ? { priceUsd, areaM2 } : undefined));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

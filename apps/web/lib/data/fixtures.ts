@@ -11,6 +11,8 @@ import {
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
 import { now } from "../clock";
 import { DataError } from "./errors";
+import { newShareToken } from "./share-token";
+import { DEMO_SESSION_ID } from "@nuqta/db";
 import type { DataSource } from "./types";
 
 type Ordered = { sessionId: string; data: MeasurementData };
@@ -28,8 +30,9 @@ export function createFixturesSource(): DataSource {
   const savedPlaces = new Map<string, Map<string, PlaceTeaser>>();
   const ordered = new Map<string, Ordered>(); // measurementId → заказ сессии
   const demoById = new Map(DEMO_MEASUREMENTS.map((m) => [m.measurementId, m]));
-  const measurementData = (id: string): MeasurementData => {
-    const m = demoById.get(id) ?? ordered.get(id)?.data;
+  const measurementData = (id: string, sessionId?: string): MeasurementData => {
+    const o = ordered.get(id);
+    const m = demoById.get(id) ?? (o && (sessionId === undefined || o.sessionId === sessionId) ? o.data : undefined);
     if (!m) throw new DataError("not_found", `measurement ${id} not found`);
     return m;
   };
@@ -96,8 +99,8 @@ export function createFixturesSource(): DataSource {
       return { measurementId, status: "scheduled" };
     },
 
-    async getMeasurement(id, lang = "ru") {
-      return renderMeasurement(measurementData(id), lang);
+    async getMeasurement(id, lang = "ru", sessionId) {
+      return renderMeasurement(measurementData(id, sessionId), lang);
     },
 
     async listMeasurements(sessionId): Promise<MeasurementsListResponse> {
@@ -114,27 +117,27 @@ export function createFixturesSource(): DataSource {
 
     async startPassport(sessionId, req) {
       const passportId = randomUUID();
-      const shareToken = randomUUID().slice(0, 8);
+      const shareToken = newShareToken();
       const hasPoint = req.lat !== undefined && req.lon !== undefined;
-      const placeId = hasPoint && passportFacts(world, req.lat!, req.lon!) ? pointPlaceId(req.lat!, req.lon!) : `pp-${passportId}`;
+      const placeId = hasPoint && passportFacts(world, req.lat!, req.lon!) ? pointPlaceId(req.lat!, req.lon!) : `pp-${randomUUID()}`; // не из passportId: placeId публичный
       passports.set(passportId, {
         passportId, title: req.address, areaM2: req.areaM2, freeFrom: req.freeFrom,
-        lat: hasPoint ? req.lat! : null, lon: hasPoint ? req.lon! : null, shareToken, ownerId: `session-${sessionId}`, placeId,
+        lat: hasPoint ? req.lat! : null, lon: hasPoint ? req.lon! : null, shareToken, ownerId: "landlord", sessionId, placeId,
         landlordSourceAsOf: now().toISOString().slice(0, 10), requests: [],
       });
       return { passportId, placeId, shareToken };
     },
 
-    async getPassport(id, lang = "ru") {
+    async getPassport(id, lang = "ru", sessionId) {
       const p = passports.get(id);
-      if (!p) throw new DataError("not_found", `passport ${id} not found`);
+      if (!p || (sessionId !== undefined && (p.sessionId ?? DEMO_SESSION_ID) !== sessionId)) throw new DataError("not_found", `passport ${id} not found`);
       return renderPassport(p, lang);
     },
 
     async getPublicPassport(token, lang = "ru") {
       const p = [...passports.values()].find((x) => x.shareToken === token);
       if (!p) throw new DataError("not_found", `passport token ${token} not found`);
-      const { requests: _requests, ...pub } = renderPassport(p, lang);
+      const { requests: _requests, passportId: _id, ...pub } = renderPassport(p, lang);
       return pub;
     },
   };
