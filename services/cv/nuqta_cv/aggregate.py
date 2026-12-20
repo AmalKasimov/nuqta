@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from .config import LinesZones
-from .geometry import Point, crossing, in_polygon
+from .geometry import Point, crossing, in_polygon, side
 
 BUCKET_S = 900
 OTHER_MODEL = "другое"
@@ -19,8 +19,9 @@ OK_FRAMES_PCT = 70.0  # час с < 70 % кадров — «нет данных�
 PARKED_MAX_DISPLACEMENT_PX = 30.0
 PARKED_MIN_LIFETIME_S = 60.0
 PASSING_MIN_DISPLACEMENT_PX = 80.0  # «проехала» только с реальным смещением; иначе обрывок трека стоящей машины
-MIN_TRACK_LIFETIME_S = 1.0
-ZONE_MIN_DWELL_S = 1.0  # заход в зону засчитывается после ≥ 1 с внутри подряд (мигание детекций в толпе — не заход)  # трек короче — вспышка детекции, в разбивки не идёт
+MIN_TRACK_LIFETIME_S = 1.0  # трек короче — вспышка детекции, в разбивки не идёт
+ZONE_MIN_DWELL_S = 1.0  # заход в зону засчитывается после ≥ 1 с внутри подряд (мигание детекций в толпе — не заход)
+LINE_BAND_PX = 12.0  # гистерезис: пересечение — только когда точка ушла от линии дальше чем на 12 px (дрожание рамки — не проход)
 VEHICLES = {"car", "bus", "moto", "truck", "bike"}
 CAR_MODELS = {"Spark", "Cobalt", "Nexia 3", "Damas", "Matiz", "Gentra", "Malibu", "Tracker"}
 
@@ -50,6 +51,7 @@ class _Track:
     zone_entered: dict[str, float] = field(default_factory=dict)  # зона → ts входа (сейчас внутри)
     zones_counted: set[str] = field(default_factory=set)
     crossings_counted: set[tuple[str, str]] = field(default_factory=set)
+    line_anchor: dict[str, Point] = field(default_factory=dict)  # линия → последняя позиция вне полосы (уверенная сторона)
 
 
 @dataclass
@@ -124,19 +126,25 @@ class Aggregator:
         tr = self._tracks.get(o.track_id)
         if tr is None:
             tr = self._tracks[o.track_id] = _Track(o.cls, o.ts, o.ts, o.pos, o.pos)
-            prev = o.pos
-        else:
-            prev = tr.last_pos
         if o.make_model is not None and (tr.best_model is None or o.model_conf > tr.best_model[1]):
             tr.best_model = (o.make_model, o.model_conf)
         if o.age_band is not None and o.gender is not None and (tr.best_attr is None or o.attr_conf > tr.best_attr[2]):
             tr.best_attr = (o.age_band, o.gender, o.attr_conf)
 
         for ln in self.lz.lines:
-            d = crossing(ln.a, ln.b, prev, o.pos)
-            if d and (ln.id, d) not in tr.crossings_counted:
-                tr.crossings_counted.add((ln.id, d))
-                self._bump((ln.id, tr.cls, d))
+            # Пересечение = переход с уверенной стороны (точка была дальше полосы) на другую, даже если она ещё в полосе.
+            # После пересечения уверенная сторона сбрасывается: обратный проход — только после ухода из полосы.
+            length = ((ln.b[0] - ln.a[0]) ** 2 + (ln.b[1] - ln.a[1]) ** 2) ** 0.5 or 1.0
+            out_of_band = abs(side(ln.a, ln.b, o.pos)) / length >= LINE_BAND_PX
+            anchor = tr.line_anchor.get(ln.id)
+            d = crossing(ln.a, ln.b, anchor, o.pos) if anchor is not None else None
+            if d:
+                tr.line_anchor.pop(ln.id)
+                if (ln.id, d) not in tr.crossings_counted:
+                    tr.crossings_counted.add((ln.id, d))
+                    self._bump((ln.id, tr.cls, d))
+            if out_of_band:
+                tr.line_anchor[ln.id] = o.pos
         for z in self.lz.zones:
             inside = in_polygon(z.polygon, o.pos)
             if inside:
