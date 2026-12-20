@@ -43,11 +43,9 @@ export function MeasureOfferCard({ card }: { card: O }) {
                   {o.recommended && (
                     <span className="mb-1 self-start whitespace-nowrap rounded-pill bg-accent px-2 py-0.5 text-[12px] font-medium text-on-accent">★ {t("chat.offer.recommended")}</span>
                   )}
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-[16px] font-medium">{o.label}</span>
-                    <span className="shrink-0 whitespace-nowrap text-[17px] font-bold tabular-nums">{factValue(o.price)}</span>
-                  </span>
+                  <span className="text-[16px] font-medium">{o.label}</span>
                   <span className="text-[14px] leading-snug text-ink-2">{o.gives}</span>
+                  <span className="mt-1 whitespace-nowrap text-[17px] font-bold tabular-nums">{factValue(o.price)}</span>
                 </span>
                 <ChevronIcon className="shrink-0 text-ink-3" />
               </motion.button>
