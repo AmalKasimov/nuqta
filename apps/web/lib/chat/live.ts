@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Card, CardAction, Lang, PlaceDetail, Slots } from "@nuqta/contracts";
 import { Slots as SlotsSchema } from "@nuqta/contracts";
 import { narrate } from "./narrate";
-import { collectNumbers, extractNumbers, spokenNumbers } from "./numbers";
+import { collectNumbers, extractNumbers, SCALE_NUMBERS, spokenNumbers } from "./numbers";
 import { extractSystemPrompt, lineSystemPrompt, salesPrompt, sayPrompt, systemPrompt } from "./prompts/system";
 import { t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
@@ -72,7 +72,7 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps):
     : input.message;
   const messages: Anthropic.MessageParam[] = [...historyMessages(input.history), { role: "user", content: userText }];
   const cards: Card[] = [];
-  const grounded = new Set<number>(extractNumbers(userText));
+  const grounded = new Set<number>([...SCALE_NUMBERS, ...extractNumbers(userText)]);
   let text = "";
 
   for (let step = 0; step < MAX_STEPS; step++) {
