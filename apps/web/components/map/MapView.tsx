@@ -9,6 +9,8 @@ export interface MapPin {
   score: number;
   /** Номер в шорт-листе: пин-кружок с номером вместо «N из 100» (мини-карта рядом со списком, без наложений). */
   rank?: number;
+  /** Номер места в списке на полноэкранной карте: «2 · 73 из 100»; свёрнутый пин — кружок с этим номером, не пустое кольцо. */
+  n?: number;
 }
 export interface MapViewProps {
   center: [number, number]; // [lng, lat]

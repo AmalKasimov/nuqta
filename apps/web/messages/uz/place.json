@@ -37,8 +37,8 @@
       "more": "Batafsil",
       "list": "Yaqinida",
       "yandex": "Yandex Xaritalar ↗",
-      "zone": "Bu ~{d} m lik hudud, aniq bino emas. Belgi yaqinidagi koʻchalar boʻylab boʻsh birinchi qavatlarni qidiring",
-      "zoneShort": "~{d} m lik hudud, aniq bino emas"
+      "zone": "Doira — nuqta atrofida {d} m, faktlar shu doirada hisoblangan. Bu hudud, aniq bino emas: belgi yaqinidagi koʻchalar boʻylab boʻsh birinchi qavatlarni qidiring",
+      "zoneShort": "Nuqta atrofida {d} m doira — hudud, aniq bino emas"
     },
     "order": {
       "title": "Kamera bilan oʻlchov",

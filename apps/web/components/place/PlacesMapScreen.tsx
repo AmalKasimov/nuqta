@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Format, type PlaceDetail } from "@nuqta/contracts";
 import { Button, IconButton, cx, press, useT, useToast } from "@nuqta/ui-kit";
-import { MapView, type GridGeoJSON, type MapPin } from "@/components/map";
+import { MapView, placeZone, type GridGeoJSON, type MapPin } from "@/components/map";
 import { BottomSheet, type Snap } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
@@ -147,9 +147,10 @@ export function PlacesMapScreen() {
     () =>
       visibleIds.flatMap((id) => {
         const p = curMap?.get(id) ?? baseMap?.get(id);
-        return p ? [{ id, lat: p.lat, lng: p.lon, score: p.score }] : [];
+        // номер — место в списке (как в шорт-листе в чате), чтобы и свёрнутый пин было видно, какой он
+        return p ? [{ id, lat: p.lat, lng: p.lon, score: p.score, n: ids.indexOf(id) + 1 }] : [];
       }),
-    [visibleIds, curMap, baseMap],
+    [visibleIds, curMap, baseMap, ids],
   );
 
   const zoom = useMemo(() => (baseMap ? fitZoom([...baseMap.values()], vp.w, vp.h) : 14), [baseMap, vp.w, vp.h]);
@@ -162,7 +163,7 @@ export function PlacesMapScreen() {
   const padding = useMemo(() => ({ top: TOPBAR_H, bottom: sheetVisible }), [sheetVisible]);
   const center = useMemo<[number, number] | null>(() => (sel ? [sel.lon, sel.lat] : null), [sel?.lat, sel?.lon]);
   // Место из подбора — квадрат сетки, а не дверь: круг зоны поиска вокруг выбранного пина.
-  const zone = useMemo(() => (sel?.searchZoneM ? { lng: sel.lon, lat: sel.lat, radiusM: sel.searchZoneM } : null), [sel?.lat, sel?.lon, sel?.searchZoneM]);
+  const zone = useMemo(() => placeZone(sel), [sel?.lat, sel?.lon, sel?.searchZoneM]);
 
   // Слой сетки 500 м по формату (api.mapGrid); ошибка — просто без слоя, пины важнее.
   const [gridOn, setGridOn] = useState(true);
@@ -180,7 +181,15 @@ export function PlacesMapScreen() {
   }, [api, gridOn, fmtKey]);
   const grid = gridOn ? (grids[fmtKey] ?? null) : null;
 
+  // Первый кадр — все пины в рамке (над шторкой), а не весь Ташкент; после выбора пина камера идёт за выбранным.
+  const [picked, setPicked] = useState(false);
+  const fit = useMemo<[number, number][] | undefined>(
+    () => (!picked && pins.length > 1 ? pins.map((p) => [p.lng, p.lat] as [number, number]) : undefined),
+    [picked, pins],
+  );
+
   const select = (id: string) => {
+    setPicked(true);
     setSelected(id);
     if (snap === "peek") setSnap("half");
   };
@@ -205,7 +214,7 @@ export function PlacesMapScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
-        <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
+        <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} fit={fit} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
       </div>
 
       {/* верх: фильтры-пилюли от левого края (горизонтальный скролл без полосы), под ними «назад» — ряд не сдвигается */}
