@@ -13,6 +13,7 @@ import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
 import { AddressSuggest, useGeocode, withHouse } from "./AddressSuggest";
+import { saveCheck } from "@/lib/app/checks";
 import { AttachMenu, currentPosition, shrinkPhoto, type AttachKind } from "./AttachMenu";
 import { ProgressBar } from "./ProgressBar";
 import { districtLabel } from "./format";
@@ -158,6 +159,17 @@ export function MainChat() {
 
   // S4: шаги «анализирую» — сразу, если ждём результат, или через паузу без карточки.
   const last = messages[messages.length - 1];
+  // «Мой адрес»: готовая карточка места = проверка адреса → в «Мои места» (lib/app/checks; оценку сайдбар считает заново).
+  useEffect(() => {
+    if (!last || last.role !== "bot" || last.streaming || !last.live) return;
+    const s = state.current.slots;
+    if (s.mode !== "address") return;
+    for (const c of last.cards) {
+      if (c.type !== "place") continue;
+      const f = Format.safeParse(s.format).data;
+      saveCheck({ placeId: c.place.placeId, title: s.address ?? c.place.title, at: new Date().toISOString(), ...(f ? { format: f } : {}) });
+    }
+  }, [last]);
   const waitingCard = pending && last?.role === "bot" && last.cards.length === 0;
   useEffect(() => {
     if (!pending) {

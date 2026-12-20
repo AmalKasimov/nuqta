@@ -1,6 +1,7 @@
 "use client";
 // S7 — сайдбар (refs/batch/b3-sidebar.png) внутри Drawer из AppShell: фиксированный верх («Новая проверка»),
-// прокручиваемый список мест, закреплённый низ («Сдаю помещение», RU / UZ). Данные: GET /api/chat/threads + /api/places + /api/measurements, склейка по placeId (+ /api/places/:id: title, areaLine).
+// прокручиваемый список мест, закреплённый низ («Сдаю помещение», RU / UZ). Данные: GET /api/chat/threads + /api/measurements +
+// свои проверки адреса (lib/app/checks), склейка по placeId; title, район и оценка — GET /api/places/:id?format= (свежие).
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -13,7 +14,8 @@ import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { useLocaleState } from "@/lib/i18n";
 import { LOCALE_ITEMS } from "@/lib/i18n-locale";
-import { buildRows, type PlaceRow } from "./rows";
+import { buildRows, detailKey, rowTargets, type PlaceRow } from "./rows";
+import { loadChecks } from "@/lib/app/checks";
 import { resetMain } from "@/components/chat/storage";
 import { useShell } from "@/app/(app)/AppShell";
 import { usePlaceLabels } from "@/components/place/usePlaceLabels";
@@ -35,10 +37,14 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const load = useCallback(async () => {
     setData({ state: "loading" });
     try {
-      const [threads, places, measurements] = await Promise.all([api.chatThreads(), api.places(), api.measurements()]);
-      const ids = [...new Set([...threads.threads.map((x) => x.placeId), ...places.map((p) => p.placeId), ...measurements.items.flatMap((m) => (m.placeId ? [m.placeId] : []))])];
-      const details = new Map<string, PlaceDetail | null>(await Promise.all(ids.map(async (id) => [id, await api.place(id).catch(() => null)] as const)));
-      setData({ state: "ready", rows: buildRows({ threads: threads.threads, places, measurements: measurements.items, details }) });
+      // «Мои места» — треды мест, свои проверки адреса и замеры (не результаты шорт-листа); оценка — свежая под формат строки.
+      const [threads, measurements] = await Promise.all([api.chatThreads(), api.measurements()]);
+      const checks = loadChecks();
+      const targets = rowTargets({ threads: threads.threads, checks, measurements: measurements.items });
+      const details = new Map<string, PlaceDetail | null>(
+        await Promise.all(targets.map(async (x) => [detailKey(x.placeId, x.format), await api.place(x.placeId, x.format).catch(() => null)] as const)),
+      );
+      setData({ state: "ready", rows: buildRows({ threads: threads.threads, checks, measurements: measurements.items, details }) });
     } catch {
       setData({ state: "error" });
     }

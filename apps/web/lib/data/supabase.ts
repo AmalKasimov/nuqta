@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse, PassportDetail, PlaceTeaser, PublicPassport,
-  ShortlistResponse, StartPassportResponse, type Format, type Lang,
+  Format, ShortlistResponse, StartPassportResponse, type Lang,
 } from "@nuqta/contracts";
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID as DEMO_SESSION } from "@nuqta/db";
 import * as fx from "@nuqta/fixtures";
@@ -170,15 +170,20 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       });
     },
 
-    async listPlaces(sessionId) {
-      const lists = check<Row[]>(await db.from("shortlists").select("created_at, shortlist_items(n, score, reason, address_id, addresses(title, lat, lon))")
+    // Сохранённые места шорт-листов. Оценка, заголовок и район — из текущего построителя (buildPlace под формат запроса),
+    // а не из shortlist_items.score: веса и данные с тех пор могли поменяться (QA 20.12, «Мои места» со старыми числами).
+    async listPlaces(sessionId, lang = "ru") {
+      const lists = check<Row[]>(await db.from("shortlists").select("created_at, requests(format), shortlist_items(n, reason, address_id)")
         .eq("session_id", session(sessionId)).order("created_at", { ascending: false })) ?? [];
       const seen = new Map<string, PlaceTeaser>();
       for (const l of lists) {
+        const format = Format.safeParse((l.requests as Row | null)?.format).data ?? "coffee";
         for (const it of l.shortlist_items as Row[]) {
           if (seen.has(it.address_id)) continue;
+          const p = buildPlace(world, it.address_id, format, lang);
+          if (!p) continue;
           seen.set(it.address_id, PlaceTeaser.parse({
-            placeId: it.address_id, n: it.n, title: it.addresses.title, score: Number(it.score), reason: it.reason, lat: it.addresses.lat, lon: it.addresses.lon,
+            placeId: it.address_id, n: it.n, title: p.title, score: p.score, reason: it.reason, lat: p.lat, lon: p.lon, areaLine: p.areaLine,
           }));
         }
       }
