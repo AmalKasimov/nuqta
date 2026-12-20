@@ -11,6 +11,7 @@ import { Bars } from "@/components/measure/Bars";
 import { KPI, factMissing, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, peakIndex } from "@/components/measure/stats";
 import { CameraIcon, ChevronIcon } from "@/components/place/icons";
 import { routes } from "@/lib/app/routes";
+import { SALES_BOT_CLIENT } from "@/lib/flags";
 import { CardShell } from "./cards/Shell";
 
 const CHART_H = 64;
@@ -71,6 +72,10 @@ export function PlaceSummary({ place, measurement, format }: { place: PlaceDetai
               <LinkRow onClick={() => router.push(routes.order(place.placeId))} label={t("chat.thread.summary.order")} icon />
             )}
           </>
+        )}
+        {/* «Камера сейчас» (docs/13): только когда камера замера есть и флаг включён. */}
+        {SALES_BOT_CLIENT && m && (
+          <LinkRow onClick={() => router.push(routes.live(place.placeId, m.measurementId))} label={t("measure.live.open")} icon />
         )}
       </CardShell>
     </CardEnter>
