@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
-import { Button, Skeleton, ease, useReducedMotion, useT } from "@nuqta/ui-kit";
+import { Button, Skeleton, ease, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
 import type { Card, CardAction, PlaceDetail } from "@nuqta/contracts";
 import { MapView } from "@/components/map";
+import { formatNumber } from "@/components/place/format";
+import { ZoneIcon } from "@/components/place/PlaceSheetContent";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useChatActions } from "../ChatActions";
 import { CardShell } from "./Shell";
@@ -16,6 +18,7 @@ const MAIN_FACTS = 3;
 /** S5 карточка места: вывод одной строкой, мини-карта, адрес, факты с метками, «Лучше всего подходит», действия из API. */
 export function PlaceCard({ card }: { card: P }) {
   const t = useT();
+  const locale = useLocale();
   const api = useApi();
   const { onAction, busy, inThread } = useChatActions();
   const p = card.place;
@@ -51,10 +54,17 @@ export function PlaceCard({ card }: { card: P }) {
           pins={[{ id: p.placeId, lng: detail.lon, lat: detail.lat, score: p.score }]}
           selectedId={p.placeId}
           interactive={false}
+          zone={detail.searchZoneM ? { lng: detail.lon, lat: detail.lat, radiusM: detail.searchZoneM } : null}
           className="h-[118px] rounded-row"
         />
       ) : (
         !failed && <Skeleton shape="block" height={118} />
+      )}
+      {detail?.searchZoneM && (
+        <p data-block="place-zone" className="-mt-1.5 flex items-center gap-1.5 text-[13px] leading-[18px] text-ink-3" title={t("place.sheet.zone", { d: formatNumber(detail.searchZoneM * 2, locale) })}>
+          <ZoneIcon size={14} />
+          <span className="min-w-0 truncate">{t("place.sheet.zoneShort", { d: formatNumber(detail.searchZoneM * 2, locale) })}</span>
+        </p>
       )}
       <div className="flex flex-col">
         <p data-block="place-title" className="text-[22px] font-bold leading-[1.2]">{p.title}</p>

@@ -9,8 +9,9 @@ export const routes = {
   /** S1–S5: главный чат-интервью. */
   home: () => "/",
   /** S8: чат места (тред). Без threadId-а в URL контекст передаётся через query при первом открытии. */
-  thread: (threadId: string, ctx?: { placeId: string; measurementId?: string }) =>
-    `/t/${encodeURIComponent(threadId)}${q({ placeId: ctx?.placeId, measurementId: ctx?.measurementId })}`,
+  /** format — под какой формат смотрели место (шорт-лист, шторка); неизвестен — не передаём. */
+  thread: (threadId: string, ctx?: { placeId: string; measurementId?: string; format?: string }) =>
+    `/t/${encodeURIComponent(threadId)}${q({ placeId: ctx?.placeId, measurementId: ctx?.measurementId, format: ctx?.format })}`,
   /** S6: карта со шторкой места; ids — пины шорт-листа, focus — выбранный. */
   map: (o: { ids: string[]; focus?: string; format?: string }) => `/places${q({ ids: o.ids.join(","), focus: o.focus, format: o.format })}`,
   /** S9: заказ замера. */

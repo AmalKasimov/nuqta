@@ -21,9 +21,13 @@ export function circlePolygon(lng: number, lat: number, radiusM: number, steps =
   return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [ring] } };
 }
 
+/** Зона поиска — мягче радиуса: заливка и пунктир акцентом с низкой прозрачностью. */
+const ZONE_FILL = 0.08;
+const ZONE_LINE = 0.5;
+
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, className, interactive = true, padding, grid, fit }: MapViewProps) {
+export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, zone, className, interactive = true, padding, grid, fit }: MapViewProps) {
   const t = useT();
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -102,7 +106,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
             "fill-outline-color": cssVar("--color-surface"),
           },
         },
-        m.getLayer("radius-fill") ? "radius-fill" : beforeId,
+        m.getLayer("zone-fill") ? "zone-fill" : m.getLayer("radius-fill") ? "radius-fill" : beforeId,
       );
     }
   }, [ready, grid]);
@@ -154,6 +158,37 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": accent, "line-width": 1.5, "line-opacity": 0.7 } });
     }
   }, [ready, radiusM, radiusCenter?.[0], radiusCenter?.[1], center[0], center[1]]);
+
+  // Зона поиска (searchZoneM): мягкий круг акцентом ниже подписей; смена места — fade 0 → цель (reduced: сразу).
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    const data = zone ? circlePolygon(zone.lng, zone.lat, zone.radiusM) : { type: "FeatureCollection" as const, features: [] };
+    const src = m.getSource("zone") as import("maplibre-gl").GeoJSONSource | undefined;
+    if (src) src.setData(data);
+    else {
+      const accent = cssVar("--color-accent");
+      const beforeId = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+      m.addSource("zone", { type: "geojson", data });
+      m.addLayer({ id: "zone-fill", type: "fill", source: "zone", paint: { "fill-color": accent, "fill-opacity": 0 } }, beforeId);
+      m.addLayer({ id: "zone-line", type: "line", source: "zone", paint: { "line-color": accent, "line-width": 1.5, "line-opacity": 0, "line-dasharray": [2, 2] } }, beforeId);
+    }
+    if (!zone) return;
+    const show = () => {
+      const tr = { duration: reduced ? 0 : 300, delay: 0 };
+      m.setPaintProperty("zone-fill", "fill-opacity-transition", tr);
+      m.setPaintProperty("zone-line", "line-opacity-transition", tr);
+      m.setPaintProperty("zone-fill", "fill-opacity", ZONE_FILL);
+      m.setPaintProperty("zone-line", "line-opacity", ZONE_LINE);
+    };
+    m.setPaintProperty("zone-fill", "fill-opacity-transition", { duration: 0, delay: 0 });
+    m.setPaintProperty("zone-line", "line-opacity-transition", { duration: 0, delay: 0 });
+    m.setPaintProperty("zone-fill", "fill-opacity", 0);
+    m.setPaintProperty("zone-line", "line-opacity", 0);
+    // два кадра: сначала карта отрисует 0, потом пойдёт переход к цели
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(show)));
+    return () => cancelAnimationFrame(id);
+  }, [ready, zone?.lng, zone?.lat, zone?.radiusM, reduced]);
 
   return (
     <div className={`overflow-hidden bg-sunken ${className ?? "relative size-full"}`}>

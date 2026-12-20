@@ -1,9 +1,9 @@
 "use client";
-// S8: чат места. Тред threadId, контекст {placeId, measurementId?} из query уходит с первым сообщением (docs/09).
+// S8: чат места. Тред threadId, контекст {placeId, measurementId?, format?} из query уходит с первым сообщением (docs/09).
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Chip, IconButton, Skeleton, cx, useT, useToast } from "@nuqta/ui-kit";
-import type { CardAction, ChatContext } from "@nuqta/contracts";
+import type { CardAction, ChatContext, Format } from "@nuqta/contracts";
 import { Composer, Glow } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { NuqtaApiError } from "@/lib/api";
@@ -21,12 +21,12 @@ import type { ChatError } from "./types";
 const QUESTIONS = ["chat.thread.q1", "chat.thread.q2", "chat.thread.q3", "chat.thread.q4"] as const;
 type Head = { title: string; sub?: string; status?: string };
 
-export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure }: { threadId: string; placeId?: string; measurementId?: string }) {
+export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure, format: qFormat }: { threadId: string; placeId?: string; measurementId?: string; format?: Format }) {
   const t = useT();
   const api = useApi();
   const router = useRouter();
   const toast = useToast();
-  const [ctx, setCtx] = useState<ChatContext | undefined>(qPlace ? { placeId: qPlace, ...(qMeasure ? { measurementId: qMeasure } : {}) } : undefined);
+  const [ctx, setCtx] = useState<ChatContext | undefined>(qPlace ? { placeId: qPlace, ...(qMeasure ? { measurementId: qMeasure } : {}), ...(qFormat ? { format: qFormat } : {}) } : undefined);
   const [head, setHead] = useState<Head | null>(null);
   const [load, setLoad] = useState<"loading" | "ready" | "missing" | ChatError>("loading");
   const [focused, setFocused] = useState(false);
@@ -57,7 +57,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
           setLoad("missing");
           return;
         }
-        if (!th) setCtx({ placeId, ...(measurementId ? { measurementId } : {}) });
+        if (!th) setCtx({ placeId, ...(measurementId ? { measurementId } : {}), ...(qFormat ? { format: qFormat } : {}) });
         setMessages(hist.messages.filter((m) => m.role === "bot" || m.text.trim()).map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards })));
         setLoad("ready");
         requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
@@ -77,7 +77,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
       alive = false;
     };
     // язык меняет подписи адреса — перечитываем
-  }, [api, threadId, qPlace, qMeasure, setMessages, t, attempt]);
+  }, [api, threadId, qPlace, qMeasure, qFormat, setMessages, t, attempt]);
 
   useEffect(() => {
     const off = () => toast.show({ message: t("toast.offline") });

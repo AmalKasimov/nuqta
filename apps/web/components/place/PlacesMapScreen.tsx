@@ -156,6 +156,8 @@ export function PlacesMapScreen() {
   const sheetVisible = lastSnap.current === "peek" ? PEEK_H : Math.round(vp.h * 0.5);
   const padding = useMemo(() => ({ top: TOPBAR_H, bottom: sheetVisible }), [sheetVisible]);
   const center = useMemo<[number, number] | null>(() => (sel ? [sel.lon, sel.lat] : null), [sel?.lat, sel?.lon]);
+  // Место из подбора — квадрат сетки, а не дверь: круг зоны поиска вокруг выбранного пина.
+  const zone = useMemo(() => (sel?.searchZoneM ? { lng: sel.lon, lat: sel.lat, radiusM: sel.searchZoneM } : null), [sel?.lat, sel?.lon, sel?.searchZoneM]);
 
   // Слой сетки 500 м по формату (api.mapGrid); ошибка — просто без слоя, пины важнее.
   const [gridOn, setGridOn] = useState(true);
@@ -196,7 +198,7 @@ export function PlacesMapScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
-        {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} className="size-full" />}
+        {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />}
       </div>
 
       {/* верх: фильтры-пилюли от левого края (горизонтальный скролл без полосы), под ними «назад» — ряд не сдвигается */}
@@ -260,7 +262,7 @@ export function PlacesMapScreen() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId }))}
+                  onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId, format: activeFormat }))}
                   className="inline-flex h-10 items-center gap-1.5 text-[16px] text-ink-2"
                 >
                   <ChatIcon width={18} height={18} />

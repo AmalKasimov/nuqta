@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Chip, ease, useReducedMotion, useT, useToast } from "@nuqta/ui-kit";
-import type { CardAction, ChatSlotsEvent, GeocodeHit, Slots } from "@nuqta/contracts";
+import { Format, type CardAction, type ChatSlotsEvent, type GeocodeHit, type Slots } from "@nuqta/contracts";
 import { Composer, Glow, Header, ModeSwitch, type Mode } from "@/components/shell";
 import { Pulse, SkeletonCard } from "@/components/motion";
 import { useApi } from "@/lib/app/ApiProvider";
@@ -143,7 +143,9 @@ export function MainChat() {
   const onAction = useCallback(
     (a: CardAction, label?: string) => {
       if (a.kind === "open_place" && a.payload.thread && typeof a.payload.placeId === "string") {
-        void openThread(a.payload.placeId);
+        // формат из слотов интервью (кроме «другое») — под него смотрели место
+        const f = Format.safeParse(a.payload.format ?? state.current.slots.format).data;
+        void openThread(a.payload.placeId, undefined, f);
         return;
       }
       const href = actionHref(a);
