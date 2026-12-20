@@ -17,13 +17,11 @@
       "landlordOpen": "Открыть паспорт помещения",
       "lang": "Язык"
     },
-    "format": {
-      "coffee": "Кофейня",
-      "lavash": "Фастфуд",
-      "pharmacy": "Аптека",
-      "minimarket": "Минимаркет"
+    "days": {
+      "one": "{n} день",
+      "few": "{n} дня",
+      "many": "{n} дней"
     },
-    "days": { "one": "{n} день", "few": "{n} дня", "many": "{n} дней" },
     "status": {
       "scheduled": "запланирован",
       "running": "идёт",
@@ -33,9 +31,11 @@
     "back": "Назад",
     "demo": "демо",
     "subtitle": "Замер {days} · {status}",
-    "summary": "Пик {peak}, в будни {weekday}",
-    "summaryWeekendOnly": "Пик {peak}",
-    "segment": { "label": "Дни недели", "weekday": "Будни", "weekend": "Выходные" },
+    "segment": {
+      "label": "Дни недели",
+      "weekday": "Будни",
+      "weekend": "Выходные"
+    },
     "perHour": "{n} в час · {h}",
     "hourlyAria": "Людей по часам, {segment}",
     "noData": "Нет данных",
@@ -63,7 +63,12 @@
       "title": "Аналитика",
       "subtitle": "{place} · замер {days}",
       "tabsLabel": "Разделы аналитики",
-      "tabs": { "flow": "Поток", "people": "Люди", "cars": "Машины", "time": "Время" },
+      "tabs": {
+        "flow": "Поток",
+        "people": "Люди",
+        "cars": "Машины",
+        "time": "Время"
+      },
       "flow": {
         "weekdayStronger": "Будни на {n}% сильнее выходных",
         "weekendStronger": "Выходные на {n}% сильнее будней",
