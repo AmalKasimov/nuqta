@@ -9,7 +9,6 @@ import { Composer, Glow, Header, ModeSwitch, type Mode } from "@/components/shel
 import { Pulse, SkeletonCard } from "@/components/motion";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useShell } from "@/app/(app)/AppShell";
-import { useLocaleState } from "@/lib/i18n";
 import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
@@ -34,7 +33,6 @@ export function MainChat() {
   const toast = useToast();
   const reduced = useReducedMotion();
   const { openMenu } = useShell();
-  const { locale, setLocale } = useLocaleState();
   const openThread = useOpenThread();
 
   const state = useRef<MainState>({ slots: { mode: "pick" }, since: null });
@@ -200,7 +198,7 @@ export function MainChat() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
-          <Header onMenu={openMenu} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
+          <Header onMenu={openMenu} onAvatar={openMenu} />
           {switchTop && (
             <motion.div layoutId="mode-switch" transition={switchMove} data-block="mode-switch" className="px-[var(--screen-pad)]">
               <ModeSwitch value={mode} onChange={setMode} />
