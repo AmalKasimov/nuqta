@@ -15,7 +15,7 @@
     {
       "fill": [
         "textarea[aria-label=Сообщение]",
-        "кофейня на Чиланзаре, аренда до $700"
+        "Кофейня, Чиланзар, аренда до $700"
       ]
     },
     {
@@ -76,13 +76,13 @@
       }
     },
     {
-      "name": "result skeleton",
+      "name": "result skeleton (h = result card, refs/README)",
       "sel": "[data-block=analyze] > :last-child",
       "m": {
         "x": 18,
         "y": null,
         "w": 354,
-        "h": 380
+        "h": null
       }
     },
     {

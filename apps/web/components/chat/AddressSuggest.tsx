@@ -49,13 +49,13 @@ export function AddressSuggest({ hits, onPick }: { hits: GeocodeHit[]; onPick: (
               // фокус остаётся в поле: клавиатура не прячется, Enter отправляет
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onPick(h)}
-              className="flex min-h-14 w-full items-center gap-3 rounded-row px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent-soft"
+              className="flex min-h-[76px] w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-150 hover:bg-accent-soft"
               {...press}
             >
               <PinIcon className="shrink-0 text-accent" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-[16px] font-bold">{h.label}</span>
-                <span className="truncate text-[14px] text-ink-2">{fullAddress(t, null, h.district)}</span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-[17px] font-bold leading-6">{h.label}</span>
+                <span className="truncate text-[15px] leading-5 text-ink-2">{fullAddress(t, null, h.district)}</span>
               </span>
             </motion.button>
           </li>

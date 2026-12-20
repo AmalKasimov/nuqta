@@ -4,10 +4,14 @@ import { cx, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { CardEnter, Pulse, SkeletonCard } from "@/components/motion";
 import { CheckIcon } from "./icons";
 
-const STEPS = ["chat.analyze.step1", "chat.analyze.step2", "chat.analyze.step3", "chat.analyze.step4"] as const;
+/** Три шага, как на рефе S4: население → конкуренты → оценка. */
+const STEPS = ["chat.analyze.step1", "chat.analyze.step2", "chat.analyze.step3"] as const;
 const STEP_MS = 900;
-/** Высота скелетона = высоте карточки шорт-листа на 390 (карта 176 + 4 строки), чтобы карточка встала без сдвига. */
-export const RESULT_SKELETON_H = 520;
+/**
+ * Высота скелетона = высоте итоговой карточки на 390 (README рефов: «скелетон той же высоты, что карточка»).
+ * Шорт-лист и карточка места на демо-данных обе ≈ 890 px; карточка встаёт на место скелетона без сдвига ленты.
+ */
+export const RESULT_SKELETON_H = 890;
 
 /**
  * S4 «анализирую»: шаги с галочками ведёт фронт по таймеру (события step в API нет).
@@ -23,24 +27,26 @@ export function AnalyzeSteps() {
     return () => clearTimeout(id);
   }, [done]);
   return (
-    <div data-block="analyze" className="flex flex-col gap-4" aria-live="polite">
+    <div data-block="analyze" className="flex flex-col gap-3" aria-live="polite">
       <div className="flex items-center gap-3">
-        <Pulse size={14} />
-        <p className="text-[19px] font-medium">{t("chat.analyze.title")}</p>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-accent-soft">
+          <Pulse size={16} />
+        </span>
+        <p className="text-[19px] font-semibold">{t("chat.analyze.title")}</p>
       </div>
       <ul className="flex flex-col">
         {STEPS.map((k, i) => {
           const state = i < done ? "done" : i === done ? "active" : "wait";
           return (
             <CardEnter key={k} index={i}>
-              <li className={cx("flex items-center gap-3 py-2.5", i > 0 && "border-t border-line", state === "wait" && "opacity-40")}>
-                <span className="relative flex size-9 shrink-0 items-center justify-center rounded-row bg-accent-soft text-accent">
+              <li className={cx("flex items-center gap-4 py-1.5 pl-1", state === "wait" && "opacity-40")}>
+                <span className="relative flex size-10 shrink-0 items-center justify-center rounded-row bg-accent-soft text-accent">
                   <span className={cx("absolute transition-[opacity,transform] duration-200 ease-out", state === "done" ? "scale-100 opacity-100" : "scale-75 opacity-0")}>
                     <CheckIcon />
                   </span>
                   {state === "active" && !reduced && <span className="nq-spin size-4 rounded-pill border-2 border-accent border-t-transparent" aria-hidden="true" />}
                 </span>
-                <span className="text-[16px]">
+                <span className={cx("flex min-h-10 flex-1 items-center self-stretch text-[17px] font-medium", i > 0 && "-mt-1.5 border-t border-line pt-1.5")}>
                   {t(k)}
                   {state === "done" && <span className="text-ink-2"> — {t("chat.analyze.done")}</span>}
                 </span>

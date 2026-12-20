@@ -170,6 +170,11 @@ export function MainChat() {
   const geo = useGeocode(input, wantsAddress && !picked);
   const suggesting = !!geo && input.trim().length >= 3;
   const collecting = progress?.phase === "collect";
+  // S1: до диалога режим внизу над полем (как на рефе); в диалоге и при подсказках адреса — под шапкой (S2–S4).
+  const switchTop = started || suggesting;
+  const switchMove = reduced ? { duration: 0 } : { duration: 0.25, ease: ease.out };
+  // Примеры — только при фокусе пустого поля в режиме «Подобрать место», над переключателем.
+  const showExamples = !started && mode === "pick" && focused && !input.trim();
   const lastQuestion = useMemo(() => [...messages].reverse().find((m) => m.role === "bot")?.cards.some((c) => c.type === "question"), [messages]);
 
   const placeholder = !started
@@ -194,9 +199,11 @@ export function MainChat() {
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
           <Header onMenu={openMenu} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
-          <div data-block="mode-switch" className="px-[var(--screen-pad)]">
-            <ModeSwitch value={mode} onChange={setMode} />
-          </div>
+          {switchTop && (
+            <motion.div layoutId="mode-switch" transition={switchMove} data-block="mode-switch" className="px-[var(--screen-pad)]">
+              <ModeSwitch value={mode} onChange={setMode} />
+            </motion.div>
+          )}
           {started && collecting && progress && (
             <div className="px-[var(--screen-pad)] pt-1">
               <ProgressBar filled={progress.filled} total={progress.total} />
@@ -215,14 +222,14 @@ export function MainChat() {
                 <motion.div
                   key="hero"
                   data-block="hero"
-                  className="flex flex-1 flex-col items-center justify-center gap-6 pb-10 text-center"
+                  className="flex flex-1 flex-col items-center justify-center gap-9 text-center"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
                 >
-                  <Pulse size={44} pulse={focused} className="drop-shadow-[0_0_24px_var(--color-glow-a)]" />
-                  <h1 data-block="title" className="max-w-[11em] text-balance text-[34px] font-bold leading-[1.15]">{t("shell.title")}</h1>
+                  <Pulse size={48} pulse={focused} className="drop-shadow-[0_0_24px_var(--color-glow-a)]" />
+                  <h1 data-block="title" className="max-w-[8.5em] text-balance text-[38px] font-medium leading-[1.18]">{t("shell.title")}</h1>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -239,12 +246,35 @@ export function MainChat() {
         above={
           suggesting && geo ? (
             <AddressSuggest hits={geo.hits} onPick={pick} />
-          ) : !started && mode === "pick" ? (
-            <div data-block="examples" role="group" aria-label={t("chat.examples.label")} className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]">
-              {EXAMPLES.map((k) => (
-                <Chip key={k} label={t(k)} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]" onClick={() => submit(t(k))} />
-              ))}
-            </div>
+          ) : !started ? (
+            <>
+              <AnimatePresence initial={false}>
+                {showExamples && (
+                  <motion.div
+                    key="examples"
+                    data-block="examples"
+                    role="group"
+                    aria-label={t("chat.examples.label")}
+                    // поле не теряет фокус при нажатии на пример (иначе строка исчезнет до клика)
+                    onMouseDown={(e) => e.preventDefault()}
+                    className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]"
+                    initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
+                  >
+                    {EXAMPLES.map((k) => (
+                      <Chip key={k} label={t(k)} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]" onClick={() => submit(t(k))} />
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {!switchTop && (
+                <motion.div layoutId="mode-switch" transition={switchMove} data-block="mode-switch">
+                  <ModeSwitch value={mode} onChange={setMode} />
+                </motion.div>
+              )}
+            </>
           ) : null
         }
       >

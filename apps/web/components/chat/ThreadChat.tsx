@@ -113,8 +113,8 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
           <div className="flex min-w-0 flex-col items-center text-center">
             {head ? (
               <>
-                <h1 data-block="thread-title" className="w-full truncate text-[18px] font-bold leading-tight">{head.title}</h1>
-                <p data-block="thread-status" className="flex w-full items-center justify-center gap-1.5 truncate text-[13px] text-ink-2">
+                <h1 data-block="thread-title" className="w-full truncate text-[20px] font-bold leading-[26px]">{head.title}</h1>
+                <p data-block="thread-status" className="flex w-full items-center justify-center gap-1.5 truncate text-[14px] leading-5 text-ink-2">
                   {head.status && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", statusOk ? "bg-success" : "bg-ink-3")} />}
                   <span className="truncate">{head.status ? t(`chat.thread.status.${head.status}`) : head.sub}</span>
                 </p>
@@ -140,7 +140,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
           {typeof load === "object" && <ErrorRow error={load} onRetry={() => setAttempt((n) => n + 1)} />}
           {ready && head?.sub && head.status && <p className="pb-3 text-center text-[13px] text-ink-3">{head.sub}</p>}
           {ready && messages.length === 0 && <p className="pt-6 text-[17px] leading-[1.45] text-ink-2">{t("chat.thread.empty")}</p>}
-          {ready && <ChatFeed ref={feedRef} messages={messages} onRetry={retry} onReveal={reveal} revealOffsetClass="scroll-mt-20" />}
+          {ready && <ChatFeed ref={feedRef} messages={messages} onRetry={retry} onReveal={reveal} revealOffsetClass="scroll-mt-20" cardsFirst />}
         </main>
       </div>
 
