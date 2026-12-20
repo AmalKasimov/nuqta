@@ -168,13 +168,8 @@
   @keyframes nq-rise { from { opacity: 0; transform: translate3d(0, 0.45em, 0); } to { opacity: 1; transform: none; } }
   .nq-rise { animation: nq-rise 650ms var(--ease-out) var(--nq-delay, 0ms) both; }
 
-  /* Акцентное слово заголовка: перелив как у шара. */
-  .nq-ink-gradient {
-    background: linear-gradient(100deg, var(--color-accent) 10%, var(--color-glow-b) 95%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+  /* Акцентное слово заголовка: сплошной кобальт (без градиентного текста). */
+  .nq-ink-accent { color: var(--color-accent); }
 
   /* Карта */
   .maplibregl-ctrl-attrib { font-size: 10px; }
