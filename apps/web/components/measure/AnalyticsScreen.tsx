@@ -23,7 +23,7 @@ const CAR_BARS = 6;
 
 export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Tab }) {
   const { res, retry } = useMeasurement(id);
-  const place = useMeasurementPlace(id);
+  const place = useMeasurementPlace(res.state === "ready" ? res.data.placeId : undefined);
   const t = useT();
   const days = useDays();
   const router = useRouter();
@@ -47,7 +47,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
               title={t("measure.analytics.title")}
               lines={
                 res.state === "ready"
-                  ? [t("measure.analytics.subtitle", { place: place?.title ?? res.data.placeTitle, days: days(res.data.days) }), ...(place?.address ? [place.address] : [])]
+                  ? [t("measure.analytics.subtitle", { place: place?.title ?? res.data.placeTitle, days: days(res.data.days) }), ...(place ? [place.areaLine] : [])]
                   : [<Skeleton key="s" width="60%" />]
               }
               badge={res.state === "ready" && res.data.demo ? <Badge variant="neutral">{t("measure.demo")}</Badge> : undefined}

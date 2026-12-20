@@ -17,13 +17,11 @@
       "landlordOpen": "Joy pasportini ochish",
       "lang": "Til"
     },
-    "format": {
-      "coffee": "Qahvaxona",
-      "lavash": "Fastfud",
-      "pharmacy": "Dorixona",
-      "minimarket": "Minimarket"
+    "days": {
+      "one": "{n} kun",
+      "few": "{n} kun",
+      "many": "{n} kun"
     },
-    "days": { "one": "{n} kun", "few": "{n} kun", "many": "{n} kun" },
     "status": {
       "scheduled": "rejalashtirilgan",
       "running": "davom etmoqda",
@@ -33,9 +31,11 @@
     "back": "Orqaga",
     "demo": "demo",
     "subtitle": "O'lchov {days} · {status}",
-    "summary": "Eng gavjum soat {peak}, ish kunlari {weekday}",
-    "summaryWeekendOnly": "Eng gavjum soat {peak}",
-    "segment": { "label": "Hafta kunlari", "weekday": "Ish kunlari", "weekend": "Dam olish" },
+    "segment": {
+      "label": "Hafta kunlari",
+      "weekday": "Ish kunlari",
+      "weekend": "Dam olish"
+    },
     "perHour": "soatiga {n} · {h}",
     "hourlyAria": "Soatlar bo'yicha odamlar, {segment}",
     "noData": "Ma'lumot yo'q",
@@ -63,7 +63,12 @@
       "title": "Tahlil",
       "subtitle": "{place} · o'lchov {days}",
       "tabsLabel": "Tahlil bo'limlari",
-      "tabs": { "flow": "Oqim", "people": "Odamlar", "cars": "Mashinalar", "time": "Vaqt" },
+      "tabs": {
+        "flow": "Oqim",
+        "people": "Odamlar",
+        "cars": "Mashinalar",
+        "time": "Vaqt"
+      },
       "flow": {
         "weekdayStronger": "Ish kunlari dam olish kunlaridan {n}% kuchliroq",
         "weekendStronger": "Dam olish kunlari ish kunlaridan {n}% kuchliroq",

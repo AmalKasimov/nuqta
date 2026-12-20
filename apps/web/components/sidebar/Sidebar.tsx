@@ -1,6 +1,6 @@
 "use client";
 // S7 — сайдбар (refs/batch/b3-sidebar.png) внутри Drawer из AppShell: «Новая проверка», единый список мест,
-// «Сдаю помещение», RU · UZ. Данные: GET /api/chat/threads + /api/places + /api/measurements (+ /api/places/:id для адреса).
+// «Сдаю помещение», RU · UZ. Данные: GET /api/chat/threads + /api/places + /api/measurements, склейка по placeId (+ /api/places/:id: title, areaLine).
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -33,7 +33,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     setData({ state: "loading" });
     try {
       const [threads, places, measurements] = await Promise.all([api.chatThreads(), api.places(), api.measurements()]);
-      const ids = [...new Set([...threads.threads.map((x) => x.placeId), ...places.map((p) => p.placeId)])];
+      const ids = [...new Set([...threads.threads.map((x) => x.placeId), ...places.map((p) => p.placeId), ...measurements.items.flatMap((m) => (m.placeId ? [m.placeId] : []))])];
       const details = new Map<string, PlaceDetail | null>(await Promise.all(ids.map(async (id) => [id, await api.place(id).catch(() => null)] as const)));
       setData({ state: "ready", rows: buildRows({ threads: threads.threads, places, measurements: measurements.items, details }) });
     } catch {
@@ -141,12 +141,12 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
   const t = useT();
   const cam = useMeasurementLabel();
-  const meta = [row.format ? t(`measure.format.${row.format}`) : null, row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null].filter(Boolean).join(" · ");
+  const meta = row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null;
   const camera = row.measurement ? cam(row.measurement) : null;
   return (
     <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3.5 text-left">
       <span className="text-[18px] font-bold leading-snug">{row.title}</span>
-      {row.address && row.address !== row.title && <span className="text-[15px] text-ink-2">{row.address}</span>}
+      {row.areaLine && <span className="text-[15px] text-ink-2">{row.areaLine}</span>}
       {meta && <span className="text-[15px] text-ink-2">{meta}</span>}
       {camera && (
         <span className="mt-1 flex items-center gap-2 text-[15px] text-ink-2">

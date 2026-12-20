@@ -37,32 +37,24 @@ export function useMeasurement(id: string) {
   return { res, retry, replace };
 }
 
-export type MeasurementPlace = { placeId: string; title: string; address?: string };
+export type MeasurementPlace = { placeId: string; title: string; areaLine: string };
 
-/** Место замера: из треда с этим measurementId или из сохранённых мест (PlaceDetail.measurement). Нет связи — null. */
-export function useMeasurementPlace(measurementId: string): MeasurementPlace | null {
+/** Место замера по MeasurementDetail.placeId (GET /api/places/:id). Нет placeId или ошибка — null. */
+export function useMeasurementPlace(placeId: string | undefined): MeasurementPlace | null {
   const api = useApi();
   const locale = useLocale();
   const [place, setPlace] = useState<MeasurementPlace | null>(null);
   useEffect(() => {
+    if (!placeId) return setPlace(null);
     let alive = true;
-    (async () => {
-      const [threads, places] = await Promise.all([api.chatThreads().catch(() => null), api.places().catch(() => [])]);
-      const fromThread = threads?.threads.find((t) => t.measurementId === measurementId)?.placeId;
-      const candidates = fromThread ? [fromThread] : [...new Set([...(threads?.threads.map((t) => t.placeId) ?? []), ...places.map((p) => p.placeId)])];
-      for (const placeId of candidates) {
-        const d = await api.place(placeId).catch(() => null);
-        if (!d) continue;
-        if (fromThread || d.measurement?.measurementId === measurementId) {
-          if (alive) setPlace({ placeId, title: d.title, address: d.address || undefined });
-          return;
-        }
-      }
-    })();
+    api.place(placeId).then(
+      (d) => alive && setPlace({ placeId, title: d.title, areaLine: d.areaLine }),
+      () => alive && setPlace(null),
+    );
     return () => {
       alive = false;
     };
-  }, [api, measurementId, locale]);
+  }, [api, placeId, locale]);
   return place;
 }
 

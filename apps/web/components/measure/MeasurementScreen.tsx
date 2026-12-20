@@ -25,7 +25,7 @@ export const bandText = (band: string) => band.replace("-", "\u2060–\u2060");
 
 export function MeasurementScreen({ id }: { id: string }) {
   const { res, retry, replace } = useMeasurement(id);
-  const place = useMeasurementPlace(id);
+  const place = useMeasurementPlace(res.state === "ready" ? res.data.placeId : undefined);
   return (
     <div className="relative mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-12">
       <Glow />
@@ -43,24 +43,23 @@ function Ready({ m, place, onReplace }: { m: MeasurementDetail; place: Measureme
   const days = useDays();
   const status = t(`measure.status.${m.status}`);
   const lines: ReactNode[] = [];
-  if (place?.address) lines.push(place.address);
+  if (place) lines.push(place.areaLine);
   lines.push(t("measure.subtitle", { days: days(m.days), status: status.startsWith("measure.") ? m.status : status }));
   return (
     <>
       <MeasureHeader title={place?.title ?? m.placeTitle} lines={lines} badge={m.demo ? <Badge variant="neutral">{t("measure.demo")}</Badge> : undefined} />
-      <div className="mt-4">{m.status === "done" ? <Result m={m} place={place} /> : <Pending m={m} onReplace={onReplace} />}</div>
+      <div className="mt-4">{m.status === "done" ? <Result m={m} /> : <Pending m={m} onReplace={onReplace} />}</div>
     </>
   );
 }
 
-function Result({ m, place }: { m: MeasurementDetail; place: MeasurementPlace | null }) {
+function Result({ m }: { m: MeasurementDetail }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
   const [seg, setSeg] = useState<Segment>(hasData(m.hourly.weekday) ? "weekday" : "weekend");
   const weekday = m.kpis[KPI.weekday];
   const weekend = m.kpis[KPI.weekend];
-  const peak = m.kpis[KPI.peak];
   const cars = m.kpis[KPI.carsPerDay];
   const current = seg === "weekday" ? weekday : weekend;
   const other = seg === "weekday" ? weekend : weekday;
@@ -73,18 +72,11 @@ function Result({ m, place }: { m: MeasurementDetail; place: MeasurementPlace | 
   const topCars = m.cars.slice(0, CAR_BARS);
   let i = 0;
 
-  const summary =
-    !factMissing(peak) && !factMissing(weekday)
-      ? t("measure.summary", { peak: factValue(peak!, locale), weekday: factText(weekday!, locale) })
-      : !factMissing(peak)
-        ? t("measure.summaryWeekendOnly", { peak: factValue(peak!, locale) })
-        : null;
-
   return (
     <div className="flex flex-col gap-4">
-      {summary && (
+      {m.verdict && (
         <CardEnter index={i++}>
-          <p className="rounded-card bg-accent-soft px-5 py-4 text-[18px] leading-snug">{summary}</p>
+          <p className="rounded-card bg-accent-soft px-5 py-4 text-[18px] leading-snug">{m.verdict}</p>
         </CardEnter>
       )}
 
@@ -175,9 +167,10 @@ function Result({ m, place }: { m: MeasurementDetail; place: MeasurementPlace | 
                 />
               </div>
             )}
+            {m.incomeText && <p className="mt-4 text-[17px] leading-snug">{m.incomeText}</p>}
             {!factMissing(m.incomeIndex) && (
-              <p className="mt-4 text-[16px] text-ink-2">
-                {m.incomeIndex.label}: <span className="font-medium text-ink tabular-nums">{factText(m.incomeIndex, locale)}</span>
+              <p className={m.incomeText ? "mt-1 text-[15px] text-ink-2" : "mt-4 text-[16px] text-ink-2"}>
+                {m.incomeIndex.label}: <span className="tabular-nums">{factText(m.incomeIndex, locale)}</span>
               </p>
             )}
           </Card>
@@ -205,12 +198,12 @@ function Result({ m, place }: { m: MeasurementDetail; place: MeasurementPlace | 
         >
           {t("measure.toAnalytics")} <span aria-hidden="true">→</span>
         </Link>
-        {place && (
+        {m.placeId && (
           <Button
             variant="secondary"
             size="lg"
             fullWidth
-            onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: place.placeId, measurementId: m.measurementId }))}
+            onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: m.placeId!, measurementId: m.measurementId }))}
           >
             {t("measure.ask")}
           </Button>
