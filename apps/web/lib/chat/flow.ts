@@ -1,6 +1,6 @@
 // Детерминированный движок чата: интервью (docs/09) + действия по кнопкам. Работает без LLM (фолбэк и демо),
 // live.ts добавляет поверх Haiku-извлечение слотов и текст Sonnet. Карточки — только из DataSource.
-import type { Card, CardAction, ChatSlotsEvent, Format, Lang, Slots } from "@nuqta/contracts";
+import type { Card, CardAction, ChatContext, ChatSlotsEvent, Format, Lang, Slots } from "@nuqta/contracts";
 import { pointPlaceId } from "@nuqta/places";
 import type { DataSource } from "@/lib/data";
 import * as cards from "./cards";
@@ -19,7 +19,7 @@ export type FlowCtx = {
   data: DataSource; sessionId: string; lang: Lang; newId: () => string; today: Date; history: StoredMessage[];
   geocode?: Geocoder;
   /** Чат места: тред про конкретный адрес/замер — без интервью, сразу ответы по месту. */
-  context?: { placeId: string; measurementId?: string };
+  context?: ChatContext;
   /** Haiku: дополнить слоты из текста (только незаполненные). */
   extract?: (text: string, slots: Slots, pending?: string) => Promise<Slots>;
 };
@@ -237,7 +237,7 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
     return { ...base, cards: out, text: narrate(out, lang) };
   }
   if (placeId) {
-    const d = await data.getPlace(placeId, sl?.format, lang);
+    const d = await data.getPlace(placeId, ctx.context?.format ?? sl?.format, lang);
     const out = [cards.placeCard(newId(), d)];
     return { ...base, cards: out, text: narrate(out, lang), analyzed: d };
   }

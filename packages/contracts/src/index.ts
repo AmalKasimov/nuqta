@@ -160,10 +160,11 @@ export type Card = z.infer<typeof Card>;
 
 // ---------- Чат места (docs/09 «Чат места») ----------
 /** Отдельный диалог на адрес/замер: сервер помнит контекст треда, фронт шлёт threadId (и context при первом сообщении). */
-export const ChatContext = z.object({ placeId: z.string().min(1), measurementId: z.string().min(1).optional() });
+/** format — формат, под который смотрели место (из шорт-листа/шторки); без него — оценка по кофейне. */
+export const ChatContext = z.object({ placeId: z.string().min(1), measurementId: z.string().min(1).optional(), format: Format.optional() });
 export type ChatContext = z.infer<typeof ChatContext>;
 export const ChatThread = z.object({
-  threadId: z.string().min(1), placeId: z.string().min(1), measurementId: z.string().optional(), title: z.string(),
+  threadId: z.string().min(1), placeId: z.string().min(1), measurementId: z.string().optional(), format: Format.optional(), title: z.string(),
   createdAt: z.string(), updatedAt: z.string(),
 });
 export type ChatThread = z.infer<typeof ChatThread>;
@@ -231,7 +232,8 @@ export type ShortlistResponse = z.infer<typeof ShortlistResponse>;
 
 export const ComponentKey = z.enum(["resident", "daytime", "pyatak", "wealth", "momentum", "competition"]);
 export type ComponentKey = z.infer<typeof ComponentKey>;
-export const SectionKey = z.enum(["people", "nearby", "money", "district", "rent", "sources"]);
+/** demand — «кто рядом приносит клиентов» (якоря спроса под формат). */
+export const SectionKey = z.enum(["people", "nearby", "demand", "money", "district", "rent", "sources"]);
 
 export const PlaceDetail = z.object({
   placeId: z.string().min(1),
@@ -242,6 +244,8 @@ export const PlaceDetail = z.object({
   areaLine: z.string().min(1),
   lat: Lat,
   lon: Lon,
+  /** Место из подбора = квадрат сетки, а не конкретная дверь: радиус зоны поиска вокруг точки (м). У адреса/закреплённого места нет. */
+  searchZoneM: z.number().positive().optional(),
   cellId: z.string().min(1),
   score: Score,
   verdict: z.string().min(1),

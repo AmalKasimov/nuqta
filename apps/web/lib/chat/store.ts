@@ -1,7 +1,7 @@
 // История чата: in-memory (DATA_SOURCE=fixtures) или таблицы chat_messages + chat_threads (DATA_SOURCE=supabase).
 // threadId нет — главный чат-интервью сессии; есть — чат места (docs/09).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Card, ChatThread } from "@nuqta/contracts";
+import type { Card, ChatThread, Format } from "@nuqta/contracts";
 import { resolveKind } from "@/lib/data";
 import { createSupabaseClient } from "@/lib/data/supabase";
 
@@ -46,10 +46,10 @@ export function createMemoryStore(): ChatStore {
 }
 
 type Row = { id: string; role: "user" | "bot"; text: string; cards: Card[]; created_at: string };
-type ThreadRow = { id: string; session_id: string; place_id: string; measurement_id: string | null; title: string; created_at: string; updated_at: string };
+type ThreadRow = { id: string; session_id: string; place_id: string; measurement_id: string | null; format: Format | null; title: string; created_at: string; updated_at: string };
 const iso = (s: string) => new Date(s).toISOString();
 const fromRow = (r: ThreadRow): StoredThread => ({
-  threadId: r.id, sessionId: r.session_id, placeId: r.place_id, ...(r.measurement_id ? { measurementId: r.measurement_id } : {}),
+  threadId: r.id, sessionId: r.session_id, placeId: r.place_id, ...(r.measurement_id ? { measurementId: r.measurement_id } : {}), ...(r.format ? { format: r.format } : {}),
   title: r.title, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
 });
 
@@ -78,7 +78,7 @@ export function createSupabaseStore(db: SupabaseClient = createSupabaseClient())
     },
     async createThread(t) {
       fail((await db.from("chat_threads").insert({
-        id: t.threadId, session_id: t.sessionId, place_id: t.placeId, measurement_id: t.measurementId ?? null, title: t.title,
+        id: t.threadId, session_id: t.sessionId, place_id: t.placeId, measurement_id: t.measurementId ?? null, format: t.format ?? null, title: t.title,
         created_at: t.createdAt, updated_at: t.updatedAt,
       })).error);
     },

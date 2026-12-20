@@ -57,9 +57,9 @@ function chunks(text: string): string[] {
 /** Тред чата места: найти свой или создать по context. Чужой или без контекста — null. */
 async function resolveThread(deps: ChatDeps, req: ChatRequest): Promise<ChatContext | null> {
   const t = await deps.store.getThread(req.threadId!);
-  if (t) return t.sessionId === req.sessionId ? { placeId: t.placeId, ...(t.measurementId ? { measurementId: t.measurementId } : {}) } : null;
+  if (t) return t.sessionId === req.sessionId ? { placeId: t.placeId, ...(t.measurementId ? { measurementId: t.measurementId } : {}), ...(t.format ? { format: t.format } : {}) } : null;
   if (!req.context) return null;
-  const d = await deps.data().getPlace(req.context.placeId, undefined, req.lang ?? "ru").catch(() => null);
+  const d = await deps.data().getPlace(req.context.placeId, req.context.format, req.lang ?? "ru").catch(() => null);
   if (!d) return null;
   const at = now().toISOString();
   await deps.store.createThread({ threadId: req.threadId!, sessionId: req.sessionId, ...req.context, title: d.title, createdAt: at, updatedAt: at });

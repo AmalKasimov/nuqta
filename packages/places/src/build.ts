@@ -9,6 +9,8 @@ import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type 
 
 export const FACT_RADIUS_M = 500;
 export const NEAR_COMPETITOR_M = 300;
+/** Полуширина квадрата сетки 500 м ≈ радиус зоны поиска вокруг центра. */
+export const SEARCH_ZONE_M = 250;
 const FORMATS: Format[] = ["coffee", "lavash", "pharmacy", "minimarket"];
 
 /** Именованные точки демо: адрес не центр ячейки, а конкретная дверь. */
@@ -205,6 +207,8 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     areaLine: d.areaLine(districtName(g.district, lang)),
     lat: ref.lat,
     lon: ref.lon,
+    // Место из подбора — квадрат 500 м, а не дверь: фронт рисует зону поиска. Адрес и закреплённое место — точные.
+    ...(ref.pinned || ref.placeId.startsWith("pt-") ? {} : { searchZoneM: SEARCH_ZONE_M }),
     cellId: ref.cellId,
     score: scored.score,
     verdict: verdictFor(scored.score, cr, format, lang),
