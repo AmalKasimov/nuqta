@@ -8,8 +8,8 @@ import { extractSystemPrompt, lineSystemPrompt, salesPrompt, sayPrompt, systemPr
 import { t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 import { UZS_RE } from "./parse";
-import { plainText } from "./text";
-import { runTool, TOOL_DEFS, type ToolDeps, type ToolOutput } from "./tools";
+import { cleanModelText, plainText } from "./text";
+import { runTool, TOOL_DEFS, WEIGHTED_FACT_RE, type ToolDeps, type ToolOutput } from "./tools";
 import { SET_SLOTS } from "./prompts/tool-defs";
 export type TurnResult = { text: string; cards: Card[] };
 
@@ -51,7 +51,8 @@ function historyMessages(history: StoredMessage[]): Anthropic.MessageParam[] {
   const out: Anthropic.MessageParam[] = [];
   for (const m of history.slice(-HISTORY_LIMIT)) {
     const ids = m.cards.map((c) => cardRef(c)).join("; ");
-    const text = ids ? `${m.text}\n[cards: ${ids}]` : m.text;
+    const body = m.role === "bot" ? plainText(m.text) : m.text;
+    const text = ids ? `${body}\n[cards: ${ids}]` : body;
     if (!text.trim()) continue;
     const role = m.role === "user" ? "user" : "assistant";
     const prev = out.at(-1);
@@ -160,10 +161,15 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps, 
   const grounded = historyNumbers(input.history, new Set<number>([...SCALE_NUMBERS, ...extractNumbers(userText)]));
   const done = new Map<string, ToolOutput>(); // повтор того же вызова в этом ходе — без второго заказа/запроса
   let text = "";
+  // «Мой адрес» с точкой: человек проверяет свой адрес — шорт-лист по другому району не подбираем (QA 20.12, M10).
+  const ownAddress = input.slots?.mode === "address" && !!input.slots.point;
+  const tools = (ownAddress ? TOOL_DEFS.filter((d) => d.name !== "find_shortlist" && d.name !== "parse_request") : TOOL_DEFS) as unknown as Anthropic.Tool[];
+  // deep (Sonnet): разбор длиннее — 700 токенов обрезали ответ, и ход падал в шаблон (QA 20.12, M8).
+  const maxTokens = input.model === SONNET ? 1600 : 700;
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.messages.create(
-      { ...replyParams(input.model ?? HAIKU, 700), system: systemPrompt(lang, input.slots, input.context, input.today), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
+      { ...replyParams(input.model ?? HAIKU, maxTokens), system: systemPrompt(lang, input.slots, input.context, input.today, input.model === SONNET), tools, messages },
       { signal },
     );
     if (res.stop_reason !== "tool_use") {
@@ -191,9 +197,9 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps, 
     messages.push({ role: "user", content: results });
   }
 
-  // Цифра в тексте, которой нет ни в инструментах, ни в истории, ни в сообщении, → текст не отдаём.
-  const bad = extractNumbers(text).some((n) => !grounded.has(n));
-  progress.text = bad ? "" : text;
+  // Предложение с цифрой, которой нет ни в инструментах, ни в истории, ни в сообщении, молча выбрасываем; служебные фразы
+  // («не сверял цифры», «уточню у специалистов») — тоже. Проверка не озвучивается и модели не пересказывается (QA 20.12, C2).
+  progress.text = cleanModelText(text, (n) => grounded.has(n), extractNumbers);
   return progress;
 }
 
@@ -201,7 +207,7 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps, 
 export async function modelVerdict(client: LlmClient, d: PlaceDetail, lang: Lang, signal?: AbortSignal): Promise<string | undefined> {
   const facts = {
     title: d.title, score: d.score, components: d.components.map((c) => ({ label: c.label, value: c.value })),
-    facts: d.sections.flatMap((s) => s.facts.map((f) => ({ label: f.label, value: f.value, tag: f.tag?.text }))),
+    facts: d.sections.flatMap((s) => s.facts.map((f) => ({ label: f.label, value: f.value, tag: f.tag?.text, ...(WEIGHTED_FACT_RE.test(f.label) ? { weighted: "not a count" } : {}) }))),
   };
   const res = await client.messages.create(
     { ...replyParams(HAIKU, 120), system: lineSystemPrompt(lang), messages: [{ role: "user", content: JSON.stringify(facts) }] },
@@ -259,7 +265,7 @@ export async function modelSales(client: LlmClient, input: { profile: unknown; o
   if (!line) return undefined;
   const allowed = collectNumbers(input);
   for (const n of extractNumbers(fallback)) allowed.add(n);
-  return extractNumbers(line).every((n) => allowed.has(n)) ? line : undefined;
+  return cleanModelText(line, (n) => allowed.has(n), extractNumbers) || undefined;
 }
 
 export async function modelSay(client: LlmClient, analyzed: unknown, fallback: string, lang: Lang, model: string, signal?: AbortSignal): Promise<string | undefined> {
@@ -271,5 +277,5 @@ export async function modelSay(client: LlmClient, analyzed: unknown, fallback: s
   if (!line) return undefined;
   const allowed = collectNumbers(analyzed);
   for (const n of extractNumbers(fallback)) allowed.add(n);
-  return extractNumbers(line).every((n) => allowed.has(n)) ? line : undefined;
+  return cleanModelText(line, (n) => allowed.has(n), extractNumbers) || undefined;
 }

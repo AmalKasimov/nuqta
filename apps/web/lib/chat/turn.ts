@@ -8,9 +8,10 @@ import { now } from "@/lib/clock";
 import { flowTurn, formatOf, type FlowCtx, type FlowResult } from "./flow";
 import type { RateLimiter, TokenBudget } from "../rate-limit";
 import { HAIKU, SONNET, composeLive, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, newProgress, type LlmClient } from "./live";
-import { normApostrophes, plainText, WHY_RE } from "./text";
+import { fixPlurals, fixUzScale, normApostrophes, plainText, WHY_RE } from "./text";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
+import { placeForModel } from "./tools";
 
 export type ChatDeps = {
   llm?: LlmClient | null;
@@ -70,7 +71,8 @@ async function resolveThread(deps: ChatDeps, req: ChatRequest): Promise<ChatCont
   if (!d) return null;
   // Замер в контексте — только существующий: выдуманный id не попадает в тред (аудит #7).
   const { measurementId, ...rest } = req.context;
-  const ctx: ChatContext = measurementId && (await data.getMeasurement(measurementId).catch(() => null)) ? req.context : rest;
+  // Замер чужой сессии в новый тред не берём: getMeasurement с сессией → not_found (демо видны всем) (QA API 20.12).
+  const ctx: ChatContext = measurementId && (await data.getMeasurement(measurementId, req.lang ?? "ru", req.sessionId).catch(() => null)) ? req.context : rest;
   const at = now().toISOString();
   await deps.store.createThread({ threadId: req.threadId!, sessionId: req.sessionId, ...ctx, title: d.title, createdAt: at, updatedAt: at });
   return ctx;
@@ -121,7 +123,8 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     // Таймаут обрывает ход, но собранное (карточки, заказ) не выбрасывается: progress живёт снаружи (аудит #16).
     const progress = newProgress();
     const format = formatOf(ctx, result.slots.slots);
-    await withTimeout(deps.timeoutMs, (signal) => liveTurn(
+    // deep (Sonnet с раздумьями) дольше: в обычный таймаут не укладывался и падал в шаблон (QA 20.12, M8).
+    await withTimeout(req.deep ? deps.timeoutMs * 2 : deps.timeoutMs, (signal) => liveTurn(
       llm,
       { message: req.message, history, lang, signal, model, slots: result.slots.slots, context, today: ctx.today.toISOString().slice(0, 10) },
       { data: ctx.data, sessionId: req.sessionId, lang, newId: deps.newId, geocode: deps.geocode, today: ctx.today, ...(format ? { format } : {}) },
@@ -135,7 +138,8 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     const place = result.cards.find((c) => c.type === "place");
     const detail = result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed ? (result.analyzed as PlaceDetail) : undefined;
     const [text, v] = await Promise.all([
-      withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? SONNET : HAIKU, signal)),
+      // Факты соседей помечены: счёт в радиусе или взвешенное значение — иначе «в 500 м конкурентов нет» при 16 в карточке (QA 20.12, M5).
+      withTimeout(deps.timeoutMs, (signal) => modelSay(llm, detail ? placeForModel(detail) : result.analyzed, result.text, lang, req.deep ? SONNET : HAIKU, signal)),
       place?.type === "place" && detail ? withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, detail, lang, signal)) : Promise.resolve(undefined),
     ]);
     if (v && place?.type === "place") place.place.verdict = v;
@@ -146,7 +150,13 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
   }
 
   // Markdown (**, «- », «# ») модели — не для чата: простой текст в любом пути (аудит #19).
-  result = { ...result, text: plainText(result.text) };
+  // «34 конкурентов» → «34 конкурента», «76 dan 100» → «100 dan 76» — и в тексте, и в выводе карточки места (QA 20.12).
+  const fixText = (x: string) => fixUzScale(fixPlurals(x));
+  result = {
+    ...result,
+    text: fixText(plainText(result.text)),
+    cards: result.cards.map((c) => (c.type === "place" && c.place.verdict ? { ...c, place: { ...c.place, verdict: fixText(c.place.verdict) } } : c)),
+  };
   const messageId = deps.newId();
   for (const delta of chunks(result.text)) yield { event: "text", data: { delta } };
   for (const card of result.cards) yield { event: "card", data: { card } };

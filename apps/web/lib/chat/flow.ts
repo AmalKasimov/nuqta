@@ -1,22 +1,22 @@
 // Детерминированный движок чата: интервью (docs/09) + действия по кнопкам. Работает без LLM (фолбэк и демо),
 // live.ts добавляет поверх Haiku-извлечение слотов и текст Sonnet. Карточки — только из DataSource.
-import type { Card, CardAction, ChatContext, ChatSlotsEvent, Format, Lang, Slots } from "@nuqta/contracts";
+import type { Card, CardAction, ChatContext, ChatSlotsEvent, Format, Lang, MeasureOptionsResponse, MeasurementDetail, Slots } from "@nuqta/contracts";
 import { pointPlaceId } from "@nuqta/places";
 import type { DataSource } from "@/lib/data";
 import * as cards from "./cards";
 import {
-  applyAnswer, canAnalyze, extractRules, namedFormats, nextSlot, parsedFields, progress, questionCard, simulateCard, SKIP_VALUE, SKIPPABLE,
+  addressInText, applyAnswer, canAnalyze, extractRules, namedFormats, nextSlot, parsedFields, progress, questionCard, simulateCard, SKIP_VALUE, SKIPPABLE,
   startDateCard, toShortlistRequest, type SlotName,
 } from "./interview";
 import { orderOnce, orderProblem, ownMeasurement } from "./order";
 import { DONT_KNOW_RE, normApostrophes, WHY_RE } from "./text";
-import { MIN_DAYS } from "@nuqta/measure";
+import { EXTEND_3_TO_7_UZS, MIN_DAYS } from "@nuqta/measure";
 import { narrate, whyText } from "./narrate";
 import type { Geocoder } from "./parse";
 import { INTERVIEW } from "./prompts/interview-text";
-import { INTENT, ordinalIndex } from "./prompts/lexicon";
+import { DISTRICT_LABEL, EXTEND_RE, HOUR_WINDOWS, INTENT, ONE_DAY_RE, OTHER_CITY_RE, PICK_INTENT_RE, PRICE_RE, RESCHEDULE_RE, ordinalIndex } from "./prompts/lexicon";
 import { detectDistricts } from "./parse";
-import { landmarkPhrase } from "@/lib/geo/landmark";
+import { knownLandmark, landmarkPhrase } from "@/lib/geo/landmark";
 import { fmtNum, t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 import { salesBotOn } from "@/lib/flags";
@@ -72,7 +72,11 @@ export function skippedSlots(history: StoredMessage[]): Set<string> {
       if (m.cards.some((c) => ANALYSIS_CARDS.has(c.type))) out.clear();
       const q = m.cards.find((c) => c.type === "question");
       asked = q?.type === "question" ? q.slot : undefined;
-    } else if (asked && SKIPPABLE.has(asked as SlotName) && DONT_KNOW_RE.test(normApostrophes(m.text))) out.add(asked);
+    } else if (asked && SKIPPABLE.has(asked as SlotName)) {
+      // На вопрос ответили (чипсой, «не знаю» или словами, которые не легли в слот) — повторно не спрашиваем (QA 20.12, M2).
+      // Заполненный слот nextSlot и так пропускает; пустой после ответа — «неизвестно».
+      out.add(asked);
+    }
   }
   return out;
 }
@@ -89,13 +93,19 @@ function lastOf<T extends Card["type"]>(history: StoredMessage[], type: T): Extr
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
 /** Короткая подпись найденного места: улица, дом, район — чтобы человек видел, какую точку взяли. */
-const shortPlace = (displayName: string) => displayName.split(",").map((x) => x.trim()).filter((x) => x && !/^\d{6}$/.test(x)).slice(0, 4).join(", ");
+/** Район и город в подписи — на языке чата: «Mirobod Tumani» → «Мирабадский район», «Toshkent» → «Ташкент» (QA 20.12, M3). */
+const shortPlace = (displayName: string, lang: Lang = "ru") => displayName.split(",").map((x) => x.trim()).filter((x) => x && !/^\d{6}$/.test(x)).slice(0, 4)
+  .map((x) => {
+    const d = /tumani|район|district/i.test(x) ? detectDistricts(x)[0] : undefined;
+    if (d) return DISTRICT_LABEL[lang][d] ?? x;
+    return lang === "ru" && /^(?:toshkent|tashkent)(?:\s+shahri)?$/i.test(x) ? "Ташкент" : x;
+  }).join(", ");
 
-async function locate(slots: Slots, geocode?: Geocoder): Promise<{ slots: Slots; failed: boolean; found?: string; options?: string[] }> {
+async function locate(slots: Slots, geocode?: Geocoder, lang: Lang = "ru"): Promise<{ slots: Slots; failed: boolean; found?: string; options?: string[] }> {
   if (!slots.address || slots.point || !geocode) return { slots, failed: false };
   const hit = await geocode(slots.address).catch(() => null);
   if (hit?.lat === undefined || hit.lon === undefined) return { slots, failed: true, ...(hit?.options?.length ? { options: hit.options } : {}) };
-  const found = shortPlace(hit.displayName) + (hit.approx ? " ≈" : "");
+  const found = shortPlace(hit.displayName, lang) + (hit.approx ? " ≈" : "");
   return { slots: { ...slots, point: { lat: hit.lat, lon: hit.lon } }, failed: false, found };
 }
 
@@ -283,7 +293,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
         slots = applyAnswer(slots, slot, value);
         // Чат места: выбрали формат — сразу место под этот формат, без интервью.
         if (inPlace) return followUp(ctx, "", slots);
-        const loc = await locate(slots, ctx.geocode);
+        const loc = await locate(slots, ctx.geocode, lang);
         slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
         const skipped = skippedSlots(ctx.history);
         if (value === SKIP_VALUE) skipped.add(slot);
@@ -321,7 +331,8 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
       case "open_measurement": {
         const id = str(p.measurementId);
         if (!id) break;
-        const m = await data.getMeasurement(id, lang).catch(() => null);
+        // Только замер этой сессии (или демо): чужой id — «не нашёл» (QA API 20.12).
+        const m = await data.getMeasurement(id, lang, ctx.sessionId).catch(() => null);
         if (!m) return reply([], t(lang, "measurementNotFound"));
         return reply([cards.measureResultCard(newId(), m)], undefined, m);
       }
@@ -344,33 +355,76 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
 
   // Свободный текст.
   const pending = interviewPending(ctx.history);
-  const before = JSON.stringify(slots);
+  const before: Slots = JSON.parse(JSON.stringify(slots)) as Slots;
+  // Считаем только Ташкент: «кофейня в Самарканде» — честно, а не подбор в Ташкенте молча (QA 20.12).
+  if (!inPlace && OTHER_CITY_RE.test(message) && detectDistricts(message).length === 0) return reply([], t(lang, "onlyTashkent"));
   slots = extractRules(message, slots, pending);
   // Haiku-слоты — только в интервью главного чата: в чате места и на вопросы после результата хватает правил (аудит #25).
   if (ctx.extract && !inPlace && (pending || !hadResult(ctx.history))) slots = await ctx.extract(message, slots, pending).catch(() => slots);
-  // Ориентир вместо района («у метро Ойбек», «рядом с рынком Чорсу»): район берём у геокодера, а не оставляем прежний.
-  // Только явный ориентир: «у меня бюджет…» в Nominatim не уходит.
-  const where = landmarkPhrase(message);
-  if (where && (slots.mode ?? "pick") === "pick" && ctx.geocode && detectDistricts(message).length === 0) {
-    const hit = await ctx.geocode(where).catch(() => null);
-    const area = hit?.district ? detectDistricts(hit.district) : [];
-    if (area.length) slots = { ...slots, area };
+  // Чат места: слоты интервью не меняем — «сколько людей в обед?» не ответ на вопрос о часах работы (QA 20.12, M6). Только формат.
+  if (inPlace) return followUp(ctx, message, { ...before, ...(slots.format !== before.format && slots.format ? { format: slots.format } : {}) });
+
+  // «Не знаю» на пропускаемый вопрос — ответ «неизвестно» на ЭТОТ вопрос, а не «подберите район» или что-то ещё (QA 20.12, M2).
+  const dontKnow = !!pending && DONT_KNOW_RE.test(message) && message.trim().length <= 40;
+  if (dontKnow && SKIPPABLE.has(pending as SlotName) && pending !== "area") slots = { ...before };
+
+  // Адрес текстом («нет, у меня свой адрес: Амира Темура 15») и «подберите места в Юнусабаде» — смена режима (QA 20.12, C1, M4).
+  const addr = pending !== "address" ? addressInText(message) : undefined;
+  const wasOwn = before.mode === "address" || before.mode === "landlord";
+  const wantsPick = !addr && PICK_INTENT_RE.test(message) && (wasOwn || slots.mode === "address");
+  if (wantsPick) {
+    slots = { ...slots, mode: "pick" };
+    delete slots.address; delete slots.point;
+  } else if (addr) {
+    slots = { ...slots, mode: "address", address: addr };
+    delete slots.point;
+  }
+
+  // Ориентир («у метро Ойбек», «рядом с рынком Чорсу», «возле Tashkent City») в подборе — район (и подпись на языке чата),
+  // а не «мой адрес» (QA 20.12, M3). Только явный ориентир: «у меня бюджет…» в Nominatim не уходит.
+  let found: string | undefined;
+  const known = knownLandmark(message);
+  const where = known ? undefined : landmarkPhrase(message);
+  const pickMode = !wasOwn && !addr && pending !== "address";
+  if ((known || where) && pickMode && detectDistricts(message).length === 0) {
+    // Haiku видел ориентир как «адрес» и ставил режим «мой адрес» — в подборе это район, не точка.
+    if (slots.mode === "address") {
+      slots = { ...slots };
+      if (before.mode) slots.mode = before.mode; else delete slots.mode;
+      delete slots.address; delete slots.point;
+    }
+    const district = known?.district ?? (where && ctx.geocode ? detectDistricts((await ctx.geocode(where).catch(() => null))?.district ?? "")[0] : undefined);
+    if (district) {
+      slots = { ...slots, area: [district] };
+      found = t(lang, "landmarkFound", { place: known ? known[lang] : where!, district: DISTRICT_LABEL[lang][district] ?? district });
+    }
+  } else if (known && slots.mode === "address" && slots.address && !slots.point && knownLandmark(slots.address)) {
+    // «Мой адрес» = ориентир из таблицы: точка своя, подпись на языке чата, а не «Oybek metrosi… Mirobod Tumani».
+    slots = { ...slots, point: { lat: known.lat, lon: known.lon } };
   }
   // «Почему кофейня?» — вопрос про формат, а не смена формата: прежний формат не трогаем.
-  if (WHY_RE.test(message) && hadResult(ctx.history)) slots = { ...slots, format: (JSON.parse(before) as Slots).format };
-  const changed = JSON.stringify(slots) !== before;
+  if (WHY_RE.test(message) && hadResult(ctx.history)) slots = { ...slots, format: before.format };
+  if (!slots.format) delete slots.format;
 
-  if (inPlace) return followUp(ctx, message, slots);
-  if (hadResult(ctx.history) && !pending && !(changed && (slots.format !== JSON.parse(before).format || JSON.stringify(slots.area) !== JSON.stringify(JSON.parse(before).area)))) {
-    return followUp(ctx, message, slots);
+  const sameArea = JSON.stringify(slots.area) === JSON.stringify(before.area);
+  const newRequest = slots.format !== before.format || !sameArea || wantsPick || !!addr;
+  if (hadResult(ctx.history) && !pending && !newRequest) {
+    // После результата «на улице…» не переключает режим сам по себе: режим меняют адрес или «подберите».
+    const keep: Slots = { ...slots };
+    if (before.mode) keep.mode = before.mode; else delete keep.mode;
+    return followUp(ctx, message, keep);
   }
-  const loc = await locate(slots, ctx.geocode);
+  const loc = await locate(slots, ctx.geocode, lang);
   slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
-  // «Не знаю» на вопрос интервью: пропускаемый слот пропускаем (с чипсой), формат — спрашиваем другими словами (аудит #22).
+  const knownAddr = slots.mode === "address" && slots.address ? knownLandmark(slots.address) : undefined;
+  // Вопрос, на который сейчас ответили, второй раз не задаём — ответ «не знаю» или не распознан (QA 20.12, M2).
   const skipped = skippedSlots(ctx.history);
-  const dontKnow = !!pending && JSON.stringify(slots) === before && DONT_KNOW_RE.test(message);
-  if (dontKnow && SKIPPABLE.has(pending as SlotName)) skipped.add(pending!);
-  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found, addressOptions: loc.options, skipped, formatSkip: dontKnow && pending === "format" });
+  if (pending && SKIPPABLE.has(pending as SlotName) && slots[pending as SlotName] === undefined) skipped.add(pending);
+  const r = await interview(ctx, slots, false, {
+    retryAddress: loc.failed, found: knownAddr ? knownAddr[lang] : loc.found, addressOptions: loc.options, skipped,
+    formatSkip: dontKnow && pending === "format" && !slots.format,
+  });
+  return found ? { ...r, text: r.text ? `${found}\n\n${r.text}` : found } : r;
 }
 
 
@@ -396,30 +450,94 @@ async function simulate(ctx: FlowCtx, measurementId: string, slots: ChatSlotsEve
   return { text: narrate(out, ctx.lang), cards: out, slots, analyzed: m };
 }
 
-/** После результата: правила по словам (фолбэк); live.ts вместо этого зовёт Sonnet с инструментами. */
-async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<FlowResult> {
-  const { data, lang, newId } = ctx;
-  const ev = progress(slots, "analyze");
+/** Место, о котором спрашивают: тред → последний результат (карточка места новее шорт-листа — она) → шорт-лист по номеру. */
+function placeInFocus(ctx: FlowCtx, message: string): string | undefined {
+  if (ctx.context?.placeId) return ctx.context.placeId;
   const sl = lastOf(ctx.history, "shortlist");
-  const place = lastOf(ctx.history, "place");
   const idx = ordinalIndex(message);
-  const placeId = ctx.context?.placeId ?? sl?.places[Math.max(0, idx)]?.placeId ?? place?.place.placeId;
+  const named = idx > 0 || /перв|birinchi/i.test(message);
+  const latest = cardsOf(ctx.history).reverse().find((c) => c.type === "place" || c.type === "shortlist");
+  // «Мой адрес» после старого шорт-листа: вопрос про свой адрес, а не про первое место прежнего подбора (QA 20.12, M10).
+  if (latest?.type === "place" && !named) return latest.place.placeId;
+  return sl?.places[Math.max(0, idx)]?.placeId ?? lastOf(ctx.history, "place")?.place.placeId;
+}
+
+const MEASURE_WORD_RE = /замер|камер|o'lchov|kamera/i;
+const HOW_MANY_RE = /сколько|скольк|людей|человек|поток|проход|qancha|nechta|odam|oqim/i;
+
+/** «Сколько людей проходит в обед?» — почасовые значения окна из замера, а не дневной итог (QA 20.12, M6). */
+function hourWindowText(m: MeasurementDetail, w: (typeof HOUR_WINDOWS)[number], lang: Lang): string {
+  const unit = lang === "uz" ? "kishi/soat" : "чел./ч";
+  const row = (r: (number | null)[]) => {
+    const vals: string[] = [];
+    for (let h = w.from; h < w.to; h++) {
+      const v = r[h - 7];
+      if (typeof v === "number") vals.push(`${String(h).padStart(2, "0")}:00 — ${fmtNum(v)} ${unit}`);
+    }
+    return vals.join(", ");
+  };
+  const wd = row(m.hourly.weekday), we = row(m.hourly.weekend);
+  if (!wd && !we) return t(lang, "measureNoWindow", { window: w[lang] });
+  const parts = [wd ? `${lang === "uz" ? "ish kunlari" : "в будни"} ${wd}` : "", we ? `${lang === "uz" ? "dam olish kunlari" : "в выходные"} ${we}` : ""].filter(Boolean);
+  return t(lang, "measureWindow", { window: w[lang], hours: parts.join("; ") });
+}
+
+/** Тарифы замера одной строкой: «3 дня — 490 000 сум, неделя — 790 000 сум». Цены — из getMeasureOptions. */
+function priceListText(r: MeasureOptionsResponse, lang: Lang): string {
+  const cur = lang === "uz" ? "so'm" : "сум";
+  const list = r.options.filter((o) => typeof o.priceUzs === "number").map((o) => `${o.label} — ${fmtNum(o.priceUzs!)} ${cur}`).join(", ");
+  return t(lang, "priceList", { list, min: MIN_DAYS });
+}
+
+/** После результата: правила по словам (фолбэк); live.ts вместо этого зовёт модель с инструментами. */
+async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<FlowResult> {
+  const { data, lang, newId, sessionId } = ctx;
+  const ev = progress(slots, "analyze");
+  const placeId = placeInFocus(ctx, message);
   const base: FlowResult = { text: "", cards: [], slots: ev, freeform: true };
+  // Точный ответ из данных — модели не отдаём: она отвечала дневным итогом и шаблонами (QA 20.12, M6, M7, мелочи).
+  const exact = (text: string, out: Card[] = [], analyzed?: unknown): FlowResult => ({ ...base, text, cards: out, freeform: false, analyzed });
   const mId = ctx.context?.measurementId;
-  // Чат места с замером: вопрос про поток/людей/выходные — карточка результата замера.
-  if (mId && (INTENT.measure.test(message) || INTENT.flow.test(message)) && !WHY_RE.test(message)) {
-    const m = await data.getMeasurement(mId, lang);
-    const out = [cards.measureResultCard(newId(), m)];
-    // Про выходные и пик отвечает вывод замера (пик и разница будни/выходные из данных), а не будний трафик.
-    const text = m.verdict && INTENT.weekendOrPeak.test(message) ? `${m.verdict}.` : narrate(out, lang);
-    return { ...base, cards: out, text, analyzed: m };
+  const measured = !!mId || cardsOf(ctx.history).some((c) => c.type === "measure_result");
+
+  // «Можно перенести замер на 26 декабря?» — перенос в чате не поддерживается: честно, без второго заказа (QA 20.12, M7).
+  if (RESCHEDULE_RE.test(message) && (MEASURE_WORD_RE.test(message) || /\d/.test(message))) {
+    const list = await data.listMeasurements(sessionId).catch(() => ({ items: [] }));
+    const own = list.items.filter((m) => m.status === "scheduled" && (!placeId || m.placeId === placeId)).at(-1);
+    if (own) return exact(t(lang, "rescheduleNo", { date: own.day }));
+  }
+  if (mId) {
+    const m = await data.getMeasurement(mId, lang, sessionId).catch(() => null);
+    if (!m) return exact(t(lang, "measurementNotFound"));
+    const w = HOUR_WINDOWS.find((x) => x.re.test(message));
+    if (w && HOW_MANY_RE.test(message)) return exact(hourWindowText(m, w, lang), [], m);
+    // «Стоит ли продлевать?» — из данных замера: выходные есть или нет, и предложение продления (QA 20.12, M6).
+    if (EXTEND_RE.test(message)) {
+      const noWeekend = m.hourly.weekend.every((v) => v === null);
+      if (m.days < 7 && noWeekend) {
+        return exact(t(lang, "extendYes", { days: m.days, price: fmtNum(EXTEND_3_TO_7_UZS) }), [sales.extensionCard(newId(), placeId ?? m.placeId ?? "", m.measurementId, lang)], m);
+      }
+      return exact(t(lang, "extendNo", { days: m.days }), [], m);
+    }
+    // Чат места с замером: вопрос про поток/людей/выходные — карточка результата замера.
+    if ((INTENT.measure.test(message) || INTENT.flow.test(message)) && !WHY_RE.test(message) && !PRICE_RE.test(message)) {
+      const out = [cards.measureResultCard(newId(), m)];
+      // Про выходные и пик отвечает вывод замера (пик и разница будни/выходные из данных), а не будний трафик.
+      const text = m.verdict && INTENT.weekendOrPeak.test(message) ? `${m.verdict}.` : narrate(out, lang);
+      return { ...base, cards: out, text, analyzed: m };
+    }
   }
   if (INTENT.passport.test(message)) {
     const pp = lastOf(ctx.history, "passport");
     if (pp) return { ...base, cards: [cards.passportCard(newId(), await data.getPassport(pp.passport.passportId, lang))], text: narrate([], lang) };
   }
-  if (INTENT.measure.test(message) && placeId) {
-    const out = [cards.measureOfferCard(newId(), placeId, await data.getMeasureOptions(placeId, lang))];
+  if ((MEASURE_WORD_RE.test(message) || INTENT.measure.test(message)) && placeId) {
+    const opts = await data.getMeasureOptions(placeId, lang);
+    const out = [cards.measureOfferCard(newId(), placeId, opts)];
+    // «Сколько стоит замер камерой?» — цены тарифов, а не вопрос профиля (QA 20.12).
+    if (PRICE_RE.test(message)) return exact(priceListText(opts, lang), out);
+    // «Замер на 1 день» — меньше 3 дней не ставим, объясняем почему.
+    if (ONE_DAY_RE.test(message)) return exact(t(lang, "orderMinDays", { min: MIN_DAYS }), out);
     return { ...base, cards: out, text: narrate(out, lang) };
   }
   if (placeId) {
@@ -434,7 +552,7 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
     if (WHY_RE.test(message)) {
       const shown = !!ctx.context || cardsOf(ctx.history).some((c) => c.type === "place" && c.place.placeId === d.placeId);
       const out = shown ? [] : [cards.placeCard(newId(), d)];
-      return { ...base, cards: out, text: whyText(d, lang, format, namedFormats(message).length > 0), analyzed: d };
+      return { ...base, cards: out, text: whyText(d, lang, format, namedFormats(message).length > 0, { measured }), analyzed: d };
     }
     const out = [cards.placeCard(newId(), d)];
     return { ...base, cards: out, text: narrate(out, lang), analyzed: d };

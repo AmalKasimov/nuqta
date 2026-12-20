@@ -50,3 +50,14 @@ describe("геокодер: ориентир в грязной фразе", () =
     expect(detectDistricts("Mirobod Tumani")).toEqual(["Mirobod"]);
   });
 });
+
+describe("QA 20.12 M3: «ул. Катартал, 12» — сама улица, а не выбор из проездов", () => {
+  it("названа улица — точка на Qatortol ko'chasi; без «ул.» — как раньше", async () => {
+    const geo = streetGeocoder({ fetchFn: (async () => new Response("[]")) as typeof fetch });
+    const hit = await geo("ул. Катартал, 12");
+    expect(hit?.options).toBeUndefined();
+    expect(hit?.displayName).toMatch(/^Qatortol ko.chasi, 12$/);
+    expect(hit?.lat).toBeTypeOf("number");
+    expect((await geo("улица Катартал"))?.displayName).toMatch(/^Qatortol ko.chasi$/);
+  });
+});

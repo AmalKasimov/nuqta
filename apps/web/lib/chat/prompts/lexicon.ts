@@ -70,3 +70,36 @@ export const NUMBER_WORDS: [RegExp, number][] = [
 ];
 /** Множители после числа: 2к, 2 тыс, 2k, 2 ming. */
 export const THOUSAND_SUFFIX = /(\d+(?:[.,]\d+)?)\s*(?:к|k|тыс|тысяч|ming)(?![\p{L}])/giu;
+
+/** Район для текста бота на языке чата (в данных — латиница). */
+export const DISTRICT_LABEL: Record<"ru" | "uz", Record<string, string>> = {
+  ru: {
+    Chilonzor: "Чиланзарский район", Yunusobod: "Юнусабадский район", "Mirzo Ulugbek": "Мирзо-Улугбекский район", Yakkasaroy: "Яккасарайский район",
+    Shayhontohur: "Шайхантахурский район", Mirobod: "Мирабадский район", Olmazor: "Алмазарский район", Sergeli: "Сергелийский район",
+    Yashnobod: "Яшнабадский район", Uchtepa: "Учтепинский район", Bektemir: "Бектемирский район", Yangihayot: "Янгихаётский район",
+  },
+  uz: {
+    Chilonzor: "Chilonzor tumani", Yunusobod: "Yunusobod tumani", "Mirzo Ulugbek": "Mirzo Ulug'bek tumani", Yakkasaroy: "Yakkasaroy tumani",
+    Shayhontohur: "Shayxontohur tumani", Mirobod: "Mirobod tumani", Olmazor: "Olmazor tumani", Sergeli: "Sergeli tumani",
+    Yashnobod: "Yashnobod tumani", Uchtepa: "Uchtepa tumani", Bektemir: "Bektemir tumani", Yangihayot: "Yangihayot tumani",
+  },
+};
+
+/** «а теперь подберите места в Юнусабаде», «найдите место», «joy tanlab bering» — человек хочет подбор, а не свой адрес. */
+export const PICK_INTENT_RE = /подбер|подобрать|подобрал|найди\p{L}*\s+(?:мне\s+)?(?:мест|точк|помещени)|поищ\p{L}*\s+(?:мне\s+)?(?:мест|точк)|joy\s+(?:tanlab|top)|tanlab\s+ber|joy\s+qidir/iu;
+/** «можно перенести замер на 26 декабря?», «сдвинуть замер» — перенос даты замера. */
+export const RESCHEDULE_RE = /перенес|перенест|перенос|сдвин|сдвиг|другую\s+дату|другой\s+день|ko'chir|boshqa\s+sana/iu;
+/** «сколько стоит замер», «цена замера», «o'lchov narxi». */
+export const PRICE_RE = /сколько\s+стоит|стоимост|цен[аыу]|прайс|тариф|почём|почем|narx|qancha\s+turadi|necha\s+pul/iu;
+/** «продлевать?», «продлить замер», «uzaytirish». */
+export const EXTEND_RE = /продл|uzayt/iu;
+/** «замер на 1 день», «на один день», «на сутки». */
+export const ONE_DAY_RE = /(?:^|[^\d])(?:1|один|одн\p{L}*)\s*(?:день|дня|сутк\p{L}*)|на\s+сутки|на\s+день|bir\s+kun|1\s+kun/iu;
+/** Другие города Узбекистана: считаем только Ташкент. «ТЦ Самарканд Дарвоза» — ориентир в Ташкенте, не город. */
+export const OTHER_CITY_RE = /самарканд(?!\p{L}*\s+дарвоз)|samarqand(?!\s+darvoz)|бухар|buxoro|андижан|andijon|наманган|namangan|ферган|farg'on|нукус|nukus|карши|qarshi|термез|termiz|ургенч|urganch|навои(?!\p{L}*\s+(?:улиц|ko'ch|кўч|проспект))|джизак|jizzax|гулистан|guliston|коканд|qo'qon/iu;
+/** Часы, о которых спрашивают в чате места: окно почасового ряда (07:00 = индекс 0). */
+export const HOUR_WINDOWS: { re: RegExp; from: number; to: number; ru: string; uz: string }[] = [
+  { re: /обед|tushlik/iu, from: 12, to: 14, ru: "в обед (12:00–14:00)", uz: "tushlikda (12:00–14:00)" },
+  { re: /утр|ertalab/iu, from: 7, to: 11, ru: "утром (07:00–11:00)", uz: "ertalab (07:00–11:00)" },
+  { re: /вечер|kechqurun|kechki/iu, from: 18, to: 21, ru: "вечером (18:00–21:00)", uz: "kechqurun (18:00–21:00)" },
+];

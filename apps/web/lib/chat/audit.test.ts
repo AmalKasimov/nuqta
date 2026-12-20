@@ -16,6 +16,7 @@ import { systemPrompt } from "./prompts/system";
 import { applyProfileAnswer, businessProfileCard, offerMeasurement, profileValue, SALES_INTENT, UNKNOWN } from "./sales";
 import { createMemoryStore, type StoredMessage } from "./store";
 import { DONT_KNOW_RE, normApostrophes, plainText, WHY_RE } from "./text";
+import { PRICE_RE } from "./prompts/lexicon";
 import { initialThreadSlots, saveThreadSlots } from "./threadSlots";
 import { labelHours, runTool, type ToolDeps } from "./tools";
 import type { ChatDeps } from "./turn";
@@ -169,7 +170,8 @@ describe("#7 заказ: от 3 дней, без прошлых и несуще�
     expect(orderProblem(2, "2026-12-21", TODAY)).toBe("minDays");
     expect(orderProblem(3, "2026-12-19", TODAY)).toBe("badDate");
     expect(orderProblem(3, "2027-02-30", TODAY)).toBe("badDate");
-    expect(orderProblem(3, "2026-12-20", TODAY)).toBeNull();
+    // QA 20.12: сегодня (по Ташкенту) — уже нельзя, чипсы начинаются с завтра.
+    expect(orderProblem(3, "2026-12-20", TODAY)).toBe("badDate");
     expect(orderProblem(7, "2026-12-21", TODAY)).toBeNull();
   });
 
@@ -400,7 +402,9 @@ describe("#23 апострофы ʻ ’ ‘ ` → '", () => {
   it("формат и намерения узнаются с любым апострофом", () => {
     expect(normApostrophes("oʻlchov do‘kon ko’chasi qo`shni")).toBe("o'lchov do'kon ko'chasi qo'shni");
     expect(namedFormats("do‘kon ochmoqchiman")).toEqual(["minimarket"]);
-    expect(SALES_INTENT.test(normApostrophes("o‘lchov narxi"))).toBe(true);
+    // Вопрос о цене — теперь ответ ценами тарифов (QA 20.12), апостроф по-прежнему нормализуется.
+    expect(SALES_INTENT.test(normApostrophes("biznes profilʻi"))).toBe(true);
+    expect(PRICE_RE.test(normApostrophes("o‘lchov narxi"))).toBe(true);
     expect(extractRules("farqi yoʻq", {}, "area").area).toBe("any");
   });
 });

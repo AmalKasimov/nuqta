@@ -31,7 +31,7 @@ export function narrate(cards: Card[], lang: Lang): string {
  * «Почему?» без модели: доводы из компонентов оценки места (два сильных, один слабый) и, если спросили про формат, —
  * под какой формат считаем. Цифры — только из компонентов (данные).
  */
-export function whyText(d: PlaceDetail, lang: Lang, format?: Format, askedFormat = false): string {
+export function whyText(d: PlaceDetail, lang: Lang, format?: Format, askedFormat = false, o: { measured?: boolean } = {}): string {
   const sorted = [...d.components].sort((a, b) => b.value - a.value);
   const of = lang === "uz" ? (v: number) => `100 dan ${v}` : (v: number) => `${v} из 100`;
   const item = (c: PlaceDetail["components"][number]) => `${c.label.toLowerCase()} — ${of(c.value)}`;
@@ -39,8 +39,11 @@ export function whyText(d: PlaceDetail, lang: Lang, format?: Format, askedFormat
   if (askedFormat && format) parts.push(t(lang, "whyFormat", { format: STRINGS[lang].formats[format].toLowerCase() }));
   parts.push(`${d.title}: ${lang === "uz" ? "baho" : "оценка"} ${of(d.score)}.`);
   if (sorted.length) parts.push(t(lang, "whyPros", { pros: sorted.slice(0, 2).map(item).join(", ") }));
-  const weak = sorted.at(-1);
-  if (weak && sorted.length > 2) parts.push(t(lang, "whyRisk", { risk: item(weak) }));
-  parts.push(t(lang, "whyNext"));
+  // Риски — слабые компоненты оценки (ниже 50), до двух; нет таких — самый слабый (QA 20.12, M8: «главные риски из данных»).
+  const low = sorted.slice(2).filter((c) => c.value < 50).reverse().slice(0, 2);
+  const weak = low.length ? low : sorted.length > 2 ? [sorted.at(-1)!] : [];
+  if (weak.length) parts.push(t(lang, "whyRisk", { risk: weak.map(item).join(", ") }));
+  // Замер уже сделан — «проверьте замером» не к месту (QA 20.12).
+  if (!o.measured) parts.push(t(lang, "whyNext"));
   return parts.join(" ");
 }

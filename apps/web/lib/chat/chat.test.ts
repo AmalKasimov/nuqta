@@ -160,7 +160,8 @@ describe("интервью без модели (фолбэк = демо)", () =>
     const r1 = await c.send("кофейня на Чиланзаре, аренда до $700");
     expect(r1.cards.map((x) => x.type)).toEqual(["parsed", "shortlist"]);
     const r2 = await c.send("Хочу открыть ресторан в районе метро ойбек");
-    expect(asked).toContain("метро ойбек");
+    // «Метро Ойбек» — из своей таблицы ориентиров (QA 20.12, M3): район без Nominatim, подпись по-русски.
+    expect(r2.text).toContain("Мирабадский район");
     expect(r2.cards.map((x) => x.type)).not.toContain("place");
     const q = r2.cards[0]!;
     if (q.type !== "question") throw new Error(q.type);

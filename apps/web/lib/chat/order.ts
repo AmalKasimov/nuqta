@@ -3,6 +3,7 @@ import type { OrderMeasurementRequest } from "@nuqta/contracts";
 import { MeasureDays } from "@nuqta/contracts";
 import { MIN_DAYS } from "@nuqta/measure";
 import type { DataSource } from "@/lib/data";
+import { tashkentToday } from "./interview";
 
 export type OrderProblem = "minDays" | "badDate";
 
@@ -15,10 +16,13 @@ export function realDate(s: string): boolean {
   return !Number.isNaN(d.getTime()) && isoDay(d) === s;
 }
 
-/** Срок не меньше MIN_DAYS и из тарифной сетки; начало — настоящая дата не раньше сегодняшней. */
-export function orderProblem(days: number, startDate: string, today: Date): OrderProblem | null {
+/**
+ * Срок не меньше MIN_DAYS и из тарифной сетки; начало — настоящая дата с завтрашнего дня по Ташкенту
+ * (монтаж в тот же день не успеть, чипсы тоже начинаются с завтра; UTC в 23:00 отставал на день — QA 20.12).
+ */
+export function orderProblem(days: number, startDate: string, now: Date): OrderProblem | null {
   if (!MeasureDays.safeParse(days).success || days < MIN_DAYS) return "minDays";
-  if (!realDate(startDate) || startDate < isoDay(today)) return "badDate";
+  if (!realDate(startDate) || startDate <= isoDay(tashkentToday(now))) return "badDate";
   return null;
 }
 

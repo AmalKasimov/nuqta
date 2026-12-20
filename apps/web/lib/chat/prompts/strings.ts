@@ -40,6 +40,14 @@ type Dict = {
   whyRisk: string; // {risk}
   whyNext: string;
   formatSkip: string;
+  rescheduleNo: string; // {date}
+  onlyTashkent: string;
+  priceList: string; // {list} {min}
+  measureWindow: string; // {window} {hours}
+  measureNoWindow: string; // {window}
+  extendYes: string; // {days} {price}
+  extendNo: string; // {days}
+  landmarkFound: string; // {place} {district}
 };
 
 export const STRINGS: Record<Lang, Dict> = {
@@ -82,6 +90,14 @@ export const STRINGS: Record<Lang, Dict> = {
     whyRisk: "Слабое место: {risk}.",
     whyNext: "Проверить на деле можно замером камерой у двери.",
     formatSkip: "Без формата оценку не посчитать: она для кофейни и аптеки разная. Выберите ближайший вариант.",
+    rescheduleNo: "Перенести дату уже заказанного замера в чате пока нельзя: он стоит с {date}. Второй замер вместо переноса не оформляю.",
+    onlyTashkent: "Пока считаем только Ташкент: данных по другим городам у нас нет. Могу подобрать место в любом районе Ташкента.",
+    priceList: "Замер камерой у двери: {list}. Меньше {min} дней не ставим: монтаж и демонтаж — выезд двух человек.",
+    measureWindow: "По замеру {window} у двери проходит: {hours}.",
+    measureNoWindow: "В замере нет данных за {window}.",
+    extendYes: "Замер шёл {days} дн., выходных в данных нет. Продлить до недели — доплата {price} сум, камера уже стоит, монтажа заново нет.",
+    extendNo: "Замер шёл {days} дн., будни и выходные в данных уже есть — по данным продлевать незачем.",
+    landmarkFound: "Ориентир «{place}» — это {district}, ищу там.",
   },
   uz: {
     parsedIntro: "Sizni shunday tushundim. Hammasi to'g'rimi, tekshiring.",
@@ -122,6 +138,14 @@ export const STRINGS: Record<Lang, Dict> = {
     whyRisk: "Zaif tomoni: {risk}.",
     whyNext: "Amalda tekshirish uchun eshik oldiga kamera qo'yish mumkin.",
     formatSkip: "Formatsiz bahoni hisoblab bo'lmaydi: qahvaxona va dorixona uchun u har xil. Eng yaqin variantni tanlang.",
+    rescheduleNo: "Buyurtma qilingan o'lchov sanasini chatda hozircha ko'chirib bo'lmaydi: u {date} dan boshlanadi. Ko'chirish o'rniga ikkinchi o'lchovni rasmiylashtirmayman.",
+    onlyTashkent: "Hozircha faqat Toshkentni hisoblaymiz: boshqa shaharlar bo'yicha ma'lumot yo'q. Toshkentning istalgan tumanidan joy tanlab beraman.",
+    priceList: "Eshik oldida kamera bilan o'lchov: {list}. {min} kundan kam qo'ymaymiz: o'rnatish va yechish — ikki kishining chiqishi.",
+    measureWindow: "O'lchov bo'yicha {window} eshik oldidan o'tadi: {hours}.",
+    measureNoWindow: "O'lchovda {window} uchun ma'lumot yo'q.",
+    extendYes: "O'lchov {days} kun davom etdi, dam olish kunlari ma'lumotda yo'q. Bir haftagacha uzaytirish — qo'shimcha {price} so'm, kamera turibdi, qayta o'rnatish yo'q.",
+    extendNo: "O'lchov {days} kun davom etdi, ish va dam olish kunlari ma'lumotda bor — ma'lumot bo'yicha uzaytirishga sabab yo'q.",
+    landmarkFound: "«{place}» mo'ljali — {district}, shu yerdan qidiraman.",
   },
 };
 

@@ -27,8 +27,11 @@ function toNumber(raw: string, suffix?: string): number {
 }
 
 /** Валюта — сумы: «8 000 000 сум», «8 млн so'm». */
-export const UZS_RE = /\d\s*(?:млн|миллион\w*|mln|тыс\.?|ming)?\s*(?:сум|сўм|so'm|som|sum|uzs)(?![\p{L}])/iu;
-const UZS_AMOUNT_RE = /(\d{1,3}(?:[\s ]\d{3})+|\d+(?:[.,]\d+)?)\s*(млн|миллион\w*|mln|тыс\.?|ming)?\s*(?:сум|сўм|so'm|som|sum|uzs)(?![\p{L}])/giu;
+// «8 mln so'mgacha», «8 million so'm», «8 миллионов сум»: множитель любым словом, хвост «gacha/dan» после валюты (QA 20.12).
+const UZS_MULT = "млн|миллион\\p{L}*|million\\p{L}*|mln|тыс\\.?|тысяч\\p{L}*|ming";
+const UZS_CUR = "(?:сум|сўм|so'm|som|sum|uzs)(?:gacha|dan|ga)?(?![\\p{L}])";
+export const UZS_RE = new RegExp(`\\d\\s*(?:${UZS_MULT})?\\s*${UZS_CUR}`, "iu");
+const UZS_AMOUNT_RE = new RegExp(`(\\d{1,3}(?:[\\s\u00a0]\\d{3})+|\\d+(?:[.,]\\d+)?)\\s*(${UZS_MULT})?\\s*${UZS_CUR}`, "giu");
 
 /** Суммы в долларах: делим на «аренда» (слово рядом слева) и бюджет. Сумы переводим в доллары по курсу с датой (@nuqta/measure). */
 export function detectMoney(text: string): { budget?: number; rent?: number } {
@@ -42,7 +45,7 @@ export function detectMoney(text: string): { budget?: number; rent?: number } {
   for (const m of text.matchAll(MONEY_RE)) put(toNumber(m[1] ?? m[3] ?? "", m[2] ?? m[4]), m.index ?? 0);
   for (const m of text.matchAll(UZS_AMOUNT_RE)) {
     const raw = Number(m[1]!.replace(/[\s ]/g, "").replace(",", "."));
-    const mult = !m[2] ? 1 : /^(тыс|ming)/i.test(m[2]) ? 1_000 : 1_000_000;
+    const mult = !m[2] ? 1 : /^(тыс|ming)/iu.test(m[2]) ? 1_000 : 1_000_000;
     put(Math.round((raw * mult) / USD_RATE_UZS), m.index ?? 0);
   }
   return out;
