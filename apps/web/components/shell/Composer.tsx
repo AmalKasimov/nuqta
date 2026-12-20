@@ -85,6 +85,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
         <button
           type="button"
           aria-label={t("shell.composer.add")}
+          data-composer-add=""
           onClick={onAdd}
           className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-sunken text-ink active:scale-[0.97]"
         >
