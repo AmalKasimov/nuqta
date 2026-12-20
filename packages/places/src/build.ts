@@ -5,6 +5,7 @@ import type {
 } from "@nuqta/contracts";
 import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
 import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
+import { compareRent, type RentComparison } from "./rent";
 import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
 
 export const FACT_RADIUS_M = 500;
@@ -190,7 +191,36 @@ function cellFor(world: World, ref: PlaceRef) {
   return pointCell(world.cells, base, ref.lat, ref.lon, pois);
 }
 
-export function buildPlace(world: World, placeId: string, format: Format = "coffee", lang: Lang = "ru"): PlaceDetail | null {
+/** Опции карточки. rentBadge — бейдж «дороже/дешевле района» (docs/12), приложение передаёт salesBotOn(); пакет env не читает. */
+export type BuildPlaceOptions = { rentBadge?: boolean };
+
+/** Сравнение аренды для места: null, если места нет или нет снапшота. */
+export function rentComparisonFor(world: World, placeId: string): RentComparison | null {
+  const ref = resolvePlace(world, placeId);
+  if (!ref || !world.rentMarket) return null;
+  return compareRent(world.rentMarket, world.grid.get(ref.cellId)!.district, ref.lat, ref.lon);
+}
+
+/** Факты сравнения: медиана района (или города, если в районе < 15) и медиана в 1 км с бейджем; < 5 рядом — без второго факта. */
+export function rentCompareFacts(world: World, placeId: string, lang: Lang): Fact[] {
+  const c = rentComparisonFor(world, placeId);
+  if (!c) return [];
+  const d = PLACE_DICT[lang];
+  const source: SourceRef = { id: "olx-rent-snapshot", name: d.sourceName["olx-rent-snapshot"]!, asOf: c.snapshotDate };
+  const facts: Fact[] = [
+    c.base === "district"
+      ? fact(d.rentCmp.districtMedian(c.nDistrict), c.districtMedianUsdM2, source, { unit: d.rentCmp.unit })
+      : fact(d.rentCmp.cityMedian(c.nDistrict), c.districtMedianUsdM2, source, { unit: d.rentCmp.unit, tag: { text: d.rentCmp.fewInDistrict, tone: "neutral" } }),
+  ];
+  if (c.near) {
+    const p = Math.abs(c.near.deltaPct);
+    const text = c.near.tone === "good" ? d.rentCmp.cheaper(p) : c.near.tone === "bad" ? d.rentCmp.pricier(p) : d.rentCmp.atMarket;
+    facts.push(fact(d.rentCmp.near(c.near.n), c.near.medianUsdM2, source, { unit: d.rentCmp.unit, approx: true, tag: { text, tone: c.near.tone } }));
+  }
+  return facts;
+}
+
+export function buildPlace(world: World, placeId: string, format: Format = "coffee", lang: Lang = "ru", opts: BuildPlaceOptions = {}): PlaceDetail | null {
   const ref = resolvePlace(world, placeId);
   if (!ref) return null;
   const d = PLACE_DICT[lang];
@@ -253,13 +283,14 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
       category: [`${roundHalfDown(x.item.priceUsd)} ${d.units.usdMonth}`, x.item.areaM2 ? `${x.item.areaM2} ${d.units.m2}` : ""].filter(Boolean).join(" · "),
       url: x.item.url!,
     }));
-  sections.push({ key: "rent", title: d.sections.rent, facts: s.rent
+  const rentFacts: Fact[] = s.rent
     ? [
       fact(d.f.rentMedian, s.rent.medianUsd, src(world, "rent", lang), { unit: d.units.usdMonth, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }),
       fact(d.f.rentListings, s.rent.listings, src(world, "rent", lang)),
     ]
-    : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))],
-  ...(listings.length ? { list: listings } : {}) });
+    : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))];
+  if (opts.rentBadge) rentFacts.push(...rentCompareFacts(world, ref.placeId, lang));
+  sections.push({ key: "rent", title: d.sections.rent, facts: rentFacts, ...(listings.length ? { list: listings } : {}) });
 
   return {
     placeId: ref.placeId,

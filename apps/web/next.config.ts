@@ -9,6 +9,7 @@ const DATA_FILES = [
   "../../data/raw/derived/cell_population.csv",
   "../../data/raw/derived/streets.json",
   "../../data/raw/derived/houses.json",
+  "../../data/rent_snapshot_2026-12-19.json",
 ];
 
 const config: NextConfig = {

@@ -1,5 +1,6 @@
 // «Мир» place-билдера: грид, районы, точки (POI, банкоматы, камеры, аренда) и население ячеек — в памяти, с пространственным индексом.
 import type { Format, SourceRef } from "@nuqta/contracts";
+import type { RentMarket, RentSnapshot } from "./rent";
 import { FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, type Cell, type CsvRow } from "@nuqta/score";
 
 /** Формат data/raw/derived/points.json (scripts/ingest/derive.ts). */
@@ -11,7 +12,7 @@ export type DerivedPoints = {
   rent: [number, number, number, number | null, string?, string?][];
 };
 export type CellPopulation = { population: number; women: number | null; youth: number | null };
-export type WorldInput = { gridRows: CsvRow[]; districtRows: CsvRow[]; points: DerivedPoints; cellPopulation: Map<string, CellPopulation> };
+export type WorldInput = { gridRows: CsvRow[]; districtRows: CsvRow[]; points: DerivedPoints; cellPopulation: Map<string, CellPopulation>; rentSnapshot?: RentSnapshot };
 
 export type Poi = { lat: number; lon: number; cat: string; name: string; conf: number };
 export type RentPoint = { lat: number; lon: number; priceUsd: number; areaM2: number | null; url?: string; title?: string };
@@ -77,6 +78,8 @@ export type World = {
   cellPopulation: Map<string, CellPopulation>;
   /** Медиана аренды в 1 км от центра ячейки (≥ RENT_MIN_LISTINGS объявлений), иначе null. */
   cellRent: Map<string, { medianUsd: number; listings: number } | null>;
+  /** Снапшот $/м² по OLX для бейджа «дороже/дешевле района» (docs/12); нет файла — нет бейджа. */
+  rentMarket?: RentMarket;
   sources: Record<"overture" | "buildings" | "atm" | "mvd" | "dasy" | "meta" | "siat246" | "siat2157" | "egovWage" | "rent" | "score", SourceRef>;
 };
 
@@ -132,6 +135,7 @@ export function buildWorld(input: WorldInput): World {
     rent,
     cellPopulation: input.cellPopulation,
     cellRent,
+    ...(input.rentSnapshot ? { rentMarket: { snapshot: input.rentSnapshot, index: new PointIndex(input.rentSnapshot.listings) } } : {}),
     sources: {
       overture: { id: "overture-places", name: "", asOf: a.overture },
       buildings: { id: "overture-buildings", name: "", asOf: a.overture },

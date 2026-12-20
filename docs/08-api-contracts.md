@@ -109,6 +109,12 @@ type MeasurementDetail = {
 type PassportDetail = PassportSummary & { formats: { format: Format; score: number }[]; requests: { id: string; format: Format; date: string; status: "new" | "in_progress" | "closed" }[]; measurement?: MeasurementDetail };
 ```
 
+### Аренда к рынку района (amal-patch-02 A4, docs/12; за флагом `SALES_BOT`, 20.12)
+- `Fact` не меняли: бейдж из docs/12 §4 (`badge?: { tone; text }`) — это уже существующий `Fact.tag` (`{ text, tone: "good" | "bad" | "neutral" }`), отдельного поля `badge` нет.
+- Флаг включён → в `PlaceDetail.sections[key="rent"]` после прежних фактов добавляются: «Медиана района, N объявл.» (`$/м²/мес`; если в районе < 15 объявлений — «Медиана по городу, N объявл.» с меткой «мало объявлений в районе») и, если в 1 км ≥ 5 объявлений, «Рядом (1 км), N объявл.» с `tag`: ≤ −5 % `good` «Аренда рядом на N % дешевле района», ≥ +5 % `bad` «… дороже района», иначе `neutral` «по рынку района». `source.id = "olx-rent-snapshot"`, `asOf` = дата снапшота OLX. Флаг выключен — ответ байт-в-байт как раньше.
+- Снапшот: `data/rent_snapshot_2026-12-19.json` (`pnpm tsx scripts/rent-snapshot.ts` из `data/raw/derived/points.json`, OLX 19.12.2026; район = район ячейки 500 м; площадь 10–1000 м², цена ≥ $50/мес, p1–p99 $/м² по району).
+- `GET /api/rent/compare?placeId=&priceUsd=&areaM2=` → `RentCompareResponse` `{ districtMedianUsdM2, base: "district" | "city", nDistrict, nearMedianUsdM2 | null, nNear, offeredUsdM2?, deltaPct | null, tone | null, snapshotDate }`. Флаг выключен — 404. Инструмента Claude пока нет.
+
 ## 3. Контрольные значения (тесты бэкенда)
 - **Пересчёт 20.12 (ночь):** соседи и якоря считаются с весом по расстоянию (соседние квадраты сетки): конкуренты/кластер — полный вес до 300/500 м, к 800/1000 м — 0; «дневной поток» под формат — `FORMAT_ANCHORS` (офисы, вузы, ТЦ, вокзалы для кофейни; больницы и клиники для аптеки и т. д.), до 300 м — 1, к 1 км — 0. Значения ниже — как вышли, без подгонки.
 - `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }` (запрос демо) → C01331 (73) / C01530 (72) / C01265 (72) / C01401 (72): C01400 отсеян медианой аренды OLX в 1 км > $700. Заголовки — ориентиры («Чиланзар, у ТЦ Integro»), никогда не id ячейки.
