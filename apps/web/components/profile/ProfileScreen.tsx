@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Chip, Input, SegmentedControl, cx, dur, ease, press, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { CardEnter } from "@/components/motion";
+import { PersonIcon } from "@/components/icons";
 import { ScreenHeader } from "@/components/place/ScreenHeader";
 import { PASSPORT_KEY } from "@/components/sidebar/Sidebar";
 import { DISTRICTS, PROFILE_FORMATS, profileInitial, useProfile, type Profile } from "@/lib/app/profile";
@@ -59,7 +60,7 @@ export function ProfileScreen() {
                 exit={{ opacity: 0, y: reduced ? 0 : -6 }}
                 transition={{ duration: reduced ? 0 : dur.morph, ease: ease.out }}
               >
-                {initial ?? <PersonIcon />}
+                {initial ?? <PersonIcon width={30} height={30} />}
               </motion.span>
             </AnimatePresence>
           </span>
@@ -172,12 +173,6 @@ function Section({ index, title, hint, children }: { index: number; title: strin
 }
 
 const icon = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
-const PersonIcon = () => (
-  <svg width="30" height="30" viewBox="0 0 24 24" strokeWidth={1.8} {...icon}>
-    <circle cx="12" cy="8.5" r="3.5" />
-    <path d="M5 19.5c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8" />
-  </svg>
-);
 const TrashIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth={1.9} {...icon}>
     <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />

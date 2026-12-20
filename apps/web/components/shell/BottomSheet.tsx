@@ -16,14 +16,19 @@ export interface BottomSheetProps {
   topGap?: number;
   /** Макс. затемнение фона в full (0–1). */
   scrimMax?: number;
+  /** Широкий экран (≥1024): шторка колонкой слева, а не по центру поверх карты. */
+  side?: boolean;
 }
+
+/** Ширина боковой шторки на десктопе (px) — карта сдвигает центр вправо на неё. */
+export const SIDE_SHEET_W = 420;
 
 /**
  * Шторка peek/half/full. Свайп за ручку и шапку, инерция (проекция скорости), пружина прерываемая:
  * новый жест останавливает анимацию. Затемнение синхронно с позицией (docs/10 §A.9).
  * Внутренний скролл включается только в full.
  */
-export function BottomSheet({ snap, onSnapChange, children, header, peekHeight = 148, topGap = 56, scrimMax = 0.32 }: BottomSheetProps) {
+export function BottomSheet({ snap, onSnapChange, children, header, peekHeight = 148, topGap = 56, scrimMax = 0.32, side = false }: BottomSheetProps) {
   const t = useT();
   const reduced = useReducedMotion();
   const [vh, setVh] = useState(800);
@@ -39,6 +44,8 @@ export function BottomSheet({ snap, onSnapChange, children, header, peekHeight =
   // y: смещение вниз от полностью раскрытого состояния.
   const yFor = (s: Snap) => fullVisible - visible[s];
   const y = useMotionValue(yFor(snap));
+  // Пружина в full перелетает вверх и шторка заезжала под фильтры и «назад» (QA 20.12): выше full не поднимается.
+  useEffect(() => y.on("change", (v) => v < 0 && y.set(0)), [y]);
   const controls = useDragControls();
   const anim = useRef<ReturnType<typeof animate> | null>(null);
   const snapRef = useRef(snap);
@@ -74,7 +81,7 @@ export function BottomSheet({ snap, onSnapChange, children, header, peekHeight =
 
   return (
     <>
-      <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 bg-scrim" style={{ opacity: scrimOpacity }} />
+      {!side && <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 bg-scrim" style={{ opacity: scrimOpacity }} />}
       <motion.section
         role="dialog"
         aria-modal="false"
@@ -87,8 +94,8 @@ export function BottomSheet({ snap, onSnapChange, children, header, peekHeight =
         dragConstraints={{ top: 0, bottom: yFor("peek") }}
         onDragStart={() => anim.current?.stop()}
         onDragEnd={onDragEnd}
-        style={{ y, height: fullVisible }}
-        className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[560px] flex-col rounded-t-card bg-surface shadow-[0_-8px_32px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] will-change-transform"
+        style={{ y, height: fullVisible, ...(side ? { width: SIDE_SHEET_W } : {}) }}
+        className={`fixed bottom-0 z-40 flex flex-col rounded-t-card ${side ? "left-[var(--screen-pad)]" : "inset-x-0 mx-auto w-full max-w-[560px]"} bg-surface shadow-[0_-8px_32px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] will-change-transform`}
       >
         <div className="shrink-0 touch-none select-none" onPointerDown={(e) => controls.start(e)}>
           <button type="button" onClick={cycle} aria-label={t("sheet.handle")} className="mx-auto flex h-6 w-full items-center justify-center">

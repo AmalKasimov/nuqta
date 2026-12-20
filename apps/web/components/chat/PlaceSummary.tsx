@@ -131,7 +131,8 @@ function MiniBar({ label, value, index }: { label: string; value: number; index:
   const frac = Math.max(0, Math.min(1, value / 100));
   return (
     <div ref={ref} className="flex min-w-0 flex-col gap-1 py-1.5">
-      <span className="truncate text-[14px] leading-[18px]">{label}</span>
+      {/* подпись переносится, а не обрезается («Платёжеспособнос…», QA 20.12); длинное слово — по слогам */}
+      <span className="text-[14px] leading-[18px] [hyphens:auto] [overflow-wrap:break-word]">{label}</span>
       <div className="flex items-center gap-2">
         <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-pill bg-sunken">
           <motion.div

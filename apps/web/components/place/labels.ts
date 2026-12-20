@@ -35,10 +35,13 @@ export function plainWords(s: string, t: T): string {
   return out;
 }
 
+/** Дефис внутри имени («Yunus-obod», «Мирзо-Улугбек») не место для переноса: словосоединитель вокруг него (QA 20.12). */
+export const keepHyphen = (s: string) => s.replace(/(?<=\p{L})-(?=\p{L})/gu, "\u2060-\u2060");
+
 /** Заголовок места для экрана. */
 export function placeTitle(title: string, locale: Locale, t?: T): string {
   const s = t ? plainWords(title, t) : title;
-  return locale === "uz" ? uzApostrophe(s) : fixNear(s);
+  return keepHyphen(locale === "uz" ? uzApostrophe(s) : fixNear(s));
 }
 
 /** «р-н» не рвётся переносом на «р-/н»: словосоединитель вокруг дефиса. */

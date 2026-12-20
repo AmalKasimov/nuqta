@@ -41,7 +41,7 @@ export function KeyFactRow({ fact, icon, divider = true }: { fact: Fact; icon: R
         {icon}
       </span>
       <div className={cx("min-w-0 flex-1 py-2", divider && "border-t border-line")}>
-        <p className="truncate text-[15px] leading-snug">
+        <p className="text-[15px] leading-snug [overflow-wrap:break-word]">
           <span className="font-medium tabular-nums">{formatFactValue(fact, locale)}</span> <span className="text-ink-2">{L.plain(fact.label)}</span>
         </p>
         <p className="flex items-baseline justify-between gap-3 text-[12px] leading-snug">
