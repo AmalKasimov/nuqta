@@ -10,15 +10,14 @@ import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { ScreenHeader } from "./ScreenHeader";
 import { ScreenError } from "./ScreenState";
-import { SourceLine } from "./FactRow";
-import { CheckIcon } from "./icons";
+import { CarIcon, CheckIcon, ClockIcon, PeopleIcon } from "./icons";
 import { placeAddress } from "./address";
-import { formatLongDate, formatPrice, startDateOptions } from "./format";
+import { formatLongDate, formatPrice, shortSource, startDateOptions } from "./format";
 import { errorKind, useLoad } from "./useLoad";
 
 /** Неделя — рекомендуемый вариант (docs/01 S9). */
 const RECOMMENDED: MeasureDays = 7;
-const OPTION_H = 76;
+const OPTION_H = 80;
 
 type Done = { measurementId: string; option: MeasureOption; startDate: string };
 
@@ -115,10 +114,10 @@ export function OrderScreen({ placeId }: { placeId: string }) {
             </motion.main>
           ) : (
             <motion.main key="form" exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.15 }} className="flex flex-1 flex-col px-[var(--screen-pad)] pb-8">
-              <h2 data-block="order-question" className="mt-4 text-[28px] font-bold leading-[1.15]">{t("place.order.question")}</h2>
+              <h2 data-block="order-question" className="mt-7 text-[24px] font-bold leading-[1.2]">{t("place.order.question")}</h2>
 
               {opts.status === "loading" && (
-                <div className="mt-5 flex flex-col gap-3" aria-busy="true">
+                <div className="mt-5 flex flex-col gap-0.5" aria-busy="true">
                   {[0, 1, 2, 3].map((i) => (
                     <Skeleton key={i} shape="block" height={OPTION_H} className="rounded-row" />
                   ))}
@@ -129,19 +128,23 @@ export function OrderScreen({ placeId }: { placeId: string }) {
 
               {options.length > 0 && (
                 <>
-                  <div data-block="order-options" role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-3">
+                  <div data-block="order-options" role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-0.5">
                     {options.map((o, i) => (
                       <CardEnter key={o.days} index={i}>
                         <OptionRow option={o} selected={o.days === chosenDays} recommended={o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
                       </CardEnter>
                     ))}
                   </div>
+                  {chosen && <p className="mt-1.5 text-right text-[11px] text-ink-3">{shortSource(chosen.price.source.name, chosen.price.source.asOf)}</p>}
 
-                  {chosen && <SourceLine source={chosen.price.source} className="mt-3 block text-center" />}
+                  {chosen && <Gives key={chosen.days} gives={chosen.gives} />}
 
-                  <section data-block="order-start" className="mt-5">
-                    <h3 className="text-[18px] font-bold">{t("place.order.start")}</h3>
-                    <div role="radiogroup" aria-label={t("place.order.start")} className="-mx-[var(--screen-pad)] mt-3 flex gap-2 overflow-x-auto overscroll-x-contain px-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <section data-block="order-start" className="mt-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="text-[15px] font-bold">{t("place.order.start")}</h3>
+                      <span className="text-[13px] tabular-nums text-ink-2">{formatLongDate(startDate, locale)}</span>
+                    </div>
+                    <div role="radiogroup" aria-label={t("place.order.start")} className="-mx-[var(--screen-pad)] mt-2 flex gap-2 overflow-x-auto overscroll-x-contain px-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {dates.map((d) => (
                         <motion.button
                           key={d.key}
@@ -151,7 +154,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                           onClick={() => setStartKey(d.key)}
                           {...press}
                           className={cx(
-                            "inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-pill px-4 text-[15px] transition-colors duration-150",
+                            "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-pill px-3.5 text-[14px] transition-colors duration-150",
                             startKey === d.key ? "bg-ink text-bg" : "bg-sunken text-ink",
                           )}
                         >
@@ -159,11 +162,10 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                         </motion.button>
                       ))}
                     </div>
-                    <p className="mt-2 text-[14px] text-ink-2">{formatLongDate(startDate, locale)}</p>
                   </section>
 
-                  <p data-block="order-note" className="mt-6 text-center text-[14px] text-ink-2">{t("place.order.note")}</p>
-                  <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-4 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+                  <p data-block="order-note" className="mt-5 truncate text-center text-[13px] leading-5 text-ink-2">{t("place.order.note")}</p>
+                  <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-3 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
                     <Button data-block="order-submit" size="lg" fullWidth loading={sending} disabled={!chosen} onClick={submit}>
                       {chosen ? t("place.order.submit", { price: formatPrice(chosen.price, locale) }) : t("place.order.submitPlain")}
                     </Button>
@@ -189,23 +191,51 @@ function OptionRow({ option, selected, recommended, onSelect }: { option: Measur
       data-block={selected ? "order-option-selected" : undefined}
       onClick={onSelect}
       {...press}
-      style={{ minHeight: OPTION_H }}
+      style={{ height: OPTION_H }}
       className={cx(
-        "flex w-full items-center gap-4 rounded-row bg-surface px-5 py-4 text-left transition-shadow duration-200",
+        "flex w-full items-center gap-3.5 rounded-row bg-surface px-4 text-left transition-shadow duration-200",
         selected ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]",
       )}
     >
       <span aria-hidden="true" className={cx("flex size-6 shrink-0 items-center justify-center rounded-pill border-2 transition-colors duration-150", selected ? "border-accent" : "border-ink-3")}>
         <span className={cx("size-3 rounded-pill bg-accent transition-[transform,opacity] duration-200 ease-out", selected ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[17px] leading-snug">
-          <span className="font-bold">{option.label}</span>
-          <span className="text-ink-2"> — {option.gives}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <span className="text-[17px] font-bold leading-snug">{option.label}</span>
+          {recommended && <span className="inline-flex h-5 items-center rounded-pill bg-accent-soft px-2 text-[12px] font-medium text-accent-ink">{t("place.order.recommended")}</span>}
         </span>
-        {recommended && <span className="inline-flex h-6 w-fit items-center rounded-pill bg-accent-soft px-2.5 text-[13px] font-medium text-accent-ink">{t("place.order.recommended")}</span>}
+        <span className="truncate text-[14px] leading-snug text-ink-2">{option.gives}</span>
       </span>
       <span className="shrink-0 text-[16px] font-medium tabular-nums">{formatPrice(option.price, locale)}</span>
     </motion.button>
+  );
+}
+
+/** «Что вы получите»: пункты из option.gives выбранного варианта (как есть, по запятым), иконка по смыслу пункта. */
+function Gives({ gives }: { gives: string }) {
+  const t = useT();
+  const items = gives
+    .split(/,\s*/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => x[0]!.toLocaleUpperCase() + x.slice(1));
+  const icon = (x: string) => (/машин|mashina/i.test(x) ? <CarIcon /> : /час|пик|soat|gavjum/i.test(x) ? <ClockIcon /> : <PeopleIcon />);
+  return (
+    <section data-block="order-gives" className="mt-5 rounded-card bg-surface px-4 pb-2 pt-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
+      <h3 className="text-[18px] font-bold">{t("place.order.gives")}</h3>
+      <ul className="mt-2">
+        {items.map((x, i) => (
+          <li key={x}>
+            <CardEnter index={i} className="flex min-h-14 items-center gap-3.5 py-1.5">
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                {icon(x)}
+              </span>
+              <span className="text-[16px] leading-snug">{x}</span>
+            </CardEnter>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

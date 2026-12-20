@@ -12,13 +12,16 @@ import { routes } from "@/lib/app/routes";
 import { PlaceSheetBody, PlaceSheetHeader, SHEET_HEADER_H } from "./PlaceSheetContent";
 import { EmptyState, ScreenError } from "./ScreenState";
 import { errorKind } from "./useLoad";
+import { ChatIcon } from "./icons";
 
 type Filter = "all" | Format;
 type Batch = { status: "loading" } | { status: "ok"; byId: Map<string, PlaceDetail>; failed: number } | { status: "error"; kind: "offline" | "not_found" | "error"; message?: string };
 
 const FORMATS = Format.options;
-const TOPBAR_H = 64;
-const FOOTER_H = 84;
+/** Ряд фильтров (12 + 40) от левого края, как на рефе; под ним «назад» (top 60, 44). */
+const TOPBAR_H = 60;
+const BACK_TOP = 60;
+const FOOTER_H = 112;
 const HANDLE_H = 24;
 const PEEK_H = HANDLE_H + SHEET_HEADER_H + 12 + FOOTER_H;
 const TILE = 512;
@@ -196,12 +199,11 @@ export function PlacesMapScreen() {
         {center && <MapView center={center} zoom={zoom} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} className="size-full" />}
       </div>
 
-      {/* верх: назад + фильтры-пилюли (горизонтальный скролл без полосы) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-[var(--screen-pad)] pt-3" style={{ height: TOPBAR_H }}>
-        <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} variant="secondary" className="pointer-events-auto shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" />
-        {baseMap && (
-          <div className="pointer-events-auto -mr-[var(--screen-pad)] flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-block="map-filters" role="radiogroup" aria-label={t("place.map.filters")} className="flex shrink-0 gap-2">
+      {/* верх: фильтры-пилюли от левого края (горизонтальный скролл без полосы), под ними «назад» — ряд не сдвигается */}
+      {baseMap && (
+        <div className="absolute inset-x-0 top-0 z-20 overflow-x-auto overscroll-x-contain px-[var(--screen-pad)] pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div data-block="map-filters" className="flex w-max items-center gap-2">
+            <div role="radiogroup" aria-label={t("place.map.filters")} className="flex shrink-0 gap-2">
               <FilterPill label={t("place.map.all")} count={baseMap.size} selected={filter === "all"} onClick={() => setFilter("all")} />
               {FORMATS.filter((f) => counts.get(f)).map((f) => (
                 <FilterPill key={f} label={t(`place.format.${f}`)} count={counts.get(f)!} selected={filter === f} onClick={() => setFilter(f)} />
@@ -213,7 +215,7 @@ export function PlacesMapScreen() {
               onClick={() => setGridOn((v) => !v)}
               {...press}
               className={cx(
-                "inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill px-4 text-[15px] shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-colors duration-150",
+                "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill px-4 text-[15px] shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-colors duration-150",
                 gridOn ? "bg-accent-soft text-accent-ink" : "bg-surface text-ink-2",
               )}
             >
@@ -221,7 +223,10 @@ export function PlacesMapScreen() {
               {t("place.map.grid")}
             </motion.button>
           </div>
-        )}
+        </div>
+      )}
+      <div className="absolute left-[var(--screen-pad)] z-20" style={{ top: BACK_TOP }}>
+        <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} variant="secondary" className="shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" />
       </div>
 
       {ids.length === 0 ? (
@@ -234,24 +239,34 @@ export function PlacesMapScreen() {
         </div>
       ) : (
         <>
-          <BottomSheet snap={snap} onSnapChange={setSnap} peekHeight={PEEK_H} topGap={TOPBAR_H + 8} header={<PlaceSheetHeader key={shown?.placeId ?? "sk"} place={loadingSheet ? null : shown} formatLabel={formatLabel} />}>
+          <BottomSheet snap={snap} onSnapChange={setSnap} peekHeight={PEEK_H} topGap={BACK_TOP + 52} header={<PlaceSheetHeader key={shown?.placeId ?? "sk"} place={loadingSheet ? null : shown} formatLabel={formatLabel} />}>
             {errored ? (
               <ScreenError kind={errored.kind} message={errored.message} onRetry={retry} />
             ) : shown && !loadingSheet ? (
               <div key={shown.placeId}>
-                <PlaceSheetBody place={shown} />
+                <PlaceSheetBody place={shown} format={activeFormat} />
               </div>
             ) : null}
             <div aria-hidden="true" style={{ height: FOOTER_H }} />
           </BottomSheet>
           {sel && (
-            <div className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[560px] gap-2 bg-surface px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3" style={{ minHeight: FOOTER_H }}>
-              <Button variant="secondary" size="lg" className="min-w-0 flex-1 px-3 text-[15px]" onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId }))}>
-                {t("place.sheet.ask")}
+            <div className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[560px] flex-col items-center gap-1 bg-surface px-[var(--screen-pad)] pb-[max(8px,env(safe-area-inset-bottom))] pt-3" style={{ minHeight: FOOTER_H }}>
+              <Button data-block="sheet-cta" variant="primary" size="lg" fullWidth className="text-[17px]" onClick={() => router.push(routes.order(sel.placeId))}>
+                {t("place.sheet.checkFlow")}
               </Button>
-              <Button data-block="sheet-cta" variant="primary" size="lg" className="min-w-0 flex-1 px-3 text-[15px]" onClick={() => router.push(routes.order(sel.placeId))}>
-                {t("place.sheet.order")}
-              </Button>
+              <div className="flex items-center gap-5">
+                <button type="button" onClick={() => setSnap("full")} className="h-10 text-[16px] underline decoration-1 underline-offset-4">
+                  {t("place.sheet.more")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId }))}
+                  className="inline-flex h-10 items-center gap-1.5 text-[16px] text-ink-2"
+                >
+                  <ChatIcon width={18} height={18} />
+                  {t("place.sheet.ask")}
+                </button>
+              </div>
             </div>
           )}
         </>
@@ -269,7 +284,7 @@ function FilterPill({ label, count, selected, onClick }: { label: string; count:
       onClick={onClick}
       {...press}
       className={cx(
-        "inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-4 text-[15px] shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-colors duration-150",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-4 text-[15px] shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-colors duration-150",
         selected ? "bg-ink text-bg" : "bg-surface text-ink",
       )}
     >

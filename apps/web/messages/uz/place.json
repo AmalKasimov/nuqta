@@ -32,6 +32,7 @@
       "components": "Baho nimadan iborat",
       "ask": "Joy haqida so‘rash",
       "order": "O‘lchovga buyurtma",
+      "checkFlow": "Oqimni kamera bilan tekshirish",
       "more": "Batafsil",
       "list": "Yaqinida"
     },
@@ -43,7 +44,8 @@
       "tomorrow": "Ertaga",
       "dayAfter": "Indinga",
       "monday": "Dushanbadan",
-      "note": "Kamera eshik oldida shtativga o‘rnatiladi. Video saqlanmaydi, faqat hisoblagichlar",
+      "note": "Eshik oldida shtativ, video saqlanmaydi",
+      "gives": "Nimaga ega bo‘lasiz",
       "submit": "O‘lchovga buyurtma · {price}",
       "submitPlain": "O‘lchovga buyurtma",
       "failed": "Buyurtma o‘tmadi",

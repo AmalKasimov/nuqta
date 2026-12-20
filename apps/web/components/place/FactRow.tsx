@@ -1,7 +1,8 @@
 "use client";
+import type { ReactNode } from "react";
 import type { Fact, SourceRef } from "@nuqta/contracts";
 import { cx, useLocale, useT } from "@nuqta/ui-kit";
-import { formatAsOf, formatFactValue } from "./format";
+import { formatAsOf, formatFactValue, shortSource } from "./format";
 
 /** Подпись источника: «SIAT · 2025». */
 export function SourceLine({ source, className }: { source: SourceRef; className?: string }) {
@@ -24,6 +25,27 @@ export function FactRow({ fact, divider = true }: { fact: Fact; divider?: boolea
         {fact.tag && <span className={cx("font-medium", toneClass[fact.tag.tone])}>{fact.tag.text} · </span>}
         <SourceLine source={fact.source} />
       </p>
+    </div>
+  );
+}
+
+/** Плотная строка главного факта (шторка S6): плитка-иконка; значение + подпись; ниже короткий источник и метка справа. */
+export function KeyFactRow({ fact, icon, divider = true }: { fact: Fact; icon: ReactNode; divider?: boolean }) {
+  const locale = useLocale();
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+        {icon}
+      </span>
+      <div className={cx("min-w-0 flex-1 py-2", divider && "border-t border-line")}>
+        <p className="truncate text-[15px] leading-snug">
+          <span className="font-medium tabular-nums">{formatFactValue(fact, locale)}</span> <span className="text-ink-2">{fact.label}</span>
+        </p>
+        <p className="flex items-baseline justify-between gap-3 text-[12px] leading-snug">
+          <span className="min-w-0 truncate text-ink-3">{shortSource(fact.source.name, fact.source.asOf)}</span>
+          {fact.tag && <span className={cx("shrink-0 truncate", toneClass[fact.tag.tone])}>{fact.tag.text}</span>}
+        </p>
+      </div>
     </div>
   );
 }

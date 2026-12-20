@@ -1,6 +1,7 @@
 "use client";
 import type { PassportDetail, PublicPassport } from "@nuqta/contracts";
-import { Badge, Button, Skeleton, useLocale, useT, useToast } from "@nuqta/ui-kit";
+import { useState } from "react";
+import { Badge, Button, Skeleton, cx, useLocale, useT, useToast } from "@nuqta/ui-kit";
 import { AnimatedBars, CardEnter } from "@/components/motion";
 import { Glow } from "@/components/shell";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { FactRow } from "./FactRow";
 import { ScoreBar } from "./ScoreBar";
 import { ScreenHeader } from "./ScreenHeader";
 import { ScreenError } from "./ScreenState";
-import { FormatIcon, MapPinIcon, ShareIcon } from "./icons";
+import { ChevronIcon, FormatIcon, MapPinIcon, ShareIcon } from "./icons";
 import { formatFactValue, formatLongDate, formatRelativeDay } from "./format";
 import { useLoad } from "./useLoad";
 
@@ -53,11 +54,14 @@ export function PassportScreen({ id }: { id: string }) {
         <ScreenHeader
           title={t("place.passport.title")}
           right={
-            data && (
-              <button type="button" onClick={() => share(data)} className="-mr-2 flex h-11 items-center gap-1.5 rounded-pill px-2 text-[15px] text-ink active:scale-[0.97]">
-                <ShareIcon />
-                <span className="hidden min-[440px]:inline">{t("place.passport.share")}</span>
-              </button>
+            data?.placeId && (
+              <Link
+                href={routes.map({ ids: [data.placeId], focus: data.placeId })}
+                className="-mr-2 flex h-11 items-center gap-1 whitespace-nowrap rounded-pill px-2 text-[15px] text-ink active:scale-[0.97]"
+              >
+                <MapPinIcon width={20} height={20} />
+                {t("place.passport.onMap")}
+              </Link>
             )
           }
         />
@@ -126,31 +130,29 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
   let i = 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <CardEnter index={i++} className="mt-3">
-        <h1 data-block="pp-title" className="text-[32px] font-bold leading-[1.15]">{p.title}</h1>
-        {p.areaLine && <p className="mt-1 text-[16px] text-ink-2">{p.areaLine}</p>}
-        <p className="mt-1 text-[16px] text-ink-2">
-          {t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })} · {t("place.passport.freeFrom", { date: formatLongDate(p.freeFrom, locale) })}
+        <h1 data-block="pp-title" className="text-[28px] font-bold leading-[1.2]">{p.title}</h1>
+        <p className="mt-1 text-[15px] leading-snug text-ink-2">
+          {[p.areaLine, t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })].filter(Boolean).join(" · ")}
         </p>
+        <p className="text-[15px] leading-snug text-ink-2">{t("place.passport.freeFrom", { date: formatLongDate(p.freeFrom, locale) })}</p>
       </CardEnter>
 
       {m && weekday.length > 0 && (
         <CardEnter index={i++}>
-          <section data-block="pp-flow" className="rounded-card bg-surface p-5">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-[22px] font-bold">{t("place.passport.flow")}</h2>
+          <section data-block="pp-flow" className="rounded-card bg-surface px-5 pb-3 pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[20px] font-bold">{t("place.passport.flow")}</h2>
               {m.demo && <Badge variant="neutral">{t("place.demo")}</Badge>}
             </div>
-            {mainKpi && (
-              <>
-                <p className="mt-2 text-[26px] font-bold leading-tight tabular-nums">{formatFactValue(mainKpi, locale)}</p>
-                <p className="text-[16px] text-ink-2">{mainKpi.label}</p>
-              </>
-            )}
-            <Badge className="mt-3">{t("place.passport.measured")}</Badge>
-            <div className="mt-5">
-              <AnimatedBars values={weekday} labels={hourLabels} height={128} ariaLabel={t("place.passport.flowAria")} />
+            {mainKpi && <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums">{formatFactValue(mainKpi, locale)}</p>}
+            <div className="mt-1 flex items-center justify-between gap-2">
+              {mainKpi && <span className="min-w-0 text-[13px] leading-snug text-ink-2">{mainKpi.label}</span>}
+              <Badge className="shrink-0">{t("place.passport.measured")}</Badge>
+            </div>
+            <div className="mt-3">
+              <AnimatedBars values={weekday} labels={hourLabels} height={100} ariaLabel={t("place.passport.flowAria")} />
             </div>
           </section>
         </CardEnter>
@@ -158,11 +160,11 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {formats.length > 0 && (
         <CardEnter index={i++}>
-          <section data-block="pp-fits" className="rounded-card bg-surface p-5">
-            <h2 className="text-[22px] font-bold">{t("place.passport.fits")}</h2>
-            <div className="mt-2">
+          <section data-block="pp-fits" className="rounded-card bg-surface px-5 pb-3 pt-4">
+            <h2 className="text-[20px] font-bold">{t("place.passport.fits")}</h2>
+            <div className="mt-1">
               {formats.map((f, k) => (
-                <ScoreBar key={f.format} label={t(`place.format.${f.format}`)} value={f.score} index={k} strong />
+                <ScoreBar key={f.format} label={t(`place.format.${f.format}`)} value={f.score} index={k} strong dense />
               ))}
             </div>
           </section>
@@ -171,25 +173,25 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {requests && (
         <CardEnter index={i++}>
-          <section data-block="pp-requests" className="rounded-card bg-surface p-5">
+          <section data-block="pp-requests" className="rounded-card bg-surface px-5 pb-2 pt-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[22px] font-bold">{t("place.passport.requests")}</h2>
-              {newCount > 0 && <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-pill bg-accent px-3 text-[15px] font-medium text-on-accent">{t("place.passport.newCount", { n: newCount })}</span>}
+              <h2 className="min-w-0 truncate text-[20px] font-bold">{t("place.passport.requests")}</h2>
+              {newCount > 0 && <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill bg-accent px-3 text-[14px] font-medium text-on-accent">{t("place.passport.newCount", { n: newCount })}</span>}
             </div>
             {requests.length === 0 ? (
-              <p className="mt-3 text-[16px] text-ink-2">{t("place.passport.noRequests")}</p>
+              <p className="mt-2 pb-2 text-[15px] text-ink-2">{t("place.passport.noRequests")}</p>
             ) : (
-              <ul className="mt-3">
+              <ul className="mt-1.5">
                 {requests.map((r, k) => (
-                  <li key={r.id} className={`flex items-center gap-4 py-2.5 ${k > 0 ? "border-t border-line" : ""}`}>
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-row bg-accent-soft text-accent">
+                  <li key={r.id} className={`flex items-center gap-3 py-1.5 ${k > 0 ? "border-t border-line" : ""}`}>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                       <FormatIcon format={r.format} />
                     </span>
-                    <span className="min-w-0 flex-1 text-[16px]">
+                    <span className="min-w-0 flex-1 truncate text-[15px]">
                       <span className="font-medium">{t(`place.format.${r.format}`)}</span>
                       <span className="text-ink-2"> · {formatRelativeDay(r.date, locale)}</span>
                     </span>
-                    <span className={`shrink-0 text-[14px] ${r.status === "new" ? "text-accent-ink" : "text-ink-3"}`}>{t(`place.passport.status.${r.status}`)}</span>
+                    <span className={`shrink-0 text-[13px] ${r.status === "new" ? "text-accent-ink" : "text-ink-3"}`}>{t(`place.passport.status.${r.status}`)}</span>
                   </li>
                 ))}
               </ul>
@@ -200,31 +202,40 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {p.facts.length > 0 && (
         <CardEnter index={i++}>
-          <section className="rounded-card bg-surface p-5">
-            <h2 className="text-[22px] font-bold">{t("place.passport.facts")}</h2>
-            <div className="mt-1">
-              {p.facts.map((f, k) => (
-                <FactRow key={f.label} fact={f} divider={k > 0} />
-              ))}
-            </div>
-          </section>
+          <Around facts={p.facts} />
         </CardEnter>
       )}
 
-      <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-2 flex gap-2 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
-        {p.placeId && (
-          <Link
-            href={routes.map({ ids: [p.placeId], focus: p.placeId })}
-            className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-pill bg-surface px-4 text-[15px] font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)] active:scale-[0.97]"
-          >
-            <MapPinIcon />
-            <span className="truncate">{t("place.passport.onMap")}</span>
-          </Link>
-        )}
-        <Button data-block="pp-share" size="lg" className="min-w-0 flex-1 px-4 text-[15px]" iconLeft={<ShareIcon />} onClick={onShare}>
-          {p.placeId ? t("place.passport.share") : t("place.passport.shareFull")}
+      <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-1 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        <Button data-block="pp-share" size="lg" fullWidth iconLeft={<ShareIcon />} onClick={onShare}>
+          {t("place.passport.shareFull")}
         </Button>
       </div>
     </div>
+  );
+}
+
+/** «Что вокруг» — за раскрытием (на рефе его нет): заголовок-кнопка, факты по нажатию. */
+function Around({ facts }: { facts: PassportDetail["facts"] }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="rounded-card bg-surface px-5 py-1">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-12 w-full items-center justify-between gap-3 text-left">
+        <span className="text-[17px] font-bold">
+          {t("place.passport.facts")} <span className="font-normal tabular-nums text-ink-3">{facts.length}</span>
+        </span>
+        <ChevronIcon className={cx("text-ink-2 transition-transform duration-200 ease-out", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="pb-2">
+          {facts.map((f, k) => (
+            <CardEnter key={f.label} index={k}>
+              <FactRow fact={f} divider />
+            </CardEnter>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
