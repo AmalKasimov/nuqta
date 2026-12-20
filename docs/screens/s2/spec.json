@@ -1,0 +1,73 @@
+{
+  "route": "/",
+  "ref": {
+    "m": "refs/s2/focus-v2.png"
+  },
+  "viewports": [
+    {
+      "key": "m",
+      "w": 390,
+      "h": 844
+    }
+  ],
+  "init": "sessionStorage.clear()",
+  "steps": [
+    {
+      "click": "[data-block=mode-switch] button:has-text('Мой адрес')"
+    },
+    {
+      "fill": [
+        "textarea[aria-label=Сообщение]",
+        "Катартал 12"
+      ]
+    },
+    {
+      "waitFor": "[data-block=suggest]"
+    },
+    {
+      "wait": 800
+    }
+  ],
+  "blocks": [
+    {
+      "name": "header",
+      "sel": "[data-block=header]",
+      "m": {
+        "x": 0,
+        "y": 45,
+        "w": 390,
+        "h": 56
+      }
+    },
+    {
+      "name": "mode switch",
+      "sel": "[data-block=mode-switch] > div",
+      "m": {
+        "x": 25,
+        "y": 108,
+        "w": 345,
+        "h": 48
+      }
+    },
+    {
+      "name": "suggest list",
+      "sel": "[data-block=suggest]",
+      "m": {
+        "x": 20,
+        "y": null,
+        "w": 350,
+        "h": 250
+      }
+    },
+    {
+      "name": "composer (above keyboard)",
+      "sel": "[data-block=composer]",
+      "m": {
+        "x": 18,
+        "y": null,
+        "w": 354,
+        "h": 60
+      }
+    }
+  ]
+}

@@ -38,9 +38,9 @@ export function useGeocode(q: string, enabled: boolean) {
 
 export function AddressSuggest({ hits, onPick }: { hits: GeocodeHit[]; onPick: (h: GeocodeHit) => void }) {
   const t = useT();
-  if (!hits.length) return <p className="px-2 text-[14px] text-ink-2">{t("chat.suggest.empty")}</p>;
+  if (!hits.length) return <p data-block="suggest" className="px-2 text-[14px] text-ink-2">{t("chat.suggest.empty")}</p>;
   return (
-    <ul aria-label={t("chat.suggest.label")} className="flex flex-col rounded-card bg-surface p-2 shadow-[0_10px_30px_-14px_var(--color-bar)]">
+    <ul data-block="suggest" aria-label={t("chat.suggest.label")} className="flex flex-col rounded-card bg-surface p-2 shadow-[0_10px_30px_-14px_var(--color-bar)]">
       {hits.map((h, i) => (
         <CardEnter key={`${h.lat},${h.lon},${i}`} index={i}>
           <li className={i ? "border-t border-line" : undefined}>

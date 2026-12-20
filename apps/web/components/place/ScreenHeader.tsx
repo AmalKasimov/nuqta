@@ -11,7 +11,7 @@ export function ScreenHeader({ title, subtitle, right }: { title?: string; subti
   const router = useRouter();
   const back = () => (window.history.length > 1 ? router.back() : router.push(routes.home()));
   return (
-    <header className="grid min-h-14 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-[var(--screen-pad)] pt-2">
+    <header data-block="screen-header" className="grid min-h-14 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-[var(--screen-pad)] pt-2">
       <div className="flex">
         <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} className="-ml-2.5" />
       </div>

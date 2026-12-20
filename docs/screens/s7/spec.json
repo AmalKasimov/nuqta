@@ -1,0 +1,14 @@
+{
+  "route": "/",
+  "ref": { "m": "refs/batch/b3-sidebar.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [{ "click": "button[aria-label=Меню]" }, { "waitFor": "[data-block=sb-landlord]" }, { "wait": 1500 }],
+  "blocks": [
+    { "name": "new check", "sel": "[data-block=sb-new]", "m": { "x": 12, "y": 118, "w": 305, "h": 60 } },
+    { "name": "places list", "sel": "[data-block=sb-places]", "m": { "x": 22, "y": 255, "w": 286, "h": null } },
+    { "name": "first place row", "sel": "[data-block=sb-row-first]", "m": { "x": 22, "y": 262, "w": 286, "h": 125 } },
+    { "name": "landlord", "sel": "[data-block=sb-landlord]", "m": { "x": 18, "y": null, "w": 294, "h": 128 } },
+    { "name": "lang", "sel": "[data-block=sb-lang]", "m": { "x": 22, "y": null, "w": 286, "h": 44 } }
+  ]
+}

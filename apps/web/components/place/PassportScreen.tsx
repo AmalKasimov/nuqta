@@ -128,7 +128,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
   return (
     <div className="flex flex-col gap-4">
       <CardEnter index={i++} className="mt-3">
-        <h1 className="text-[32px] font-bold leading-[1.15]">{p.title}</h1>
+        <h1 data-block="pp-title" className="text-[32px] font-bold leading-[1.15]">{p.title}</h1>
         {p.areaLine && <p className="mt-1 text-[16px] text-ink-2">{p.areaLine}</p>}
         <p className="mt-1 text-[16px] text-ink-2">
           {t("place.passport.area", { n: formatFactValue({ value: p.areaM2 }, locale) })} · {t("place.passport.freeFrom", { date: formatLongDate(p.freeFrom, locale) })}
@@ -137,7 +137,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {m && weekday.length > 0 && (
         <CardEnter index={i++}>
-          <section className="rounded-card bg-surface p-5">
+          <section data-block="pp-flow" className="rounded-card bg-surface p-5">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-[22px] font-bold">{t("place.passport.flow")}</h2>
               {m.demo && <Badge variant="neutral">{t("place.demo")}</Badge>}
@@ -158,7 +158,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {formats.length > 0 && (
         <CardEnter index={i++}>
-          <section className="rounded-card bg-surface p-5">
+          <section data-block="pp-fits" className="rounded-card bg-surface p-5">
             <h2 className="text-[22px] font-bold">{t("place.passport.fits")}</h2>
             <div className="mt-2">
               {formats.map((f, k) => (
@@ -171,7 +171,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
 
       {requests && (
         <CardEnter index={i++}>
-          <section className="rounded-card bg-surface p-5">
+          <section data-block="pp-requests" className="rounded-card bg-surface p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold">{t("place.passport.requests")}</h2>
               {newCount > 0 && <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-pill bg-accent px-3 text-[15px] font-medium text-on-accent">{t("place.passport.newCount", { n: newCount })}</span>}
@@ -221,7 +221,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
             <span className="truncate">{t("place.passport.onMap")}</span>
           </Link>
         )}
-        <Button size="lg" className="min-w-0 flex-1 px-4 text-[15px]" iconLeft={<ShareIcon />} onClick={onShare}>
+        <Button data-block="pp-share" size="lg" className="min-w-0 flex-1 px-4 text-[15px]" iconLeft={<ShareIcon />} onClick={onShare}>
           {p.placeId ? t("place.passport.share") : t("place.passport.shareFull")}
         </Button>
       </div>

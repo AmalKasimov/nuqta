@@ -108,13 +108,13 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure 
     <ChatActionsProvider value={{ onAction, busy: pending, inThread: true }}>
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
-        <header className="sticky top-0 z-10 grid h-16 grid-cols-[44px_1fr_44px] items-center gap-2 bg-bg/85 px-[calc(var(--screen-pad)-6px)] backdrop-blur-md">
+        <header data-block="thread-header" className="sticky top-0 z-10 grid h-16 grid-cols-[44px_1fr_44px] items-center gap-2 bg-bg/85 px-[calc(var(--screen-pad)-6px)] backdrop-blur-md">
           <IconButton icon={<BackIcon />} label={t("chat.thread.back")} onClick={back} />
           <div className="flex min-w-0 flex-col items-center text-center">
             {head ? (
               <>
-                <h1 className="w-full truncate text-[18px] font-bold leading-tight">{head.title}</h1>
-                <p className="flex w-full items-center justify-center gap-1.5 truncate text-[13px] text-ink-2">
+                <h1 data-block="thread-title" className="w-full truncate text-[18px] font-bold leading-tight">{head.title}</h1>
+                <p data-block="thread-status" className="flex w-full items-center justify-center gap-1.5 truncate text-[13px] text-ink-2">
                   {head.status && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", statusOk ? "bg-success" : "bg-ink-3")} />}
                   <span className="truncate">{head.status ? t(`chat.thread.status.${head.status}`) : head.sub}</span>
                 </p>

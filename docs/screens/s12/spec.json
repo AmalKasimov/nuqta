@@ -1,0 +1,15 @@
+{
+  "route": "/passports/pp-katortol-12",
+  "ref": { "m": "refs/batch/b4-passport.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [{ "waitFor": "[data-block=pp-title]" }, { "wait": 1000 }],
+  "blocks": [
+    { "name": "header", "sel": "[data-block=screen-header]", "m": { "x": 0, "y": 45, "w": 390, "h": 45 } },
+    { "name": "title", "sel": "[data-block=pp-title]", "m": { "x": 20, "y": 105, "w": 350, "h": 35 } },
+    { "name": "flow card", "sel": "[data-block=pp-flow]", "m": { "x": 17, "y": 185, "w": 356, "h": 250 } },
+    { "name": "fits card", "sel": "[data-block=pp-fits]", "m": { "x": 17, "y": null, "w": 356, "h": 245 } },
+    { "name": "requests card", "sel": "[data-block=pp-requests]", "m": { "x": 17, "y": null, "w": 356, "h": 170 } },
+    { "name": "share button", "sel": "[data-block=pp-share]", "m": { "x": 18, "y": null, "w": 355, "h": 50 } }
+  ]
+}

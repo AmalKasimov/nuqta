@@ -37,7 +37,7 @@ export function PlaceCard({ card }: { card: P }) {
 
   return (
     <CardShell label={p.title} className="flex flex-col gap-4">
-      <h3 className="text-[26px] font-bold leading-[1.15] text-accent">{p.verdict}</h3>
+      <h3 data-block="verdict" className="text-[26px] font-bold leading-[1.15] text-accent">{p.verdict}</h3>
       {detail ? (
         <MapView
           center={[detail.lon, detail.lat]}
@@ -51,7 +51,7 @@ export function PlaceCard({ card }: { card: P }) {
         !failed && <Skeleton shape="block" height={160} />
       )}
       <div className="flex flex-col gap-0.5">
-        <p className="text-[22px] font-bold leading-tight">{p.title}</p>
+        <p data-block="place-title" className="text-[22px] font-bold leading-tight">{p.title}</p>
         <div className="flex min-h-6 flex-wrap items-baseline gap-x-2 text-[15px] text-ink-2">
           {detail ? <span>{detail.areaLine}</span> : !failed && <Skeleton width="60%" />}
         </div>
@@ -59,12 +59,12 @@ export function PlaceCard({ card }: { card: P }) {
       </div>
       <FactList facts={p.facts} />
       {(detail ? top.length > 0 : !failed) && (
-        <div className="flex flex-col gap-3">
+        <div data-block="fits" className="flex flex-col gap-3">
           <p className="text-[20px] font-bold">{t("chat.place.fits")}</p>
           {detail ? top.map((f, i) => <FitBar key={f.format} label={t(`chat.format.${f.format}`)} score={f.score} index={i} scoreLabel={t("chat.score", { n: f.score })} />) : <Skeleton lines={3} />}
         </div>
       )}
-      <div className="flex flex-col gap-2 pt-1">
+      <div data-block="actions" className="flex flex-col gap-2 pt-1">
         {primary && (
           <Button size="lg" fullWidth disabled={busy} onClick={() => onAction(primary, label(primary))}>
             {label(primary)}

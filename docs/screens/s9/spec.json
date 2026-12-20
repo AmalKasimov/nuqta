@@ -1,0 +1,16 @@
+{
+  "route": "/order/cell-C01400",
+  "ref": { "m": "refs/batch/b1-order.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [{ "waitFor": "[data-block=order-options]" }, { "wait": 800 }],
+  "blocks": [
+    { "name": "header", "sel": "[data-block=screen-header]", "m": { "x": 0, "y": 45, "w": 390, "h": 60 } },
+    { "name": "question", "sel": "[data-block=order-question]", "m": { "x": 20, "y": 133, "w": 350, "h": 30 } },
+    { "name": "options", "sel": "[data-block=order-options]", "m": { "x": 17, "y": 185, "w": 356, "h": 315 } },
+    { "name": "selected option", "sel": "[data-block=order-option-selected]", "m": { "x": 17, "y": 345, "w": 356, "h": 83 } },
+    { "name": "start date (ref: «Что вы получите»)", "sel": "[data-block=order-start]", "m": { "x": 20, "y": null, "w": 350, "h": 220 } },
+    { "name": "note", "sel": "[data-block=order-note]", "m": { "x": 20, "y": null, "w": 350, "h": 20 } },
+    { "name": "submit", "sel": "[data-block=order-submit]", "m": { "x": 17, "y": null, "w": 356, "h": 52 } }
+  ]
+}

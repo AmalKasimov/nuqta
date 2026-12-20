@@ -201,7 +201,7 @@ export function PlacesMapScreen() {
         <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} variant="secondary" className="pointer-events-auto shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" />
         {baseMap && (
           <div className="pointer-events-auto -mr-[var(--screen-pad)] flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div role="radiogroup" aria-label={t("place.map.filters")} className="flex shrink-0 gap-2">
+            <div data-block="map-filters" role="radiogroup" aria-label={t("place.map.filters")} className="flex shrink-0 gap-2">
               <FilterPill label={t("place.map.all")} count={baseMap.size} selected={filter === "all"} onClick={() => setFilter("all")} />
               {FORMATS.filter((f) => counts.get(f)).map((f) => (
                 <FilterPill key={f} label={t(`place.format.${f}`)} count={counts.get(f)!} selected={filter === f} onClick={() => setFilter(f)} />
@@ -249,7 +249,7 @@ export function PlacesMapScreen() {
               <Button variant="secondary" size="lg" className="min-w-0 flex-1 px-3 text-[15px]" onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: sel.placeId }))}>
                 {t("place.sheet.ask")}
               </Button>
-              <Button variant="primary" size="lg" className="min-w-0 flex-1 px-3 text-[15px]" onClick={() => router.push(routes.order(sel.placeId))}>
+              <Button data-block="sheet-cta" variant="primary" size="lg" className="min-w-0 flex-1 px-3 text-[15px]" onClick={() => router.push(routes.order(sel.placeId))}>
                 {t("place.sheet.order")}
               </Button>
             </div>

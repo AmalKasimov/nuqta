@@ -115,7 +115,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
             </motion.main>
           ) : (
             <motion.main key="form" exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.15 }} className="flex flex-1 flex-col px-[var(--screen-pad)] pb-8">
-              <h2 className="mt-4 text-[28px] font-bold leading-[1.15]">{t("place.order.question")}</h2>
+              <h2 data-block="order-question" className="mt-4 text-[28px] font-bold leading-[1.15]">{t("place.order.question")}</h2>
 
               {opts.status === "loading" && (
                 <div className="mt-5 flex flex-col gap-3" aria-busy="true">
@@ -129,7 +129,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
 
               {options.length > 0 && (
                 <>
-                  <div role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-3">
+                  <div data-block="order-options" role="radiogroup" aria-label={t("place.order.question")} className="mt-5 flex flex-col gap-3">
                     {options.map((o, i) => (
                       <CardEnter key={o.days} index={i}>
                         <OptionRow option={o} selected={o.days === chosenDays} recommended={o.days === RECOMMENDED} onSelect={() => setDays(o.days)} />
@@ -139,7 +139,7 @@ export function OrderScreen({ placeId }: { placeId: string }) {
 
                   {chosen && <SourceLine source={chosen.price.source} className="mt-3 block text-center" />}
 
-                  <section className="mt-5">
+                  <section data-block="order-start" className="mt-5">
                     <h3 className="text-[18px] font-bold">{t("place.order.start")}</h3>
                     <div role="radiogroup" aria-label={t("place.order.start")} className="-mx-[var(--screen-pad)] mt-3 flex gap-2 overflow-x-auto overscroll-x-contain px-[var(--screen-pad)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {dates.map((d) => (
@@ -162,9 +162,9 @@ export function OrderScreen({ placeId }: { placeId: string }) {
                     <p className="mt-2 text-[14px] text-ink-2">{formatLongDate(startDate, locale)}</p>
                   </section>
 
-                  <p className="mt-6 text-center text-[14px] text-ink-2">{t("place.order.note")}</p>
+                  <p data-block="order-note" className="mt-6 text-center text-[14px] text-ink-2">{t("place.order.note")}</p>
                   <div className="sticky bottom-0 -mx-[var(--screen-pad)] mt-4 bg-bg px-[var(--screen-pad)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
-                    <Button size="lg" fullWidth loading={sending} disabled={!chosen} onClick={submit}>
+                    <Button data-block="order-submit" size="lg" fullWidth loading={sending} disabled={!chosen} onClick={submit}>
                       {chosen ? t("place.order.submit", { price: formatPrice(chosen.price, locale) }) : t("place.order.submitPlain")}
                     </Button>
                   </div>
@@ -186,6 +186,7 @@ function OptionRow({ option, selected, recommended, onSelect }: { option: Measur
       type="button"
       role="radio"
       aria-checked={selected}
+      data-block={selected ? "order-option-selected" : undefined}
       onClick={onSelect}
       {...press}
       style={{ minHeight: OPTION_H }}

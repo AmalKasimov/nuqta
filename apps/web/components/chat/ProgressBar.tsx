@@ -6,6 +6,7 @@ export function ProgressBar({ filled, total }: { filled: number; total: number }
   const t = useT();
   return (
     <div
+      data-block="progress"
       role="progressbar"
       aria-label={t("chat.progress", { filled, total })}
       aria-valuemin={0}

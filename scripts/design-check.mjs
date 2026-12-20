@@ -10,6 +10,7 @@
 //     replaces the default d = 1440x900 / m = 390x844. A block without its own coordinates for a
 //     scaleFrom viewport uses the source coordinates scaled by w / source w. "ref" picks spec.ref[key].
 //   A ref containing "/" is relative to the repo root, otherwise to docs/screens/<screen>/.
+// Optional "init" (script run before page load) and "steps" (see below) for states reached by interaction.
 // Run (dev server up): node scripts/design-check.mjs <screen>
 // Out: .shots/<screen>/overlay-<W>.jpg (pink = reference boxes + 50% ref image, blue = page), report.md. Exit 1 if any block > 5 %.
 import { chromium } from "@playwright/test";
@@ -63,7 +64,18 @@ for (const vp of viewports) {
     "response",
     (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
   );
+  if (spec.init) await page.addInitScript(spec.init); // e.g. clear sessionStorage for a clean chat
   await page.goto(base + spec.route, { waitUntil: "networkidle" });
+  // Optional "steps" bring the screen to the state of the reference (chat answer, open sheet, menu):
+  //   { "click": sel } | { "fill": [sel, text] } | { "press": key } | { "wait": ms } | { "waitFor": sel } | { "scroll": y }
+  for (const st of spec.steps ?? []) {
+    if (st.click) await page.locator(st.click).first().click();
+    else if (st.fill) await page.locator(st.fill[0]).first().fill(st.fill[1]);
+    else if (st.press) await page.keyboard.press(st.press);
+    else if (st.wait) await page.waitForTimeout(st.wait);
+    else if (st.waitFor) await page.locator(st.waitFor).first().waitFor({ timeout: 15000 });
+    else if (st.scroll != null) await page.evaluate((y) => window.scrollTo(0, y), st.scroll);
+  }
   await Promise.race([
     page.evaluate(() => document.fonts.ready.then(() => 1)),
     page.waitForTimeout(3000),

@@ -194,7 +194,7 @@ export function MainChat() {
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
           <Header onMenu={openMenu} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
-          <div className="px-[var(--screen-pad)]">
+          <div data-block="mode-switch" className="px-[var(--screen-pad)]">
             <ModeSwitch value={mode} onChange={setMode} />
           </div>
           {started && collecting && progress && (
@@ -214,6 +214,7 @@ export function MainChat() {
               {!suggesting && (
                 <motion.div
                   key="hero"
+                  data-block="hero"
                   className="flex flex-1 flex-col items-center justify-center gap-6 pb-10 text-center"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -221,7 +222,7 @@ export function MainChat() {
                   transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
                 >
                   <Pulse size={44} pulse={focused} className="drop-shadow-[0_0_24px_var(--color-glow-a)]" />
-                  <h1 className="max-w-[11em] text-balance text-[34px] font-bold leading-[1.15]">{t("shell.title")}</h1>
+                  <h1 data-block="title" className="max-w-[11em] text-balance text-[34px] font-bold leading-[1.15]">{t("shell.title")}</h1>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -239,7 +240,7 @@ export function MainChat() {
           suggesting && geo ? (
             <AddressSuggest hits={geo.hits} onPick={pick} />
           ) : !started && mode === "pick" ? (
-            <div role="group" aria-label={t("chat.examples.label")} className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]">
+            <div data-block="examples" role="group" aria-label={t("chat.examples.label")} className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]">
               {EXAMPLES.map((k) => (
                 <Chip key={k} label={t(k)} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]" onClick={() => submit(t(k))} />
               ))}

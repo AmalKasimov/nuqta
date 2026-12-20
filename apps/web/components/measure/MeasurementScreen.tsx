@@ -76,7 +76,7 @@ function Result({ m }: { m: MeasurementDetail }) {
     <div className="flex flex-col gap-4">
       {m.verdict && (
         <CardEnter index={i++}>
-          <p className="rounded-card bg-accent-soft px-5 py-4 text-[18px] leading-snug">{m.verdict}</p>
+          <p data-block="ms-verdict" className="rounded-card bg-accent-soft px-5 py-4 text-[18px] leading-snug">{m.verdict}</p>
         </CardEnter>
       )}
 
@@ -95,7 +95,7 @@ function Result({ m }: { m: MeasurementDetail }) {
       )}
 
       <CardEnter index={i++}>
-        <Card>
+        <Card data-block="ms-flow">
           {current && !factMissing(current) ? (
             <>
               <p className="text-[28px] font-bold leading-tight tabular-nums">
@@ -128,7 +128,7 @@ function Result({ m }: { m: MeasurementDetail }) {
 
       {m.womenShare !== null && (
         <CardEnter index={i++}>
-          <section className="rounded-card bg-accent p-5 text-on-accent">
+          <section data-block="ms-women" className="rounded-card bg-accent p-5 text-on-accent">
             <p className="text-[28px] font-bold leading-tight">{t("measure.women", { n: pct(m.womenShare) })}</p>
             <div className="mt-3 flex h-11 overflow-hidden rounded-pill text-[17px] font-bold">
               <span className="flex items-center justify-center bg-on-accent text-accent" style={{ width: `${pct(m.womenShare)}%` }}>
@@ -146,7 +146,7 @@ function Result({ m }: { m: MeasurementDetail }) {
 
       {(topCars.length > 0 || (cars && !factMissing(cars))) && (
         <CardEnter index={i++}>
-          <Card>
+          <Card data-block="ms-cars">
             {cars && !factMissing(cars) && (
               <>
                 <p className="text-[28px] font-bold leading-tight tabular-nums">
@@ -179,7 +179,7 @@ function Result({ m }: { m: MeasurementDetail }) {
 
       {topAge && (
         <CardEnter index={i++}>
-          <Card>
+          <Card data-block="ms-age">
             <h2 className="text-[22px] font-bold">{t("measure.age")}</h2>
             <p className="mt-1 text-[18px]">{t("measure.ageLine", { band: bandText(topAge.ageBand), n: pct(topAge.share) })}</p>
             {restAge.length > 0 && (
@@ -194,6 +194,7 @@ function Result({ m }: { m: MeasurementDetail }) {
       <CardEnter index={i++} className="mt-2 flex flex-col items-center gap-3">
         <Link
           href={routes.analytics(m.measurementId)}
+          data-block="ms-to-analytics"
           className="inline-flex min-h-11 items-center gap-2 rounded-pill px-4 text-[20px] font-bold text-accent transition-transform duration-150 active:scale-[0.97]"
         >
           {t("measure.toAnalytics")} <span aria-hidden="true">→</span>

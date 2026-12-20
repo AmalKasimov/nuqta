@@ -21,7 +21,7 @@ export function QuestionCard({ card, active, showHeading, showStop }: { card: Q;
     <div className="flex flex-col gap-4">
       {showHeading && <p className="text-[18px] font-medium leading-snug">{card.text}</p>}
       {active && card.options.length > 0 && (
-        <div className={cx("grid gap-2.5", grid ? "grid-cols-2" : "grid-cols-1")}>
+        <div data-block="chips" className={cx("grid gap-2.5", grid ? "grid-cols-2" : "grid-cols-1")}>
           {card.options.map((o, i) => {
             // два ответа «other» (салон красоты, другое): у первого — ножницы
             const twin = o.value === "other" && card.options.slice(i + 1).some((x) => x.value === "other");

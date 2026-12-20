@@ -25,7 +25,7 @@ export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | 
     );
   const a = placeAddress(place);
   return (
-    <div className="flex flex-col" style={{ height: SHEET_HEADER_H }}>
+    <div data-block="sheet-header" className="flex flex-col" style={{ height: SHEET_HEADER_H }}>
       <div className="flex h-8 items-center justify-between gap-2">
         {formatLabel ? <span className="inline-flex h-8 items-center rounded-pill bg-accent-soft px-3 text-[15px] font-medium text-accent-ink">{formatLabel}</span> : <span />}
         <span className="inline-flex h-8 items-center rounded-pill bg-accent-soft px-3 text-[15px] tabular-nums text-ink">{t("place.score", { n: place.score })}</span>
@@ -52,8 +52,8 @@ export function PlaceSheetBody({ place }: { place: PlaceDetail }) {
   return (
     <div className="flex flex-col gap-6">
       <CardEnter>
-        <p className="text-[22px] font-bold leading-[1.2] text-accent">{place.verdict}</p>
-        <div className="mt-3 border-t border-line">
+        <p data-block="sheet-verdict" className="text-[22px] font-bold leading-[1.2] text-accent">{place.verdict}</p>
+        <div data-block="sheet-facts" className="mt-3 border-t border-line">
           {top.map((f, i) => (
             <CardEnter key={f.label} index={i + 1}>
               <FactRow fact={f} divider={i > 0} />

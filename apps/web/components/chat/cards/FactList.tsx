@@ -9,7 +9,7 @@ const tone = { good: "bg-success-soft text-success-ink", bad: "bg-danger-soft te
 /** Факты карточки: значение крупно, подпись, метка («выше среднего по району») — всё из API. */
 export function FactList({ facts, start = 0 }: { facts: Fact[]; start?: number }) {
   return (
-    <ul className="flex flex-col">
+    <ul data-block="facts" className="flex flex-col">
       {facts.map((f, i) => (
         <CardEnter key={`${f.label}-${i}`} index={start + i}>
           <li className={cx("flex items-start gap-3 py-3", i > 0 && "border-t border-line")}>

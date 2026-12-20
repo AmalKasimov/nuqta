@@ -1,0 +1,15 @@
+{
+  "route": "/places?ids=cell-C01400,cell-C01530,cell-C01465,cell-C01265&focus=cell-C01400&format=coffee",
+  "ref": { "m": "refs/s5/place-sheet.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [{ "waitFor": "[data-block=sheet-verdict]" }, { "wait": 1500 }],
+  "blocks": [
+    { "name": "map filters", "sel": "[data-block=map-filters]", "m": { "x": 20, "y": 50, "w": 350, "h": 30 } },
+    { "name": "selected pin", "sel": "[data-block=map-pin-selected]", "m": { "x": 180, "y": 226, "w": 98, "h": 30 } },
+    { "name": "sheet header", "sel": "[data-block=sheet-header]", "m": { "x": 20, "y": 463, "w": 350, "h": 102 } },
+    { "name": "verdict", "sel": "[data-block=sheet-verdict]", "m": { "x": 20, "y": null, "w": 350, "h": 50 } },
+    { "name": "key facts", "sel": "[data-block=sheet-facts]", "m": { "x": 20, "y": null, "w": 352, "h": 160 } },
+    { "name": "cta", "sel": "[data-block=sheet-cta]", "m": { "x": 14, "y": null, "w": 362, "h": 55 } }
+  ]
+}

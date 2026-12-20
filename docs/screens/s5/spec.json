@@ -1,0 +1,26 @@
+{
+  "route": "/",
+  "ref": { "m": "refs/batch/b5-result-v2.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [
+    { "click": "[data-block=mode-switch] button:has-text('Мой адрес')" },
+    { "fill": ["textarea[aria-label=Сообщение]", "Катартал 12"] },
+    { "click": "[data-block=suggest] button" },
+    { "press": "Enter" },
+    { "click": "[data-block=chips] button:has-text('Кофейня')" },
+    { "click": "button:has-text('Хватит, покажи')" },
+    { "waitFor": "[data-block=card-place] [data-block=fits]" },
+    { "wait": 1500 }
+  ],
+  "blocks": [
+    { "name": "place card", "sel": "[data-block=card-place] section", "m": { "x": 18, "y": null, "w": 354, "h": null } },
+    { "name": "verdict", "sel": "[data-block=verdict]", "m": { "x": 35, "y": 215, "w": 320, "h": 58 } },
+    { "name": "map", "sel": "[data-block=card-place] section > :nth-child(2)", "m": { "x": 30, "y": null, "w": 330, "h": 118 } },
+    { "name": "place title", "sel": "[data-block=place-title]", "m": { "x": 35, "y": null, "w": 320, "h": 30 } },
+    { "name": "facts", "sel": "[data-block=facts]", "m": { "x": 35, "y": null, "w": 320, "h": 130 } },
+    { "name": "fits", "sel": "[data-block=fits]", "m": { "x": 35, "y": null, "w": 320, "h": 148 } },
+    { "name": "primary CTA", "sel": "[data-block=actions] > button", "m": { "x": 31, "y": null, "w": 328, "h": 44 } },
+    { "name": "composer", "sel": "[data-block=composer]", "m": { "x": 20, "y": null, "w": 350, "h": 58 } }
+  ]
+}

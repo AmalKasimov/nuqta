@@ -1,0 +1,15 @@
+{
+  "route": "/measurements/ms-demo-evos-7d/analytics?tab=flow",
+  "ref": { "m": "refs/batch/b7-analytics.png" },
+  "viewports": [{ "key": "m", "w": 390, "h": 844 }],
+  "init": "sessionStorage.clear()",
+  "steps": [{ "waitFor": "[data-block=an-chart]" }, { "wait": 1000 }],
+  "blocks": [
+    { "name": "header", "sel": "[data-block=measure-header]", "m": { "x": 20, "y": 35, "w": 350, "h": 65 } },
+    { "name": "tabs", "sel": "[role=radiogroup][aria-label='Разделы аналитики']", "m": { "x": 18, "y": 125, "w": 356, "h": 32 } },
+    { "name": "headline", "sel": "[data-block=an-headline]", "m": { "x": 18, "y": 183, "w": 355, "h": 24 } },
+    { "name": "chart card", "sel": "[data-block=an-chart]", "m": { "x": 15, "y": 222, "w": 360, "h": 210 } },
+    { "name": "kpi grid", "sel": "[data-block=an-kpis]", "m": { "x": 15, "y": 455, "w": 360, "h": 175 } },
+    { "name": "first kpi", "sel": "[data-block=an-kpi-first]", "m": { "x": 15, "y": 455, "w": 175, "h": 75 } }
+  ]
+}

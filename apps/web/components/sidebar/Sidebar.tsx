@@ -73,6 +73,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     <div className="flex min-h-full flex-col gap-6 pt-1">
       <motion.button
         type="button"
+        data-block="sb-new"
         onClick={newCheck}
         {...press}
         className="flex h-14 w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[17px] font-medium text-accent-ink"
@@ -81,7 +82,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         {t("measure.sidebar.new")}
       </motion.button>
 
-      <section aria-label={t("measure.sidebar.places")}>
+      <section data-block="sb-places" aria-label={t("measure.sidebar.places")}>
         {data.state === "loading" && <RowsSkeleton />}
         {data.state === "error" && (
           <div className="flex flex-col items-start gap-3 py-2">
@@ -95,7 +96,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         {data.state === "ready" && data.rows.length > 0 && (
           <ul className="flex flex-col">
             {data.rows.map((r, i) => (
-              <li key={r.key} className="border-b border-line last:border-b-0">
+              <li key={r.key} data-block={i === 0 ? "sb-row-first" : undefined} className="border-b border-line last:border-b-0">
                 <CardEnter index={i}>
                   <Row row={r} onOpen={() => open(r)} />
                 </CardEnter>
@@ -105,7 +106,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section data-block="sb-landlord" className="flex flex-col gap-3">
         <h3 className="text-[20px] font-bold">{t("measure.sidebar.landlordTitle")}</h3>
         <motion.button
           type="button"
@@ -120,7 +121,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         </motion.button>
       </section>
 
-      <div className="mt-auto flex items-center pt-2" role="group" aria-label={t("measure.sidebar.lang")}>
+      <div data-block="sb-lang" className="mt-auto flex items-center pt-2" role="group" aria-label={t("measure.sidebar.lang")}>
         {(["ru", "uz"] as const).map((l, i) => (
           <span key={l} className="flex items-center">
             {i > 0 && <span className="px-1 text-ink-3" aria-hidden="true">·</span>}

@@ -31,7 +31,7 @@ export const ChatFeed = forwardRef<HTMLDivElement, ChatFeedProps>(function ChatF
       {messages.map((m) =>
         m.role === "user" ? (
           <CardEnter key={m.id} className="flex justify-end">
-            <p className="max-w-[82%] whitespace-pre-wrap rounded-card rounded-br-[8px] bg-accent-soft px-4 py-3 text-[17px] leading-snug">{m.text}</p>
+            <p data-block="user-msg" className="max-w-[82%] whitespace-pre-wrap rounded-card rounded-br-[8px] bg-accent-soft px-4 py-3 text-[17px] leading-snug">{m.text}</p>
           </CardEnter>
         ) : (
           <BotMessage key={m.id} m={m} last={m.id === lastBot} analyzing={!!analyzing && m.id === lastBot} collecting={!!collecting} onRetry={onRetry} demoLabel={t("chat.demo")} onReveal={onReveal} revealClass={revealOffsetClass} />
@@ -56,7 +56,7 @@ function BotMessage({ m, last, analyzing, collecting, onRetry, demoLabel, onReve
         </div>
       )}
       {m.text && (
-        <div className={cx("flex items-start gap-3", m.big ? "text-[28px] font-bold leading-[1.15]" : "text-[17px] leading-[1.45]")}>
+        <div data-block={m.big ? "question" : "bot-text"} className={cx("flex items-start gap-3", m.big ? "text-[28px] font-bold leading-[1.15]" : "text-[17px] leading-[1.45]")}>
           {m.big && <Pulse size={14} pulse={!!m.streaming} className="mt-[0.4em] shrink-0" />}
           <StreamText mode="stream" text={m.text} streaming={!!m.streaming && m.cards.length === 0} className="min-w-0 flex-1" />
         </div>
@@ -64,6 +64,7 @@ function BotMessage({ m, last, analyzing, collecting, onRetry, demoLabel, onReve
       {m.cards.map((c, i) => (
         <CardEnter key={c.id} index={i}>
           <div
+            data-block={`card-${c.type}`}
             className={revealClass}
             ref={(el) => {
               if (el && live && onReveal && c.id === firstBig && !revealed.current) {

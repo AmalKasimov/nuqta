@@ -23,7 +23,7 @@ export function AnalyzeSteps() {
     return () => clearTimeout(id);
   }, [done]);
   return (
-    <div className="flex flex-col gap-4" aria-live="polite">
+    <div data-block="analyze" className="flex flex-col gap-4" aria-live="polite">
       <div className="flex items-center gap-3">
         <Pulse size={14} />
         <p className="text-[19px] font-medium">{t("chat.analyze.title")}</p>

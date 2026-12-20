@@ -1,0 +1,99 @@
+{
+  "route": "/",
+  "ref": {
+    "m": "refs/batch/b2-analyzing.png"
+  },
+  "viewports": [
+    {
+      "key": "m",
+      "w": 390,
+      "h": 844
+    }
+  ],
+  "init": "sessionStorage.clear(); { const f = window.fetch.bind(window); window.fetch = (u, o) => String(u).includes('/api/chat') && o && o.method === 'POST' ? new Promise((r) => setTimeout(r, 20000)).then(() => f(u, o)) : f(u, o); }",
+  "steps": [
+    {
+      "fill": [
+        "textarea[aria-label=Сообщение]",
+        "кофейня на Чиланзаре, аренда до $700"
+      ]
+    },
+    {
+      "press": "Enter"
+    },
+    {
+      "waitFor": "[data-block=analyze]"
+    },
+    {
+      "wait": 2500
+    },
+    {
+      "scroll": 0
+    },
+    {
+      "wait": 300
+    }
+  ],
+  "blocks": [
+    {
+      "name": "header",
+      "sel": "[data-block=header]",
+      "m": {
+        "x": 0,
+        "y": 45,
+        "w": 390,
+        "h": 56
+      }
+    },
+    {
+      "name": "mode switch",
+      "sel": "[data-block=mode-switch] > div",
+      "m": {
+        "x": 20,
+        "y": 108,
+        "w": 350,
+        "h": 48
+      }
+    },
+    {
+      "name": "user bubble",
+      "sel": "[data-block=user-msg]",
+      "m": {
+        "x": 175,
+        "y": 172,
+        "w": 195,
+        "h": 62
+      }
+    },
+    {
+      "name": "analyze steps",
+      "sel": "[data-block=analyze] > ul",
+      "m": {
+        "x": 24,
+        "y": 310,
+        "w": 340,
+        "h": 150
+      }
+    },
+    {
+      "name": "result skeleton",
+      "sel": "[data-block=analyze] > :last-child",
+      "m": {
+        "x": 18,
+        "y": null,
+        "w": 354,
+        "h": 380
+      }
+    },
+    {
+      "name": "composer",
+      "sel": "[data-block=composer]",
+      "m": {
+        "x": 20,
+        "y": null,
+        "w": 350,
+        "h": 58
+      }
+    }
+  ]
+}

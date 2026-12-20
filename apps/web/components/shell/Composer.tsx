@@ -74,6 +74,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
 
   const field = (
     <div
+      data-block="composer"
       className={cx(
         "relative flex items-end gap-1 rounded-card bg-surface p-2 transition-shadow duration-200",
         focused ? "shadow-[0_0_0_1.5px_var(--color-accent)]" : "shadow-[0_0_0_1px_var(--color-line)]",

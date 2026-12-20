@@ -1,0 +1,115 @@
+{
+  "route": "/t/0b6f3c1e-1d2a-4c3b-9e4f-5a6b7c8d9e01?placeId=evos-chilanzar&measurementId=ms-demo-evos-7d",
+  "ref": {
+    "m": "refs/s7/place-chat.png"
+  },
+  "viewports": [
+    {
+      "key": "m",
+      "w": 390,
+      "h": 844
+    }
+  ],
+  "init": "sessionStorage.clear(); if (location.pathname.startsWith('/t/') && !location.search.includes('fresh=1')) location.replace('/t/' + crypto.randomUUID() + location.search + '&fresh=1');",
+  "steps": [
+    {
+      "waitFor": "[data-block=thread-title]"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "fill": [
+        "textarea[aria-label=Сообщение]",
+        "Что по выходным?"
+      ]
+    },
+    {
+      "press": "Enter"
+    },
+    {
+      "waitFor": "[data-block^=card-]"
+    },
+    {
+      "wait": 2500
+    },
+    {
+      "scroll": 0
+    },
+    {
+      "wait": 300
+    }
+  ],
+  "blocks": [
+    {
+      "name": "thread header",
+      "sel": "[data-block=thread-header]",
+      "m": {
+        "x": 0,
+        "y": 45,
+        "w": 390,
+        "h": 64
+      }
+    },
+    {
+      "name": "thread title",
+      "sel": "[data-block=thread-title]",
+      "m": {
+        "x": 66,
+        "y": 52,
+        "w": 258,
+        "h": 26
+      }
+    },
+    {
+      "name": "camera status",
+      "sel": "[data-block=thread-status]",
+      "m": {
+        "x": 66,
+        "y": 80,
+        "w": 258,
+        "h": 20
+      }
+    },
+    {
+      "name": "user bubble",
+      "sel": "[data-block=user-msg]",
+      "m": {
+        "x": 155,
+        "y": 128,
+        "w": 215,
+        "h": 38
+      }
+    },
+    {
+      "name": "answer card (chart)",
+      "sel": "[data-block^=card-]",
+      "m": {
+        "x": 18,
+        "y": 195,
+        "w": 354,
+        "h": 210
+      }
+    },
+    {
+      "name": "bot text (below card on ref)",
+      "sel": "[data-block=bot-text]",
+      "m": {
+        "x": 20,
+        "y": 430,
+        "w": 310,
+        "h": 72
+      }
+    },
+    {
+      "name": "composer",
+      "sel": "[data-block=composer]",
+      "m": {
+        "x": 20,
+        "y": null,
+        "w": 350,
+        "h": 58
+      }
+    }
+  ]
+}

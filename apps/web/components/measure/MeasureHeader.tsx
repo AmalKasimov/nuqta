@@ -15,7 +15,7 @@ export function MeasureHeader({ title, lines, back, align = "center", badge }: {
     else router.push(routes.home());
   };
   return (
-    <header className="relative flex min-h-14 items-start gap-2 pt-2">
+    <header data-block="measure-header" className="relative flex min-h-14 items-start gap-2 pt-2">
       <IconButton icon={<BackIcon />} label={t("measure.back")} onClick={goBack} className="-ml-2.5 shrink-0" />
       <div className={`min-w-0 flex-1 pt-1.5 ${align === "center" ? "pr-9 text-center" : ""}`}>
         <h1 className={align === "center" ? "text-[22px] font-bold" : "text-[30px] font-bold"}>{title}</h1>

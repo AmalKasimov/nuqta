@@ -229,21 +229,21 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <CardEnter>
-        <h2 className="text-[24px] font-bold leading-tight">{headline ?? t("measure.analytics.noData")}</h2>
+        <h2 data-block="an-headline" className="text-[24px] font-bold leading-tight">{headline ?? t("measure.analytics.noData")}</h2>
       </CardEnter>
       {chart && (
         <CardEnter index={1}>
-          <Card>
+          <Card data-block="an-chart">
             <p className="mb-4 text-[16px] text-ink-2">{chartLabel}</p>
             {chart}
           </Card>
         </CardEnter>
       )}
       {shown.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
+        <div data-block="an-kpis" className="grid grid-cols-2 gap-3">
           {shown.map((x, i) => (
             <CardEnter key={x.label} index={2 + i}>
-              <Card className="flex h-full min-h-[120px] flex-col justify-between gap-2">
+              <Card data-block={i === 0 ? "an-kpi-first" : undefined} className="flex h-full min-h-[120px] flex-col justify-between gap-2">
                 <p className="text-[15px] leading-snug text-ink-2">{x.label}</p>
                 <p className="text-[24px] font-bold leading-tight tabular-nums [overflow-wrap:anywhere]">
                   {x.value}
