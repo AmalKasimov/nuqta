@@ -36,3 +36,24 @@ export function landmarkQueries(phrase: string): string[] {
   const uz = kind === "метро" || kind === "станция" ? `${name} metrosi` : kind === "рынок" || kind === "базар" ? `${name} bozori` : name;
   return [...new Set([uz, phrase])];
 }
+
+/**
+ * Ориентиры, которые Nominatim по-русски не находит или находит латиницей («у Чорсу», «возле Tashkent City»):
+ * своя короткая таблица с районом и точкой — название для ответа на языке чата (QA 20.12, M3).
+ */
+export type KnownLandmark = { ru: string; uz: string; district: string; lat: number; lon: number; re: RegExp };
+export const KNOWN_LANDMARKS: KnownLandmark[] = [
+  { ru: "рынок Чорсу", uz: "Chorsu bozori", district: "Shayhontohur", lat: 41.3264, lon: 69.2355, re: /(?<![\p{L}])(?:чорсу|chorsu)(?![\p{L}])/iu },
+  { ru: "Tashkent City", uz: "Tashkent City", district: "Shayhontohur", lat: 41.3157, lon: 69.2487, re: /tashkent\s*city|ташкент[\s-]*сити|toshkent\s*siti/iu },
+  { ru: "метро Ойбек", uz: "Oybek metrosi", district: "Mirobod", lat: 41.2994, lon: 69.2742, re: /(?:метро|станци\p{L}*|metro|bekat\p{L}*)\s+(?:ойбек|oybek)|(?:ойбек|oybek)\s+(?:metrosi|metro|bekati)/iu },
+];
+/** Улица с таким же словом («ул. Чорсу 5») — адрес, а не ориентир. */
+const STREET_BEFORE_RE = /(?:ул\.?|улица|проспект|пр-т|переулок|ko'chasi|кўчаси)\s*$/iu;
+
+export function knownLandmark(text: string): KnownLandmark | undefined {
+  for (const l of KNOWN_LANDMARKS) {
+    const m = l.re.exec(text);
+    if (m && !STREET_BEFORE_RE.test(text.slice(0, m.index))) return l;
+  }
+  return undefined;
+}

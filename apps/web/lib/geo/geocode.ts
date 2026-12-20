@@ -23,6 +23,20 @@ const TASHKENT_BOX = "69.1,41.42,69.45,41.18";
 const LANDMARK_RE = /(^|\s)(тц|трц|рынок|базар|бозор|метро|станция|bekat|универ|институт|школа|больниц|клиник|парк|mall|market|bazaar|center|центр|savdo|ресторан|кафе|отель|hotel|мечеть|бц|квартал|kvartal|массив|massiv|mavze|мавзе|махалл|mahalla)/i;
 type NomRow = { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> };
 
+/** Человек назвал именно улицу: «ул.», «улица», «ko'chasi». */
+const MAIN_WORD_RE = /(^|[\s,])(ул\.?|улица|ko['ʻ’]?chasi|кўчаси)(?=[\s,.]|$)/iu;
+
+/** Дом на улице: точный, ближайший по номеру (до 10) — примерно, иначе середина улицы — примерно. */
+function onStreet(st: Street, label: string, house: string, H: Houses): GeoHit {
+  const list = H[st.name] ?? [];
+  const exact = list.find((h) => houseKey(h[0]) === house);
+  if (exact) return { displayName: `${st.name}, ${exact[0]}`, lat: exact[1], lon: exact[2] };
+  const n = parseInt(house, 10);
+  const best = list.map((h) => ({ h, d: Math.abs(parseInt(h[0], 10) - n) })).filter((x) => Number.isFinite(x.d)).sort((a, b) => a.d - b.d)[0];
+  if (best && best.d <= 10) return { displayName: `${st.name}, ${label}`, lat: best.h[1], lon: best.h[2], approx: true };
+  return { displayName: `${st.name}, ${label}`, lat: st.lat, lon: st.lon, approx: true };
+}
+
 let cached: Street[] | null = null;
 const g = globalThis as { __nuqtaNomQueue?: Promise<void> };
 export function loadStreets(dataDir: string = findDataDir()): Street[] {
@@ -107,6 +121,12 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
       //    с тем же названием — «Qatortol», «Qatortol 1-…», «Qatortol 2-…». Один такой дом — берём, несколько — спросим.
       const cores = new Set(near[0]!.street.keys.filter((k) => !k.old).map((k) => k.core));
       const siblings = streets().filter((st) => st.keys.some((k) => !k.old && cores.has(k.core)));
+      // «ул. Катартал, 12» — сама улица, а не её проезды «Qatortol 2-chi o'tish yo'li, 12» (QA 20.12, M3):
+      // названа именно улица (без номера проезда) — дом на ней, ближайший номер или середина улицы.
+      const main = MAIN_WORD_RE.test(query) && p.lane === null && p.kind === "main"
+        ? siblings.find((st) => st.keys.some((k) => !k.old && cores.has(k.core) && k.kind === "main" && k.lane === null))
+        : undefined;
+      if (main) return onStreet(main, p.house!, house, houses());
       const found = siblings.flatMap((st) => (H[st.name] ?? []).filter((h) => houseKey(h[0]) === house).map((h) => ({ st, h })));
       const uniq = [...new Map(found.map((f) => [f.st.name, f])).values()];
       if (uniq.length === 1) return { displayName: `${uniq[0]!.st.name}, ${uniq[0]!.h[0]}`, lat: uniq[0]!.h[1], lon: uniq[0]!.h[2] };
@@ -118,6 +138,11 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
         const best = list.sort((x, y) => x.d - y.d)[0];
         if (best && best.d <= 10) return { displayName: `${m.street.name}, ${p.house}`, lat: best.h[1], lon: best.h[2], approx: true };
       }
+    }
+    // «улица Катартал» без дома — сама улица, а не выбор из проездов.
+    if (MAIN_WORD_RE.test(query) && p.lane === null && p.kind === "main") {
+      const main = near.find((m) => m.street.keys.some((k) => !k.old && k.kind === "main" && k.lane === null));
+      if (main) return { displayName: main.street.name, lat: main.street.lat, lon: main.street.lon, approx: true };
     }
     // 4) Дома нет в OSM, но улица ясна — середина улицы, честно помеченная как примерная.
     if (isClear(near)) {

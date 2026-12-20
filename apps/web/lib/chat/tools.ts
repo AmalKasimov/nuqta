@@ -1,5 +1,5 @@
 // Инструменты Claude = функции docs/08 §2 поверх DataSource. Возвращают JSON для Claude и карточки для клиента.
-import type { Card, Format, Lang } from "@nuqta/contracts";
+import type { Card, Format, Lang, PlaceDetail } from "@nuqta/contracts";
 import { ShortlistRequest, Format as FormatSchema, MeasureDays } from "@nuqta/contracts";
 import { MIN_DAYS } from "@nuqta/measure";
 import { z } from "zod";
@@ -33,6 +33,24 @@ export function labelHours(row: (number | null)[]): Record<string, number | null
   return Object.fromEntries(row.map((v, i) => [hourLabel(i), v]));
 }
 
+/** Взвешенное по расстоянию число соседей (сырое значение компоненты оценки) — не количество мест в радиусе. */
+export const WEIGHTED_FACT_RE = /с\s+учётом\s+расстояния|с\s+учетом\s+расстояния|masofa\s+hisobga/i;
+/**
+ * Место для модели: у каждого факта соседей пометка, что это — счёт в радиусе (count) или взвешенное значение (weighted).
+ * Иначе модель называла взвешенное 8 «в 500 м 8 конкурентов», когда в 500 м их 6 (QA 20.12, M5).
+ */
+export function placeForModel(d: PlaceDetail): unknown {
+  return {
+    ...d,
+    sections: d.sections.map((s) => ({
+      ...s,
+      facts: s.facts.map((f) => (WEIGHTED_FACT_RE.test(f.label)
+        ? { ...f, kind: "weighted", note: "distance-weighted score input, NOT a number of places; never say «в N м» / «N metr ichida» with it" }
+        : /\d+\s*(?:м|m)(?![\p{L}])/u.test(f.label) ? { ...f, kind: "count_in_radius" } : f)),
+    })),
+  };
+}
+
 const FormatArg = FormatSchema;
 const inputs = {
   parse_request: z.object({ text: z.string().min(1) }),
@@ -64,7 +82,7 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     case "get_place": {
       const { placeId, format } = inputs.get_place.parse(rawInput);
       const d = await data.getPlace(placeId, needFormat((format as Format | undefined) ?? deps.format), lang);
-      return { result: d, cards: [cards.placeCard(newId(), d)] };
+      return { result: placeForModel(d), cards: [cards.placeCard(newId(), d)] };
     }
     case "compare": {
       const { ids, format } = inputs.compare.parse(rawInput);
@@ -78,6 +96,10 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     case "order_measurement": {
       const req = inputs.order_measurement.parse(rawInput);
       const problem = orderProblem(req.days, req.startDate, deps.today ?? new Date());
+      // Второй заказ того же места вместо переноса даты — нет: перенос в чате не поддерживается (QA 20.12, M7).
+      const list = await data.listMeasurements(sessionId).catch(() => ({ items: [] }));
+      const pending = list.items.find((m) => m.placeId === req.placeId && m.status === "scheduled" && (m.day !== req.startDate || m.days !== req.days));
+      if (pending) throw new Error(t(lang, "rescheduleNo", { date: pending.day }));
       if (problem === "minDays") throw new Error(t(lang, "orderMinDays", { min: MIN_DAYS }));
       if (problem === "badDate") throw new Error(t(lang, "orderBadDate"));
       const place = await data.getPlace(req.placeId, deps.format, lang);
@@ -90,7 +112,8 @@ export async function runTool(name: string, rawInput: unknown, deps: ToolDeps): 
     }
     case "get_measurement": {
       const { measurementId } = inputs.get_measurement.parse(rawInput);
-      const m = await data.getMeasurement(measurementId, lang);
+      // Только свой замер (или демо): чужой id → not_found (QA API 20.12).
+      const m = await data.getMeasurement(measurementId, lang, sessionId);
       const result = { ...m, hourly: { note: "keys are local hours 07:00..23:00; value = people per hour", weekday: labelHours(m.hourly.weekday), weekend: labelHours(m.hourly.weekend) } };
       return { result, cards: [cards.measureResultCard(newId(), m)] };
     }

@@ -129,9 +129,13 @@ export function recommendTariff(p: BusinessProfileSlots, format?: Format | "othe
   if (p.stage === "few") return "f3";
   if (p.stage === "many") return "chain";
   if (p.openBy === "later" && (p.capexUsd ?? 0) > 40_000) return "m1";
-  if (p.peak === "evening" || p.peak === "weekend" || (format && CLUSTER_FORMATS.has(format))) return "w1";
+  const peaks = peaksOf(p);
+  if (peaks.includes("evening") || peaks.includes("weekend") || (format && CLUSTER_FORMATS.has(format))) return "w1";
   return "d3";
 }
+
+/** Пик — одно или несколько значений через запятую («evening,weekend»): «семьи, пик вечером и в выходные». */
+export const peaksOf = (p: BusinessProfileSlots | undefined): string[] => (p?.peak ?? "").split(",").filter((x) => x && x !== UNKNOWN);
 
 export const nextProfileKey = (p: BusinessProfileSlots | undefined): ProfileKey | undefined => PROFILE_KEYS.find((k) => !p?.[k]);
 
@@ -202,13 +206,62 @@ export function profileValue(key: ProfileKey, raw: string, lang: Lang = "ru"): s
   return hit ?? UNKNOWN;
 }
 
-/** Ответ на вопрос профиля: кнопка — value; свободный текст — приводится к значению кнопки (не хранится дословно). */
-export function applyProfileAnswer(slots: Slots, key: string, value: string, lang: Lang = "ru"): Slots {
-  if (!(PROFILE_KEYS as readonly string[]).includes(key)) return slots;
-  return { ...slots, profile: { ...slots.profile, [key]: profileValue(key as ProfileKey, normApostrophes(value), lang) } };
+/** Все пики из текста: «вечером и в выходные» → evening,weekend (порядок кнопок). */
+function allPeaks(text: string): string[] {
+  const order = QS.ru.peak.options.map((o) => o.value);
+  return FREE.peak.filter(([re]) => re.test(text)).map(([, v]) => v).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+/** Клиент, названный попутно: только однозначные слова («район», «дом», «работа» в чужом ответе — не клиент). */
+const AUDIENCE_STRICT: [RegExp, string][] = [
+  [/студент|школьн|молодёж|молодеж|talaba/i, "students"], [/офис|ofis/i, "office"], [/сем[ьеи]|с\s+детьми|oila|bolali/i, "families"],
+  [/жител|aholi|mahalla/i, "residents"], [/машин|водител|проезж|mashina|haydovchi/i, "drivers"],
+];
+/** Средний чек назван явно: «средний чек 80 тысяч», «чек 50k», «o'rtacha chek 40 ming». */
+const CHECK_RE = /чек|chek|check/i;
+
+/**
+ * Поля профиля из любого ответа, а не только из того, о котором спрашивали: «премиум аптека, средний чек 80 тысяч сум»
+ * закрывает концепцию и чек, «семьи с детьми, пик вечером и в выходные» — клиента и оба пика (QA 20.12, M1).
+ * Свои ответы уже есть — не перетираем. Этап (stage) — только на свой вопрос: «два», «три» слишком часто встречаются в тексте.
+ */
+export function profileFromText(text: string, current: BusinessProfileSlots = {}): BusinessProfileSlots {
+  const out: BusinessProfileSlots = {};
+  const open = (k: ProfileKey) => !current[k] || current[k] === UNKNOWN;
+  if (open("concept")) {
+    const c = FREE.concept.find(([re]) => re.test(text))?.[1];
+    if (c && c !== "own") out.concept = c;
+  }
+  if (open("avgCheck") && CHECK_RE.test(text)) {
+    const b = checkBucket(text.slice(text.search(CHECK_RE)));
+    if (b) out.avgCheck = b;
+  }
+  if (open("audience")) {
+    const a = AUDIENCE_STRICT.find(([re]) => re.test(text))?.[1];
+    if (a) out.audience = a;
+  }
+  if (open("peak")) {
+    const peaks = allPeaks(text);
+    if (peaks.length) out.peak = peaks.join(",");
+  }
+  return out;
 }
 
-const labelOf = (lang: Lang, key: ProfileKey, value: string) => QS[lang][key].options.find((o) => o.value === value)?.label ?? value;
+/** Ответ на вопрос профиля: кнопка — value; свободный текст — к значению кнопки, плюс другие поля, если их назвали. */
+export function applyProfileAnswer(slots: Slots, key: string, value: string, lang: Lang = "ru"): Slots {
+  if (!(PROFILE_KEYS as readonly string[]).includes(key)) return slots;
+  const text = normApostrophes(value);
+  const byButton = QS[lang][key as ProfileKey].options.some((o) => o.value === text.trim());
+  let own = profileValue(key as ProfileKey, text, lang);
+  if (key === "peak" && !byButton) {
+    const peaks = allPeaks(text);
+    if (peaks.length) own = peaks.join(",");
+  }
+  const extra = byButton ? {} : profileFromText(text, slots.profile);
+  return { ...slots, profile: { ...slots.profile, ...extra, [key]: own } };
+}
+
+const labelOf = (lang: Lang, key: ProfileKey, value: string) =>
+  value.split(",").map((v) => QS[lang][key].options.find((o) => o.value === v)?.label ?? v).join(", ");
 
 /** Карточка профиля (docs/11 §4). Нет ответа на необязательный вопрос — не выдумываем, просто не показываем. */
 export function businessProfileCard(id: string, slots: Slots, lang: Lang, where: string, placeId?: string): Card {
@@ -216,11 +269,11 @@ export function businessProfileCard(id: string, slots: Slots, lang: Lang, where:
   const d = T[lang];
   const facts = PROFILE_KEYS.filter((k) => p[k] && p[k] !== UNKNOWN).map((k) => ({ key: k, label: QS[lang][k].label, value: labelOf(lang, k, p[k]!) }));
   // Пик не спросили — выводим из формата и помечаем «предположение».
-  const peakKnown = p.peak && p.peak !== UNKNOWN ? p.peak : undefined;
-  const peak = peakKnown ?? (slots.format && CLUSTER_FORMATS.has(slots.format) ? "morning" : undefined);
-  if (!peakKnown && peak) facts.push({ key: "peak", label: QS[lang].peak.label, value: labelOf(lang, "peak", peak), assumed: true } as never);
+  const known = peaksOf(p);
+  const peakList = known.length ? known : slots.format && CLUSTER_FORMATS.has(slots.format) ? ["morning"] : [];
+  if (!known.length && peakList.length) facts.push({ key: "peak", label: QS[lang].peak.label, value: labelOf(lang, "peak", peakList.join(",")), assumed: true } as never);
   const aud = p.audience && p.audience !== UNKNOWN ? labelOf(lang, "audience", p.audience) : d.formats[slots.format ?? "other"]!;
-  const win = peak ? d.peakWin[peak] ?? peak : "";
+  const win = peakList.map((x) => d.peakWin[x] ?? x).join(lang === "uz" ? " va " : " и ");
   const checks: string[] = [];
   if (win) checks.push((d.checks.peak as (w: string) => string)(win));
   const audCheck = p.audience ? d.checks[p.audience] : undefined;
@@ -241,7 +294,7 @@ export type Offer = { options: MeasureOption[]; recommendedId: TariffId; reason:
 
 /** Почему этот тариф — по тому правилу, которое сработало: неделя из-за формата не говорит «ваш пик — вечер», если пик утро. */
 export function reasonFor(id: TariffId, p: BusinessProfileSlots, lang: Lang): string {
-  if (id === "w1" && p.peak !== "evening" && p.peak !== "weekend") return T[lang].reason.w1cluster;
+  if (id === "w1" && !peaksOf(p).some((x) => x === "evening" || x === "weekend")) return T[lang].reason.w1cluster;
   return T[lang].reason[id];
 }
 
@@ -257,7 +310,8 @@ export function offerMeasurement(slots: Slots, lang: Lang): Offer {
 export function templatePitch(slots: Slots, offer: Offer, lang: Lang, placeTitle?: string): string[] {
   const out = [offer.reason + "."];
   const p = slots.profile ?? {};
-  const win = p.peak && p.peak !== UNKNOWN ? T[lang].peakWin[p.peak] : undefined;
+  const peaks = peaksOf(p);
+  const win = peaks.length ? peaks.map((x) => T[lang].peakWin[x] ?? x).join(lang === "uz" ? " va " : " и ") : undefined;
   if (win) out.push((T[lang].checks.peak as (w: string) => string)(win) + ".");
   if (placeTitle) out.push(T[lang].pitchPlace(placeTitle));
   return out.slice(0, 3);
@@ -276,7 +330,8 @@ export const offerCard = (id: string, placeId: string, offer: Offer, pitch: stri
 /** Продление (docs/11 §6, строка 1): 3 дня, выходных нет, а пик в выходные или формат кластерный. Один раз на замер. */
 export function shouldOfferExtension(m: { days: number; hourly: { weekend: (number | null)[] } }, slots: Slots): boolean {
   const noWeekend = m.hourly.weekend.every((v) => v === null);
-  const needsWeekend = slots.profile?.peak === "weekend" || slots.profile?.peak === "evening" || (!!slots.format && CLUSTER_FORMATS.has(slots.format));
+  const peaks = peaksOf(slots.profile);
+  const needsWeekend = peaks.includes("weekend") || peaks.includes("evening") || (!!slots.format && CLUSTER_FORMATS.has(slots.format));
   return m.days === 3 && noWeekend && needsWeekend;
 }
 
@@ -291,11 +346,19 @@ export function extensionCard(id: string, placeId: string, measurementId: string
 export const extensionText = (lang: Lang, peak: string) => T[lang].extText(peak);
 export const extensionDoneText = (lang: Lang) => T[lang].extDone;
 
-/** «профиль бизнеса», «сколько стоит замер», «зачем камера» — сразу в профиль или КП. */
-export const SALES_INTENT = /профил[ьяе]\s+бизнес|сколько\s+стоит\s+замер|зачем\s+(нужна\s+)?камер|biznes\s+profil|o'lchov\s+(narxi|qancha)/i;
+/**
+ * «профиль бизнеса», «зачем камера» — сразу в профиль или КП. Вопрос о цене («сколько стоит замер») сюда не идёт:
+ * на него отвечают ценами тарифов, а не вопросом профиля (QA 20.12).
+ */
+export const SALES_INTENT = /профил[ьяе]\s+бизнес|зачем\s+(нужна\s+)?камер|biznes\s+profil/i;
 
 export type { Question };
 
 /** Ответ текстом на «соберу профиль?»: «да», «давайте» / «потом», «нет». */
-export const OFFER_YES_RE = /^\s*(?:да|давайте|давай|ага|ок|окей|хорошо|конечно|собери|соберите|ha|xa|mayli|albatta|yaxshi|ok)(?![\p{L}])/iu;
-export const OFFER_LATER_RE = /^\s*(?:нет|потом|позже|не\s+надо|не\s+сейчас|keyin|keyinroq|yo'q|kerak\s+emas)(?![\p{L}])/iu;
+/**
+ * Только голое «да» / «нет»: «нет, у меня свой адрес: …» или «лучше подберите в Юнусабаде» — не ответ на предложение,
+ * а новый запрос, его ведёт обычный ход (QA 20.12, C1). Допускаются вежливые хвосты: «нет, спасибо», «да, давайте».
+ */
+const POLITE = "(?:[\\s,.!)]*(?:спасибо|пожалуйста|давайте|давай|можно|конечно|пока|rahmat|iltimos|mayli))*";
+export const OFFER_YES_RE = new RegExp(`^\\s*(?:да|давайте|давай|ага|ок|окей|хорошо|конечно|собери|соберите|ha|xa|mayli|albatta|yaxshi|ok)${POLITE}[\\s.!)]*$`, "iu");
+export const OFFER_LATER_RE = new RegExp(`^\\s*(?:нет|неа|потом|позже|не\\s+надо|не\\s+нужно|не\\s+сейчас|keyin|keyinroq|yo'q|kerak\\s+emas|hozir\\s+emas)${POLITE}[\\s.!)]*$`, "iu");

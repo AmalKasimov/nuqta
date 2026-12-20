@@ -122,7 +122,8 @@ export function extractRules(rawText: string, slots: Slots, pending?: string): S
   if (fmt && (s.format === undefined || s.format === "other" || named.length === 1)) s.format = fmt;
   const districts = detectDistricts(text);
   if (districts.length) s.area = districts;
-  else if (ANY_AREA_RE.test(text) && (pending === "area" || !s.area)) s.area = "any";
+  // «Не знаю» на вопрос про аренду — не «подберите район» (QA 20.12, M2): «любой район» только на вопрос о районе или без вопроса.
+  else if (ANY_AREA_RE.test(text) && (pending === "area" || (!pending && !s.area))) s.area = "any";
   const { budget, rent } = detectMoney(text);
   if (rent !== undefined) s.rentBudget = { maxUsd: rent };
   else if (budget !== undefined && pending === "rentBudget") s.rentBudget = { maxUsd: budget };
@@ -140,6 +141,18 @@ export function extractRules(rawText: string, slots: Slots, pending?: string): S
   return s;
 }
 
+/**
+ * Адрес, названный текстом посреди диалога: «нет, у меня свой адрес: Амира Темура 15», «по адресу ул. Катартал, 12».
+ * Только с номером дома — «мой адрес» без адреса не в счёт.
+ */
+export function addressInText(raw: string): string | undefined {
+  const text = normApostrophes(raw).trim();
+  const after = /(?:адрес\p{L}*|manzil\p{L}*)\s*(?:[:—–-]|это|—)?\s*([^\n]{4,80})$/iu.exec(text)?.[1];
+  const street = /((?:ул\.?|улица|проспект|пр-т|переулок|пер\.|массив|квартал|кв-л)\s*[\p{L}\d .'-]{2,40}?,?\s*\d{1,4}\s*\p{L}?|[\p{L}' .-]{3,40}\s+(?:ko'chasi|кўчаси|ko'cha)\s*,?\s*\d{1,4}\s*\p{L}?)(?=$|[\s,.;!?])/iu.exec(text)?.[1];
+  const hit = (after ?? street)?.trim().replace(/[.!?]+$/, "");
+  return hit && /\d/.test(hit) ? hit : undefined;
+}
+
 /** Дата «С какого числа свободно» / «Когда начать замер» — от текущей даты (lib/clock). */
 function iso(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -147,14 +160,23 @@ function iso(d: Date): string {
 function plusDays(d: Date, n: number): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n));
 }
-export function startDateChips(today: Date, lang: Lang) {
+/** Сегодня по Ташкенту (UTC+5, без перехода на летнее время): в 23:00 UTC там уже завтра. */
+export function tashkentToday(now: Date): Date {
+  const t = new Date(now.getTime() + 5 * 3600_000);
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()));
+}
+/** Чипсы даты начала замера: с завтрашнего дня по Ташкенту; «С понедельника» — если понедельник не завтра и не послезавтра. */
+export function startDateChips(now: Date, lang: Lang) {
   const t = INTERVIEW[lang].startDate;
+  const today = tashkentToday(now);
   const toMonday = ((8 - today.getUTCDay()) % 7) || 7;
-  return [
+  const chips = [
     { label: t.tomorrow, value: iso(plusDays(today, 1)) },
     { label: t.dayAfter, value: iso(plusDays(today, 2)) },
-    { label: t.monday, value: iso(plusDays(today, toMonday)) },
   ];
+  // Завтра понедельник — «С понедельника» был бы второй «Завтра» (QA 20.12): берём следующий понедельник.
+  chips.push({ label: t.monday, value: iso(plusDays(today, toMonday <= 2 ? toMonday + 7 : toMonday)) });
+  return chips;
 }
 
 export function questionCard(id: string, slot: SlotName, lang: Lang, today: Date, opts: { retryAddress?: boolean; addressOptions?: string[]; otherFormat?: boolean; formatSkip?: string } = {}): Card {
