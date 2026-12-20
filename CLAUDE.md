@@ -29,6 +29,6 @@
 - Камера: видео на диск не пишется, лица и номера не хранятся, только агрегаты по 15 мин (docs/07 §B).
 - Источник лёг: снапшот из `data/` + строка в «Известные ограничения» kb/status.md.
 - Claude API: `claude-haiku-5-5` (слоты, вердикт, свободные вопросы, продажи, фото), `claude-sonnet-5-5` (`deep`, вместо Opus с 20.12). Промпты — `apps/web/lib/chat/prompts/`.
-- Роут чата руками: `pnpm dev` → `curl -N -X POST localhost:3000/api/chat -H 'content-type: application/json' -d '{"sessionId":"t","message":"кофейня на Чиланзаре до $10k"}'`.
+- Роут чата руками: `pnpm dev` → `curl -N -X POST localhost:3000/api/chat -H 'content-type: application/json' -d '{"sessionId":"<uuid>","message":"кофейня на Чиланзаре до $10k"}'`.
 - Прод, Supabase, ключи, лимиты чата, тесты против облака — памятка в конце `kb/status.md`. Фронт кладём в тот же `apps/web` (один домен: cookie `nuqta_sid` и /api без CORS).
 - Правила с числами → `tdd`, сломалось → `diagnosing-bugs`, большая задача → `implement`. Перед публичным репо → `task-gitleaks-scan`.
