@@ -126,9 +126,17 @@ export function MainChat() {
   }, [pending]);
 
   const setMode = (m: Mode) => {
+    if (pending) return;
+    const switched = m !== mode;
     setModeState(m);
     setPicked(null);
-    state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
+    if (switched && messages.length > 0) {
+      // Смена режима посреди разговора — новый диалог: иначе сообщение уйдёт в старый («Подобрать место» с его результатом).
+      state.current = { slots: seedSlotsFromProfile({ mode: m }), since: new Date().toISOString() };
+      setMessages([]);
+      setProgress(undefined);
+      setInput("");
+    } else state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
     persist();
   };
 
@@ -199,7 +207,7 @@ export function MainChat() {
       const img = await shrinkPhoto(file);
       setMessages((ms) => [
         ...ms,
-        { id: crypto.randomUUID(), role: "user", text: t("chat.attach.photoCaption"), cards: [], image: img.url },
+        { id: crypto.randomUUID(), role: "user", text: t("chat.attach.photoCaption"), cards: [], image: img.url, live: true },
         { id: botId, role: "bot", text: "", cards: [], streaming: true, live: true },
       ]);
       toBottom();

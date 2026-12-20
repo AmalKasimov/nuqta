@@ -14,6 +14,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node.ts"
+    "./node": "./src/node.ts",
+    "./band": "./src/band.ts"
   }
 }

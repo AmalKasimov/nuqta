@@ -12,6 +12,8 @@ import { narrate } from "./narrate";
 import type { Geocoder } from "./parse";
 import { INTERVIEW } from "./prompts/interview-text";
 import { INTENT, ordinalIndex } from "./prompts/lexicon";
+import { detectDistricts } from "./parse";
+import { landmarkPhrase } from "@/lib/geo/landmark";
 import { fmtNum, t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 import { salesBotOn } from "@/lib/flags";
@@ -296,6 +298,14 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
   const before = JSON.stringify(slots);
   slots = extractRules(message, slots, pending);
   if (ctx.extract) slots = await ctx.extract(message, slots, pending).catch(() => slots);
+  // Ориентир вместо района («у метро Ойбек», «рядом с рынком Чорсу»): район берём у геокодера, а не оставляем прежний.
+  // Только явный ориентир: «у меня бюджет…» в Nominatim не уходит.
+  const where = landmarkPhrase(message);
+  if (where && (slots.mode ?? "pick") === "pick" && ctx.geocode && detectDistricts(message).length === 0) {
+    const hit = await ctx.geocode(where).catch(() => null);
+    const area = hit?.district ? detectDistricts(hit.district) : [];
+    if (area.length) slots = { ...slots, area };
+  }
   const changed = JSON.stringify(slots) !== before;
 
   if (inPlace) return followUp(ctx, message, slots);

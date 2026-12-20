@@ -6,8 +6,11 @@ export function extractNumbers(text: string): number[] {
   return [...text.matchAll(NUM_RE)].map((m) => Number(m[0].replace(/[\s ]/g, "").replace(",", "."))).filter(Number.isFinite);
 }
 
+/** Шкала оценки: «оценка 73 из 100» — обязательный формат (CLAUDE.md), 100 — не цифра из данных, а сама шкала. */
+export const SCALE_NUMBERS: readonly number[] = [100];
+
 /** Все числа из JSON-значения (числа и числа внутри строк) + длины массивов, индексы и доли в процентах. */
-export function collectNumbers(value: unknown, into = new Set<number>()): Set<number> {
+export function collectNumbers(value: unknown, into = new Set<number>(SCALE_NUMBERS)): Set<number> {
   if (typeof value === "number") {
     into.add(value);
     if (value > 0 && value < 1) into.add(Math.round(value * 100));

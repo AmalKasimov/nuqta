@@ -135,3 +135,23 @@ def test_zone_flicker_shorter_than_min_dwell_is_not_an_entry(lz):
     enter = [r for r in t.agg_15m if r["line_or_zone_id"] == "food_cluster"]
     assert len(enter) == 1 and enter[0]["count"] == 1
     assert enter[0]["dwell_p50"] == 3.0  # вспышки в dwell не попадают
+
+
+def test_jitter_on_the_line_is_not_a_crossing(lz):
+    """Живая камера: человек стоит на линии, точка опоры дрожит ±5 px — это не проходы в обе стороны."""
+    agg = Aggregator("m1", "cam", lz)
+    for i in range(40):  # линия sidewalk — x = 640
+        agg.observe(Observation(T0 + i * 0.2, 1, "person", (640 + (5 if i % 2 else -5), 300)))
+    walk(agg, 2, "person", T0, [600, 636, 644, 636, 700], 300)  # дрогнул у линии, потом реально прошёл
+    t = agg.finish()
+    assert {r["direction"]: r["count"] for r in crossing_row(t)} == {"L2R": 1}
+
+
+def test_fast_object_whose_track_ends_inside_the_band_still_counts(lz):
+    """6 кадров/с: машина за кадр проскакивает к линии, последний кадр трека — в полосе за линией."""
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 1, "car", T0, [560, 620, 646], 300)  # 646 — за линией (x = 640), но в полосе 12 px, дальше трек потерян
+    walk(agg, 2, "person", T0, [600, 644, 636, 644, 636, 700], 300)  # перешёл и топчется у линии — один проход
+    t = agg.finish()
+    assert {r["direction"]: r["count"] for r in crossing_row(t, "car")} == {"L2R": 1}
+    assert {r["direction"]: r["count"] for r in crossing_row(t, "person")} == {"L2R": 1}

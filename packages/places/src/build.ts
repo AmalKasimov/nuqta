@@ -4,6 +4,7 @@ import type {
   CompareResponse, ComponentKey, Fact, FactTag, Format, Lang, MiniMap, PlaceDetail, PlaceTeaser, ShortlistRequest, SourceRef,
 } from "@nuqta/contracts";
 import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
+import { scoreBand } from "./band";
 import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
 import { compareRent, type RentComparison } from "./rent";
 import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
@@ -163,9 +164,7 @@ function densityTag(world: World, district: string, population: number, lang: La
 export function verdictFor(score: number, read: Pick<CompetitionRead, "n" | "risky">, format: Format, lang: Lang): string {
   const v = PLACE_DICT[lang].verdict;
   if (read.risky) return v.risky(format, read.n);
-  if (score >= 70) return v.strong(format);
-  if (score >= 55) return v.ok(format);
-  return v.weak(format);
+  return v[scoreBand(score)](format);
 }
 
 export function componentLabel(k: ComponentKey, format: Format, lang: Lang): string {

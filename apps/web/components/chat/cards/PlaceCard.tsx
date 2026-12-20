@@ -6,6 +6,7 @@ import type { Card, CardAction, PlaceDetail } from "@nuqta/contracts";
 import { MapView } from "@/components/map";
 import { formatNumber } from "@/components/place/format";
 import { ZoneIcon } from "@/components/place/PlaceSheetContent";
+import { BandLabel, ScoreMark } from "@/components/place/ScoreMark";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useChatActions } from "../ChatActions";
 import { CardShell } from "./Shell";
@@ -46,7 +47,7 @@ export function PlaceCard({ card }: { card: P }) {
 
   return (
     <CardShell label={p.title} pad="p-4" className="flex flex-col gap-3">
-      <h3 data-block="verdict" className="text-[26px] font-bold leading-[1.12] text-accent">{p.verdict}</h3>
+      <h3 data-block="verdict" className="text-balance text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-ink">{p.verdict}</h3>
       {detail ? (
         <MapView
           center={[detail.lon, detail.lat]}
@@ -66,12 +67,13 @@ export function PlaceCard({ card }: { card: P }) {
           <span className="min-w-0 truncate">{t("place.sheet.zoneShort", { d: formatNumber(detail.searchZoneM * 2, locale) })}</span>
         </p>
       )}
-      <div className="flex flex-col">
-        <p data-block="place-title" className="text-[22px] font-bold leading-[1.2]">{p.title}</p>
-        <p className="flex min-h-6 flex-wrap items-baseline gap-x-2 text-[15px] leading-6 text-ink-2">
-          {detail ? <span>{detail.areaLine}</span> : !failed && <Skeleton width="50%" />}
-          <span className="font-medium text-accent-ink tabular-nums">{t("chat.score", { n: p.score })}</span>
-        </p>
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p data-block="place-title" className="text-[18px] font-semibold leading-[1.25]">{p.title}</p>
+          <p className="min-h-5 text-[14px] leading-5 text-ink-3">{detail ? detail.areaLine : !failed && <Skeleton width="60%" />}</p>
+          <BandLabel score={p.score} className="mt-1.5" />
+        </div>
+        <ScoreMark score={p.score} size="lg" className="pt-0.5" />
       </div>
       <div className="flex flex-col">
         <FactList facts={facts} compact />
@@ -80,15 +82,15 @@ export function PlaceCard({ card }: { card: P }) {
             type="button"
             aria-expanded={moreFacts}
             onClick={() => setMoreFacts((v) => !v)}
-            className="self-start py-1.5 text-[14px] font-medium text-ink-2 underline underline-offset-4 hover:text-ink"
+            className="self-start py-1.5 text-[14px] font-medium text-accent-ink hover:text-accent"
           >
             {moreFacts ? t("chat.place.lessFacts") : t("chat.place.moreFacts", { n: hidden })}
           </button>
         )}
       </div>
       {(detail ? top.length > 0 : !failed) && (
-        <div data-block="fits" className="flex flex-col gap-1.5">
-          <p className="text-[19px] font-bold leading-6">{t("chat.place.fits")}</p>
+        <div data-block="fits" className="flex flex-col gap-2 border-t border-line pt-3">
+          <p className="text-[15px] font-semibold leading-6 text-ink">{t("chat.place.fits")}</p>
           {detail ? top.map((f, i) => <FitBar key={f.format} label={t(`chat.format.${f.format}`)} score={f.score} index={i} scoreLabel={t("chat.score", { n: f.score })} />) : <Skeleton lines={3} />}
         </div>
       )}
@@ -101,12 +103,12 @@ export function PlaceCard({ card }: { card: P }) {
         {/* Вторичные действия — ссылками в строку (на рефе под кнопкой только «Подробнее»). */}
         <div className="flex flex-wrap justify-center gap-x-1">
           {!inThread && (
-            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true } })} className="underline underline-offset-4">
+            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true } })} >
               {t("chat.place.ask")}
             </Button>
           )}
           {rest.map((a, i) => (
-            <Button key={`${a.kind}-${i}`} variant="ghost" size="sm" disabled={busy && a.kind !== "open_map"} onClick={() => onAction(a, label(a))} className="underline underline-offset-4">
+            <Button key={`${a.kind}-${i}`} variant="ghost" size="sm" disabled={busy && a.kind !== "open_map"} onClick={() => onAction(a, label(a))} >
               {label(a)}
             </Button>
           ))}
@@ -125,10 +127,10 @@ function FitBar({ label, score, scoreLabel, index }: { label: string; score: num
   return (
     <div ref={ref} className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[16px] font-medium leading-6">{label}</span>
-        <span className="text-[14px] text-ink-2 tabular-nums">{scoreLabel}</span>
+        <span className="text-[15px] leading-5 text-ink">{label}</span>
+        <span className="text-[13px] leading-5 text-ink-2 tabular-nums">{scoreLabel}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-pill bg-sunken">
+      <div className="h-1.5 overflow-hidden rounded-pill bg-sunken">
         <motion.div
           className="h-full origin-left rounded-pill bg-accent"
           style={{ width: `${score}%` }}

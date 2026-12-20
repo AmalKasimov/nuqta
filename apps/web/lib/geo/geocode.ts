@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findDataDir } from "@nuqta/places/node";
+import { landmarkPhrase, landmarkQueries } from "./landmark";
 import { buildStreets, fold, isClear, matchStreets, parseAddress, type Street, type StreetMatch, type StreetRow } from "./address";
 
 export type GeoHit = {
@@ -49,7 +50,7 @@ function toHit(r: NomRow): GeoHit | null {
   const lat = Number(r.lat), lon = Number(r.lon);
   if (!r.display_name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   const a = r.address ?? {};
-  return { displayName: r.display_name, district: a.city_district ?? a.suburb ?? a.county, lat, lon };
+  return { displayName: r.display_name, district: a.city_district ?? a.district ?? a.suburb ?? a.county, lat, lon };
 }
 
 export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; streets?: () => Street[]; houses?: () => Houses } = {}): Geocoder {
@@ -75,7 +76,15 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
     if (LANDMARK_RE.test(query)) {
       // Ориентир или квартал — подобрать «похожую улицу» тут хуже, чем честно переспросить.
       const rows = await search({ q: query });
-      return rows[0] ? toHit(rows[0]) : null;
+      if (rows[0]) return toHit(rows[0]);
+      // Фраза целиком не нашлась («в районе метро ойбек»): сам ориентир, сначала по-узбекски, как подписан в OSM.
+      const phrase = landmarkPhrase(query);
+      if (!phrase) return null;
+      for (const q of landmarkQueries(phrase).filter((x) => x !== query.trim())) {
+        const again = await search({ q });
+        if (again[0]) return toHit(again[0]);
+      }
+      return null;
     }
     const matches = matchStreets(streets(), p, 5);
     if (matches.length === 0) {
