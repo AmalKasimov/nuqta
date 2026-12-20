@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MLMap, Marker } from "maplibre-gl";
-import { useReducedMotion, useT } from "@nuqta/ui-kit";
+import { useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { Pin } from "./Pin";
 import type { MapViewProps } from "./MapView";
 
@@ -25,10 +25,22 @@ export function circlePolygon(lng: number, lat: number, radiusM: number, steps =
 const ZONE_FILL = 0.08;
 const ZONE_LINE = 0.5;
 
+/** Ориентиры (метро, ТЦ, базары, телебашня…) — снапшот OSM из scripts/landmarks.mjs; один запрос на вкладку. */
+type Landmark = { id: string; kind: string; ru: string; uz: string; lat: number; lon: number };
+let landmarksReq: Promise<Landmark[]> | null = null;
+const loadLandmarks = () =>
+  (landmarksReq ??= fetch("/data/landmarks.json")
+    .then((r) => (r.ok ? r.json() : { landmarks: [] }))
+    .then((d: { landmarks: Landmark[] }) => d.landmarks)
+    .catch(() => ((landmarksReq = null), [])));
+/** Метро и крупные точки города видны с обзорного масштаба, ТЦ и базары — ближе, чтобы не засорять карту. */
+const MAJOR = ["metro", "tower", "airport", "rail", "square", "sight", "park"];
+
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, zone, className, interactive = true, padding, grid, fit }: MapViewProps) {
   const t = useT();
+  const locale = useLocale();
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -110,6 +122,51 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       );
     }
   }, [ready, grid]);
+
+  // Ориентиры: точка + подпись, ниже пинов (пины — DOM поверх канвы) и выше сетки; метро — кружок с «M».
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    let alive = true;
+    loadLandmarks().then((list) => {
+      if (!alive || !map.current) return;
+      const data = {
+        type: "FeatureCollection" as const,
+        features: list.map((l) => ({
+          type: "Feature" as const,
+          properties: { kind: l.kind, name: locale === "uz" ? l.uz : l.ru, major: MAJOR.includes(l.kind) ? 1 : 0 },
+          geometry: { type: "Point" as const, coordinates: [l.lon, l.lat] },
+        })),
+      };
+      const src = m.getSource("landmarks") as import("maplibre-gl").GeoJSONSource | undefined;
+      if (src) return src.setData(data);
+      const ink = cssVar("--color-ink"), ink2 = cssVar("--color-ink-2"), surface = cssVar("--color-surface"), accent = cssVar("--color-accent");
+      const font = ["Noto Sans Regular"];
+      m.addSource("landmarks", { type: "geojson", data });
+      const major = ["==", ["get", "major"], 1] as const;
+      const minor = ["==", ["get", "major"], 0] as const;
+      const metro = ["==", ["get", "kind"], "metro"] as const;
+      m.addLayer({ id: "lm-dot-minor", type: "circle", source: "landmarks", minzoom: 14, filter: minor as never,
+        paint: { "circle-radius": 3.5, "circle-color": surface, "circle-stroke-color": ink2, "circle-stroke-width": 1.5 } });
+      m.addLayer({ id: "lm-dot", type: "circle", source: "landmarks", minzoom: 10.5, filter: ["all", major, ["!", metro]] as never,
+        paint: { "circle-radius": 4.5, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } });
+      m.addLayer({ id: "lm-metro", type: "circle", source: "landmarks", minzoom: 10.5, filter: metro as never,
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8], "circle-color": ink, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } });
+      m.addLayer({ id: "lm-metro-m", type: "symbol", source: "landmarks", minzoom: 12.5, filter: metro as never,
+        layout: { "text-field": "M", "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 8, 15, 11], "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": surface } });
+      m.addLayer({ id: "lm-label", type: "symbol", source: "landmarks", minzoom: 12, filter: ["any", major, [">=", ["zoom"], 14]] as never,
+        layout: {
+          "text-field": ["get", "name"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10.5, 16, 12.5],
+          "text-anchor": "left", "text-offset": [0.9, 0], "text-max-width": 9, "text-optional": true,
+          "symbol-sort-key": ["case", metro, 0, major, 1, 2] as never,
+        },
+        paint: { "text-color": ink2, "text-halo-color": surface, "text-halo-width": 1.5 } });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready, locale]);
 
   // Пины: DOM-маркеры, содержимое рисует React через портал.
   useEffect(() => {
