@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "measurement_id": "breckenridge-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:https://www.youtube.com/watch?v=SH63YaIWyK0",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "far_sidewalk",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 7,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "far_sidewalk",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 11,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 10,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 3,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 27,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 17,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 0.0,
+      "dwell_p90": 0.0
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 173,
+      "dwell_p50": 0.4,
+      "dwell_p90": 20.7
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "far_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 11,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "far_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 17,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 17,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 20,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "moto",
+      "direction": "R2L",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 26,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 67,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 0.0,
+      "dwell_p90": 0.2
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 281,
+      "dwell_p50": 0.2,
+      "dwell_p90": 15.4
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 373
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 758
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 3
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 16
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 2
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 27
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T02:30:00Z",
+      "fps": 6.43,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    },
+    {
+      "measurement_id": "breckenridge-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "fps": 6.05,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    }
+  ]
+}

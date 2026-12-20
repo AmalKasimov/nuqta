@@ -7,7 +7,7 @@ dependencies = []
 
 [project.optional-dependencies]
 # Тяжёлые зависимости нужны только для реального видео; тесты и --synthetic работают без них.
-detect = ["ultralytics>=8.3", "opencv-python-headless>=4.10"]
+detect = ["ultralytics>=8.3", "opencv-python-headless>=4.10", "yt-dlp>=2025.1"]
 dev = ["pytest>=8"]
 
 [tool.pytest.ini_options]

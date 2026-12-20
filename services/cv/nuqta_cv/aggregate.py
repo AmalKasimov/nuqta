@@ -18,6 +18,9 @@ MIN_CELL = 5  # ячейки < 5 подавляются
 OK_FRAMES_PCT = 70.0  # час с < 70 % кадров — «нет данных»
 PARKED_MAX_DISPLACEMENT_PX = 30.0
 PARKED_MIN_LIFETIME_S = 60.0
+PASSING_MIN_DISPLACEMENT_PX = 80.0  # «проехала» только с реальным смещением; иначе обрывок трека стоящей машины
+MIN_TRACK_LIFETIME_S = 1.0
+ZONE_MIN_DWELL_S = 1.0  # заход в зону засчитывается после ≥ 1 с внутри подряд (мигание детекций в толпе — не заход)  # трек короче — вспышка детекции, в разбивки не идёт
 VEHICLES = {"car", "bus", "moto", "truck", "bike"}
 CAR_MODELS = {"Spark", "Cobalt", "Nexia 3", "Damas", "Matiz", "Gentra", "Malibu", "Tracker"}
 
@@ -136,13 +139,15 @@ class Aggregator:
                 self._bump((ln.id, tr.cls, d))
         for z in self.lz.zones:
             inside = in_polygon(z.polygon, o.pos)
-            if inside and z.id not in tr.zone_entered:
-                tr.zone_entered[z.id] = o.ts
-                if z.id not in tr.zones_counted:
+            if inside:
+                t0 = tr.zone_entered.setdefault(z.id, o.ts)
+                if z.id not in tr.zones_counted and o.ts - t0 >= ZONE_MIN_DWELL_S:
                     tr.zones_counted.add(z.id)
                     self._bump((z.id, tr.cls, "enter"))
-            elif not inside and z.id in tr.zone_entered:
-                self._dwell.setdefault((z.id, tr.cls), []).append(o.ts - tr.zone_entered.pop(z.id))
+            elif z.id in tr.zone_entered:
+                stay = o.ts - tr.zone_entered.pop(z.id)
+                if stay >= ZONE_MIN_DWELL_S:
+                    self._dwell.setdefault((z.id, tr.cls), []).append(stay)
         tr.last_ts, tr.last_pos = o.ts, o.pos
 
     def _bump(self, key: tuple[str, str, str]) -> None:
@@ -155,7 +160,10 @@ class Aggregator:
         ts = iso(self._bucket)
         for tr in self._tracks.values():
             for zid, t0 in tr.zone_entered.items():
-                self._dwell.setdefault((zid, tr.cls), []).append(tr.last_ts - t0)
+                if tr.last_ts - t0 >= ZONE_MIN_DWELL_S:
+                    self._dwell.setdefault((zid, tr.cls), []).append(tr.last_ts - t0)
+            if tr.last_ts - tr.first_ts < MIN_TRACK_LIFETIME_S:
+                continue
             if tr.cls == "person":
                 age, gender = (tr.best_attr[0], tr.best_attr[1]) if tr.best_attr and tr.best_attr[2] >= ATTR_CONF_MIN else (UNKNOWN, UNKNOWN)
                 self._people[(age, gender)] = self._people.get((age, gender), 0) + 1
@@ -164,8 +172,13 @@ class Aggregator:
                 if tr.cls == "car" and tr.best_model and tr.best_model[1] >= CAR_CONF_MIN and tr.best_model[0] in CAR_MODELS:
                     model = tr.best_model[0]
                 moved = ((tr.last_pos[0] - tr.first_pos[0]) ** 2 + (tr.last_pos[1] - tr.first_pos[1]) ** 2) ** 0.5
-                parked = moved < PARKED_MAX_DISPLACEMENT_PX and tr.last_ts - tr.first_ts >= PARKED_MIN_LIFETIME_S
-                key = (model, "parked" if parked else "passing")
+                if moved >= PASSING_MIN_DISPLACEMENT_PX:
+                    state = "passing"
+                elif moved < PARKED_MAX_DISPLACEMENT_PX and tr.last_ts - tr.first_ts >= PARKED_MIN_LIFETIME_S:
+                    state = "parked"
+                else:
+                    continue  # короткий неподвижный обрывок (смена track_id) — не считаем
+                key = (model, state)
                 self._cars[key] = self._cars.get(key, 0) + 1
 
         for (where, cls, direction), n in sorted(self._passes.items()):
@@ -191,6 +204,10 @@ class Aggregator:
         })
         self._tracks.clear()  # track_id живёт только внутри окна
         self._reset_bucket_counters()
+
+    def live_counts(self) -> dict[tuple[str, str, str], int]:
+        """Счётчики текущего окна (для лога в консоль), без треков."""
+        return dict(self._passes)
 
     def finish(self) -> Tables:
         self._flush()

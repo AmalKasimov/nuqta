@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "measurement_id": "shibuya-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:youtube:https://www.youtube.com/watch?v=dfVK7ld38Ys",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_left",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 2.4,
+      "dwell_p90": 13.5
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_right",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 3,
+      "dwell_p50": 7.1,
+      "dwell_p90": 13.7
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_left",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 8,
+      "dwell_p50": 6.7,
+      "dwell_p90": 41.9
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_left",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 1.9,
+      "dwell_p90": 10.7
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_left",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 15,
+      "dwell_p50": 2.8,
+      "dwell_p90": 9.1
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_right",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 8,
+      "dwell_p50": 2.8,
+      "dwell_p90": 59.4
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_right",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 29,
+      "dwell_p50": 2.5,
+      "dwell_p90": 9.1
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "corner_right",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "truck",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 9.9,
+      "dwell_p90": 9.9
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "bus",
+      "direction": "L2R",
+      "count": 6,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "bus",
+      "direction": "R2L",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 37,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 54,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "truck",
+      "direction": "L2R",
+      "count": 3,
+      "dwell_p50": null,
+      "dwell_p90": null
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "shibuya-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 8
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 222
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "shibuya-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 6
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 7
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 337
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "fps": 6.85,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    },
+    {
+      "measurement_id": "shibuya-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "fps": 5.55,
+      "frames_processed_pct": 97.2,
+      "camera_ok": true
+    }
+  ]
+}

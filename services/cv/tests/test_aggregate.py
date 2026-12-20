@@ -107,3 +107,31 @@ def test_percentile_nearest_rank():
     assert percentile([], 50) is None
     assert percentile([10, 20, 30, 40], 50) == 20
     assert percentile([10, 20, 30, 40], 90) == 40
+
+
+def test_stationary_fragments_from_id_switches_are_not_passing(lz):
+    """Живая камера: стоящая машина теряет track_id и рождается заново. Обрывки без движения — не «проехала»."""
+    agg = Aggregator("m1", "cam", lz)
+    for tid in range(10, 20):  # 10 обрывков по 5 с одной и той же стоящей машины, дрожание рамки 3 px
+        for i in range(5):
+            agg.observe(Observation(T0 + tid * 5 + i, tid, "car", (500 + i % 2 * 3, 100)))
+    walk(agg, 1, "car", T0, [0, 200], 100)  # реально проехала
+    agg.observe(Observation(T0 + 1, 2, "person", (300, 300)))  # вспышка детекции в одном кадре
+    t = agg.finish()
+    cars = {(r["make_model"], r["parked_or_passing"]): r["count"] for r in t.agg_cars_15m}
+    assert cars == {(OTHER_MODEL, "passing"): 1}
+    assert t.agg_people_15m == [] and t.suppressed_cells == 0  # единичный кадр не человек, даже в подавленной ячейке
+
+
+def test_zone_flicker_shorter_than_min_dwell_is_not_an_entry(lz):
+    """Живая камера в толпе: детекция мигает, треки по 1–2 кадра. Заход в зону = ≥ 1 с внутри подряд."""
+    agg = Aggregator("m1", "cam", lz)
+    for tid in range(100, 130):  # 30 вспышек по одному кадру
+        agg.observe(Observation(T0 + tid * 0.2, tid, "person", (1000, 300)))
+    for i in range(6):  # настоящий заход: 2,5 с внутри
+        agg.observe(Observation(T0 + 50 + i * 0.5, 1, "person", (1000, 300)))
+    agg.observe(Observation(T0 + 53, 1, "person", (1000, 600)))
+    t = agg.finish()
+    enter = [r for r in t.agg_15m if r["line_or_zone_id"] == "food_cluster"]
+    assert len(enter) == 1 and enter[0]["count"] == 1
+    assert enter[0]["dwell_p50"] == 3.0  # вспышки в dwell не попадают

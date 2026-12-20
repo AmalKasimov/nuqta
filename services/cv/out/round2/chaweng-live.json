@@ -1,0 +1,241 @@
+{
+  "meta": {
+    "measurement_id": "chaweng-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:youtube:https://worldviewstream.com/ru/webcams/asia/thailand/koh-samui/chaweng-beach-road",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "mcd_entrance",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 199.0,
+      "dwell_p90": 199.0
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_entrance",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 3,
+      "dwell_p50": 10.3,
+      "dwell_p90": 15.7
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 9,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 5,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "mcd_entrance",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 6,
+      "dwell_p50": 5.2,
+      "dwell_p90": 408.8
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_entrance",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 3,
+      "dwell_p50": 5.2,
+      "dwell_p90": 15.8
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 27,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 12,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 4,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "truck",
+      "direction": "R2L",
+      "count": 3,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "sidewalk",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 7,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "sidewalk",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 9,
+      "dwell_p50": null,
+      "dwell_p90": null
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 17
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 51
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 1
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 11
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 1
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 36
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "fps": 6.46,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    },
+    {
+      "measurement_id": "chaweng-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "fps": 5.98,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "measurement_id": "sagharbor-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:youtube:https://www.youtube.com/watch?v=qneJUIWMlzQ",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_front",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 31.6,
+      "dwell_p90": 31.6
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 5.2,
+      "dwell_p90": 14.5
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 11,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 12,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "main_st",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "truck",
+      "direction": "L2R",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_front",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "bike",
+      "direction": "enter",
+      "count": 13,
+      "dwell_p50": 9.4,
+      "dwell_p90": 28.7
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_front",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 26,
+      "dwell_p50": 15.7,
+      "dwell_p90": 57.5
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "pizza_front",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 10.1,
+      "dwell_p90": 10.1
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "sidewalk",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "sagharbor-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 15
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "sagharbor-live",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 4
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 10
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 23
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T03:00:00Z",
+      "fps": 6.96,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    },
+    {
+      "measurement_id": "sagharbor-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T03:15:00Z",
+      "fps": 5.69,
+      "frames_processed_pct": 99.9,
+      "camera_ok": true
+    }
+  ]
+}

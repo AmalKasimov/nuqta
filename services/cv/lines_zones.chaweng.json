@@ -1,0 +1,11 @@
+{
+  "frame": { "width": 1280, "height": 720 },
+  "lines": [
+    { "id": "sidewalk", "label": "тротуар между Pizza Company и McDonald's", "a": [560, 255], "b": [610, 375] },
+    { "id": "road", "label": "дорога, оба направления", "a": [740, 330], "b": [1165, 330] }
+  ],
+  "zones": [
+    { "id": "pizza_entrance", "label": "вход The Pizza Company", "polygon": [[20, 300], [345, 290], [355, 395], [20, 420]] },
+    { "id": "mcd_entrance", "label": "вход McDonald's", "polygon": [[575, 235], [730, 228], [735, 275], [580, 285]] }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "meta": {
+    "measurement_id": "timessquare-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:earthcam:https://www.earthcam.com/usa/newyork/timessquare/?cam=tsrobo1",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 10.0,
+      "dwell_p90": 19.6
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 14,
+      "dwell_p50": 5.3,
+      "dwell_p90": 6.5
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 5.8,
+      "dwell_p90": 6.0
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 33,
+      "dwell_p50": 5.9,
+      "dwell_p90": 21.1
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 41,
+      "dwell_p50": 6.4,
+      "dwell_p90": 19.2
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 357,
+      "dwell_p50": 5.6,
+      "dwell_p90": 13.4
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "truck",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 2.6,
+      "dwell_p90": 2.6
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "bus",
+      "direction": "L2R",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "bus",
+      "direction": "R2L",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 4,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 3,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 1.1,
+      "dwell_p90": 1.5
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 25,
+      "dwell_p50": 3.0,
+      "dwell_p90": 14.2
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "crosswalk_top",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 1.1,
+      "dwell_p90": 5.1
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 14,
+      "dwell_p50": 12.6,
+      "dwell_p90": 45.0
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 42,
+      "dwell_p50": 8.2,
+      "dwell_p90": 48.6
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 287,
+      "dwell_p50": 4.6,
+      "dwell_p90": 16.6
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "truck",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 16.7,
+      "dwell_p90": 16.7
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "bus",
+      "direction": "L2R",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "bus",
+      "direction": "R2L",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 4,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "plaza_mid",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 3,
+      "dwell_p50": null,
+      "dwell_p90": null
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 423
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 354
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 1
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 84
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 3
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 79
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T04:15:00Z",
+      "fps": 6.11,
+      "frames_processed_pct": 99.2,
+      "camera_ok": true
+    },
+    {
+      "measurement_id": "timessquare-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T04:30:00Z",
+      "fps": 5.34,
+      "frames_processed_pct": 95.3,
+      "camera_ok": true
+    }
+  ]
+}

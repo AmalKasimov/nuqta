@@ -28,24 +28,75 @@ def yolo_classifier(weights: str) -> Classifier:
     return run
 
 
+def _device() -> str:
+    try:
+        import torch
+
+        return "mps" if torch.backends.mps.is_available() else ("0" if torch.cuda.is_available() else "cpu")
+    except Exception:
+        return "cpu"
+
+
 def observations(
     video: str, *, start_ts: float, weights: str = "yolo11n.pt", conf: float = 0.3,
     car_clf: Classifier | None = None, audience_clf: Classifier | None = None,
-) -> Iterator[tuple[float, list[Observation]]]:
-    """Кадр за кадром: (ts, наблюдения). Видео читается потоком, ничего не сохраняется."""
+    live: bool = False, vid_stride: int = 1, imgsz: int = 960, live_fps: float = 6.0,
+    headers: dict[str, str] | None = None, view_guard: bool = True,
+    reopen: Callable[[], tuple[str, dict[str, str]]] | None = None,
+) -> Iterator[tuple[float, list[Observation] | None]]:
+    """Кадр за кадром: (ts, наблюдения). Видео читается потоком, ничего не сохраняется.
+    live=True — живой поток (веб-камера, RTSP): время кадра = текущее время, а не номер кадра / fps; обрыв и зависание
+    дают (ts, None) по такту, переподключение через reopen() (свежий URL: токены YouTube/EarthCam истекают).
+    view_guard: кадр с другим ракурсом (повернули, задели) отдаётся как (ts, None) — «не обработан», в подсчёт не идёт."""
+    from .view import ViewGuard
+
+    guard = ViewGuard() if view_guard else None
+    import time
+
     import cv2
     from ultralytics import YOLO
 
-    cap = cv2.VideoCapture(video)
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    cap.release()  # только метаданные
     model = YOLO(weights)
-    stream = model.track(
-        source=video, stream=True, persist=True, tracker="bytetrack.yaml", conf=conf,
-        classes=list(COCO_CLASSES), verbose=False, save=False, save_txt=False, save_crop=False,
-    )
-    for i, r in enumerate(stream):
-        ts = start_ts + i / fps
+    yolo_args = dict(persist=True, tracker="bytetrack.yaml", conf=conf, imgsz=imgsz, classes=list(COCO_CLASSES),
+              verbose=False, save=False, save_txt=False, save_crop=False, device=_device())
+    if live:
+        # Живой поток (HLS/RTSP): ffmpeg отдаёт кадры в память с постоянным fps, YOLO трекает по кадру.
+        def results():
+            from .live import ffmpeg_reader, paced
+
+            def open_reader():
+                url, hdrs = reopen() if reopen else (video, headers or {})
+                return ffmpeg_reader(url, fps=live_fps, headers=hdrs)
+
+            first = [True]
+
+            def open_first():  # первый раз — уже резолвленный URL, дальше — свежий
+                if first[0]:
+                    first[0] = False
+                    return ffmpeg_reader(video, fps=live_fps, headers=headers)
+                return open_reader()
+
+            for frame in paced(open_first, fps=live_fps):
+                if frame is None:
+                    yield time.time(), None  # нет кадра вовремя — такт «не обработан»
+                    continue
+                if guard and not guard.check(frame):
+                    yield time.time(), None  # трекер не кормим кадрами чужого ракурса
+                    continue
+                yield time.time(), model.track(frame, **yolo_args)[0]
+    else:
+        cap = cv2.VideoCapture(video)
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        cap.release()  # только метаданные
+
+        def results():
+            for i, r in enumerate(model.track(source=video, stream=True, vid_stride=vid_stride, **yolo_args)):
+                yield start_ts + i * vid_stride / fps, r
+
+    for ts, r in results():
+        if r is None or (not live and guard and not guard.check(r.orig_img)):
+            yield ts, None
+            continue
         out: list[Observation] = []
         boxes = r.boxes
         if boxes is not None and boxes.id is not None:

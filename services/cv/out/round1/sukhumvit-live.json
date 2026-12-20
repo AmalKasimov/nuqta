@@ -1,0 +1,256 @@
+{
+  "meta": {
+    "measurement_id": "sukhumvit-live",
+    "camera_id": "cam-1",
+    "demo": false,
+    "source": "stream:youtube:https://www.youtube.com/watch?v=UemFRPrl1hk",
+    "privacy": "Only 15-min aggregates. No video, frames, faces or plates are stored; track ids live in memory only.",
+    "suppressed_cells": 0
+  },
+  "agg_15m": [
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 7,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 5,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 25,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "near_sidewalk",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 11,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "bus",
+      "direction": "L2R",
+      "count": 1,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "bus",
+      "direction": "R2L",
+      "count": 2,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "L2R",
+      "count": 39,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "R2L",
+      "count": 24,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "moto",
+      "direction": "L2R",
+      "count": 19,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "moto",
+      "direction": "R2L",
+      "count": 6,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "L2R",
+      "count": 11,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "R2L",
+      "count": 13,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "truck",
+      "direction": "L2R",
+      "count": 4,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "road",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "truck",
+      "direction": "R2L",
+      "count": 8,
+      "dwell_p50": null,
+      "dwell_p90": null
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "bus",
+      "direction": "enter",
+      "count": 2,
+      "dwell_p50": 0.0,
+      "dwell_p90": 0.1
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "car",
+      "direction": "enter",
+      "count": 7,
+      "dwell_p50": 0.0,
+      "dwell_p90": 4.8
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "moto",
+      "direction": "enter",
+      "count": 1,
+      "dwell_p50": 0.6,
+      "dwell_p90": 0.6
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "person",
+      "direction": "enter",
+      "count": 119,
+      "dwell_p50": 5.2,
+      "dwell_p90": 52.4
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "line_or_zone_id": "shops_front",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "class": "truck",
+      "direction": "enter",
+      "count": 5,
+      "dwell_p50": 0.1,
+      "dwell_p90": 5.3
+    }
+  ],
+  "agg_people_15m": [
+    {
+      "measurement_id": "sukhumvit-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "age_band": "неизвестно",
+      "gender": "неизвестно",
+      "count": 208
+    }
+  ],
+  "agg_cars_15m": [
+    {
+      "measurement_id": "sukhumvit-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "parked",
+      "count": 1
+    },
+    {
+      "measurement_id": "sukhumvit-live",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "make_model": "другое",
+      "parked_or_passing": "passing",
+      "count": 120
+    }
+  ],
+  "measurement_quality_15m": [
+    {
+      "measurement_id": "sukhumvit-live",
+      "camera_id": "cam-1",
+      "ts_15m": "2026-12-20T02:45:00Z",
+      "fps": 5.85,
+      "frames_processed_pct": 100.0,
+      "camera_ok": true
+    }
+  ]
+}
