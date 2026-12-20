@@ -1,7 +1,7 @@
 // Бот-консультант замера (amal-patch-02, docs/11). Всё за флагом SALES_BOT: профиль бизнеса после результата → КП на замер,
 // после 3-дневного замера без выходных — одно предложение продлить. Цены и правила — в коде, модель их не выбирает.
 import type { BusinessProfile, BusinessProfileSlots, Card, CardAction, Format, Lang, MeasureOption, Question, Slots } from "@nuqta/contracts";
-import { EXTEND_3_TO_7_UZS, PRICING_AS_OF, salesOptions, USD_RATE_UZS, type TariffId } from "@nuqta/measure";
+import { EXTEND_3_TO_7_UZS, salesOptions, USD_RATE_AS_OF, USD_RATE_UZS, type TariffId } from "@nuqta/measure";
 
 /** Пять вопросов профиля по порядку (docs/11 §2); остальные слоты необязательны. */
 export const PROFILE_KEYS = ["concept", "avgCheck", "audience", "peak", "stage"] as const;
@@ -184,7 +184,7 @@ export function offerMeasurement(slots: Slots, lang: Lang): Offer {
   const recommendedId = recommendTariff(slots.profile ?? {}, slots.format);
   const options = salesOptions(lang, { extra: recommendedId === "f3" || recommendedId === "chain", recommendedId });
   const rec = options.find((o) => o.id === recommendedId)!;
-  return { options, recommendedId, reason: T[lang].reason[recommendedId], usdRate: USD_RATE_UZS, usdRateAsOf: PRICING_AS_OF, priceUsd: Math.round(rec.priceUzs! / USD_RATE_UZS) };
+  return { options, recommendedId, reason: T[lang].reason[recommendedId], usdRate: USD_RATE_UZS, usdRateAsOf: USD_RATE_AS_OF, priceUsd: Math.round(rec.priceUzs! / USD_RATE_UZS) };
 }
 
 /** Строки «почему вам именно это» из профиля — шаблон; Sonnet может переписать (числа проверяются). */
