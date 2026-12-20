@@ -3,7 +3,7 @@
 import type {
   CompareResponse, ComponentKey, Fact, FactTag, Format, Lang, MiniMap, PlaceDetail, PlaceTeaser, ShortlistRequest, SourceRef,
 } from "@nuqta/contracts";
-import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
+import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
 import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
 import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
 
@@ -178,13 +178,21 @@ export function formatScores(world: World, cellId: string): { format: Format; sc
 }
 
 // ---------- Карточка места ----------
+/** Для адреса (pt-…) — оценка от самой точки: конкуренты и якоря считаются от неё, а не от центра квадрата. */
+function cellFor(world: World, ref: PlaceRef) {
+  const base = world.cellById.get(ref.cellId)!;
+  if (!ref.placeId.startsWith("pt-")) return base;
+  const pois = world.pois.within(ref.lat, ref.lon, 1100).map((x) => x.item);
+  return pointCell(world.cells, base, ref.lat, ref.lon, pois);
+}
+
 export function buildPlace(world: World, placeId: string, format: Format = "coffee", lang: Lang = "ru"): PlaceDetail | null {
   const ref = resolvePlace(world, placeId);
   if (!ref) return null;
   const d = PLACE_DICT[lang];
   const g: GridRow = world.grid.get(ref.cellId)!;
   const r = g.row;
-  const scored = scoreCell(world.cellById.get(ref.cellId)!, format);
+  const scored = scoreCell(cellFor(world, ref), format);
   const s = surroundings(world, ref.lat, ref.lon, format);
   const pop = world.cellPopulation.get(ref.cellId);
   const dist = world.districts.get(g.district);

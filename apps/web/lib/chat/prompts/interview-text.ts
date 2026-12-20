@@ -4,7 +4,7 @@ import type { Lang } from "@nuqta/contracts";
 type Chip = { label: string; value: string };
 type Q = { text: string; options: Chip[] };
 type Dict = {
-  format: Q; formatOther: string; area: Q; address: Q; addressRetry: string; rentBudget: Q; sqm: Q; hours: Q;
+  format: Q; formatOther: string; area: Q; address: Q; addressRetry: string; addressFound: string; rentBudget: Q; sqm: Q; hours: Q;
   areaM2: Q; freeFrom: { text: string; now: string; nextMonth: string; in3Months: string };
   startDate: { text: string; short: string; tomorrow: string; dayAfter: string; monday: string };
   simulate: { text: string; button: string };
@@ -24,6 +24,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     ] },
     address: { text: "Какой адрес?", options: [{ label: "Адреса нет, подберите", value: "pick" }] },
     addressRetry: "Не нашёл этот адрес на карте. Напишите улицу и дом или ориентир рядом.",
+    addressFound: "Нашёл на карте: {place}. Если не то — напишите адрес точнее.",
     rentBudget: { text: "Сколько готовы платить за аренду в месяц?", options: [
       { label: "до $500", value: "0-500" }, { label: "$500–800", value: "500-800" }, { label: "$800–1 200", value: "800-1200" }, { label: "больше", value: "1200-" },
     ] },
@@ -51,6 +52,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
     ] },
     address: { text: "Manzil qanday?", options: [{ label: "Manzil yo'q, tanlab bering", value: "pick" }] },
     addressRetry: "Bu manzilni xaritada topa olmadim. Ko'cha va uy raqamini yoki yaqindagi mo'ljalni yozing.",
+    addressFound: "Xaritada topdim: {place}. Agar bu emas bo'lsa — manzilni aniqroq yozing.",
     rentBudget: { text: "Oyiga ijaraga qancha to'lashga tayyorsiz?", options: [
       { label: "$500 gacha", value: "0-500" }, { label: "$500–800", value: "500-800" }, { label: "$800–1 200", value: "800-1200" }, { label: "ko'proq", value: "1200-" },
     ] },

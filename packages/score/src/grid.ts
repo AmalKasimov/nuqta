@@ -183,3 +183,48 @@ export function cellsFromGridCsv(text: string, opts: { precomputed?: boolean; co
 }
 
 export { COMPONENT_KEYS };
+
+/** Процентиль значения v среди values (как percentileRanks: строго меньше + половина равных). */
+export function percentileOf(values: readonly number[], v: number): number {
+  if (values.length === 0) return 0;
+  let below = 0, equal = 0;
+  for (const x of values) {
+    if (x < v) below += 1;
+    else if (x === v) equal += 1;
+  }
+  return Math.round(((below + Math.max(equal - 1, 0) / 2) / Math.max(values.length - 1, 1)) * 100);
+}
+
+/**
+ * Оценка для точной точки (адрес из геокодера), а не для центра квадрата 500 м.
+ * Конкуренты и якоря спроса пересчитываются от самой точки и ставятся в процентиль по всем ячейкам города;
+ * жители, общепит, доходы и динамика района остаются от квадрата, где стоит точка (данные есть только по сетке).
+ */
+export function pointCell(
+  cells: readonly Cell[],
+  base: Cell,
+  lat: number,
+  lon: number,
+  pois: readonly { lat: number; lon: number; cat: string }[],
+): Cell {
+  const center = [{ id: "pt", lat, lon }];
+  const comp = competitorCounts(center, pois).get("pt")!;
+  const anch = anchorIndex(center, pois).get("pt")!;
+  const components = Object.fromEntries(
+    (Object.keys(base.components) as Format[]).map((f) => {
+      const b = base.components[f];
+      const a = FORMAT_AGGLOMERATION[f];
+      const c = comp[f];
+      const compPct = a.kind === "cluster"
+        ? 100 * clusterValue(c, a.nSat)
+        : 100 - percentileOf(cells.map((x) => x.components[f].competition.raw ?? 0), c);
+      const dayPct = percentileOf(cells.map((x) => x.components[f].daytime.raw ?? 0), anch[f]);
+      return [f, {
+        ...b,
+        competition: { ...b.competition, raw: c, percentile: Math.round(compPct * 1e6) / 1e6 },
+        daytime: { ...b.daytime, raw: anch[f], percentile: dayPct },
+      }];
+    }),
+  ) as Cell["components"];
+  return { ...base, id: base.id, lat, lon, components };
+}

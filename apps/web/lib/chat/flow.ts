@@ -54,11 +54,14 @@ function lastOf<T extends Card["type"]>(history: StoredMessage[], type: T): Extr
 }
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
-async function locate(slots: Slots, geocode?: Geocoder): Promise<{ slots: Slots; failed: boolean }> {
+/** Короткая подпись найденного места: улица, дом, район — чтобы человек видел, какую точку взяли. */
+const shortPlace = (displayName: string) => displayName.split(",").map((x) => x.trim()).filter((x) => x && !/^\d{6}$/.test(x)).slice(0, 4).join(", ");
+
+async function locate(slots: Slots, geocode?: Geocoder): Promise<{ slots: Slots; failed: boolean; found?: string }> {
   if (!slots.address || slots.point || !geocode) return { slots, failed: false };
   const hit = await geocode(slots.address).catch(() => null);
   if (hit?.lat === undefined || hit.lon === undefined) return { slots, failed: true };
-  return { slots: { ...slots, point: { lat: hit.lat, lon: hit.lon } }, failed: false };
+  return { slots: { ...slots, point: { lat: hit.lat, lon: hit.lon } }, failed: false, found: shortPlace(hit.displayName) };
 }
 
 /** Фаза анализа: карточки по слотам. */
@@ -91,7 +94,14 @@ async function analyze(ctx: FlowCtx, slots: Slots): Promise<FlowResult> {
 }
 
 /** Интервью: обновить слоты, задать следующий вопрос или перейти к анализу. */
-async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { retryAddress?: boolean } = {}): Promise<FlowResult> {
+async function interview(ctx: FlowCtx, slots: Slots, force = false, flags: { retryAddress?: boolean; found?: string } = {}): Promise<FlowResult> {
+  const r = await interviewInner(ctx, slots, force, flags);
+  if (!flags.found) return r;
+  const note = INTERVIEW[ctx.lang].addressFound.replace("{place}", flags.found);
+  return { ...r, text: r.text ? `${note}\n\n${r.text}` : note };
+}
+
+async function interviewInner(ctx: FlowCtx, slots: Slots, force: boolean, flags: { retryAddress?: boolean }): Promise<FlowResult> {
   const asked = askedSinceResult(ctx.history);
   const slot = force ? null : nextSlot(slots, asked);
   const mustAsk = !canAnalyze(slots);
@@ -122,10 +132,9 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
         }
         if (slot === "simulate") return simulate(ctx, value, phase());
         slots = applyAnswer(slots, slot, value);
-        let failed = false;
-        ({ slots, failed } = await locate(slots, ctx.geocode));
-        if (failed) slots = { ...slots, address: undefined };
-        return interview(ctx, slots, false, { retryAddress: failed });
+        const loc = await locate(slots, ctx.geocode);
+        slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
+        return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found });
       }
       case "show_results": return interview(ctx, slots, true);
       case "edit_field": {
@@ -189,10 +198,9 @@ export async function flowTurn(ctx: FlowCtx, message: string, action: CardAction
   if (hadResult(ctx.history) && !pending && !(changed && (slots.format !== JSON.parse(before).format || JSON.stringify(slots.area) !== JSON.stringify(JSON.parse(before).area)))) {
     return followUp(ctx, message, slots);
   }
-  let failed = false;
-  ({ slots, failed } = await locate(slots, ctx.geocode));
-  if (failed) slots = { ...slots, address: undefined };
-  return interview(ctx, slots, false, { retryAddress: failed });
+  const loc = await locate(slots, ctx.geocode);
+  slots = loc.failed ? { ...loc.slots, address: undefined } : loc.slots;
+  return interview(ctx, slots, false, { retryAddress: loc.failed, found: loc.found });
 }
 
 

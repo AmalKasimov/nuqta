@@ -6,5 +6,5 @@ export { FORMAT_WEIGHTS, FORMAT_AGGLOMERATION, FORMAT_ANCHORS, clusterValue, dis
 export { scoreCell } from "./score";
 export { shortlist, rankCells, compareScored } from "./shortlist";
 export type { CsvRow, CompetitorCounts, AnchorIndex } from "./grid";
-export { anchorIndex, cellsFromGridCsv, cellsFromGridRows, competitorCounts, parseCsv, rawComponents, COMPONENT_SOURCES, COMPETITOR_COLUMN } from "./grid";
+export { anchorIndex, percentileOf, pointCell, cellsFromGridCsv, cellsFromGridRows, competitorCounts, parseCsv, rawComponents, COMPONENT_SOURCES, COMPETITOR_COLUMN } from "./grid";
 export * from "./types";
