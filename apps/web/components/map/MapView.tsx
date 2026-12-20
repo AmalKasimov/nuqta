@@ -7,6 +7,8 @@ export interface MapPin {
   lat: number;
   /** Оценка из API, целое 0–100. */
   score: number;
+  /** Номер в шорт-листе: пин-кружок с номером вместо «N из 100» (мини-карта рядом со списком, без наложений). */
+  rank?: number;
 }
 export interface MapViewProps {
   center: [number, number]; // [lng, lat]

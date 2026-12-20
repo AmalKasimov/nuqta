@@ -196,7 +196,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       {failed && <div className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-2">{t("map.unavailable")}</div>}
       {pins.map((p) => {
         const el = els.get(p.id);
-        return el ? createPortal(<Pin score={p.score} selected={p.id === selectedId} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
+        return el ? createPortal(<Pin score={p.score} rank={p.rank} selected={p.id === selectedId} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
       })}
     </div>
   );
