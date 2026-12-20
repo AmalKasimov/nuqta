@@ -20,6 +20,8 @@ export const routes = {
   measurement: (id: string) => `/measurements/${encodeURIComponent(id)}`,
   /** S11: детальная аналитика замера. */
   analytics: (id: string, tab?: "flow" | "people" | "cars" | "time") => `/measurements/${encodeURIComponent(id)}/analytics${q({ tab })}`,
+  /** «Камера сейчас» (docs/13, за флагом SALES_BOT): обезличенный живой просмотр; m — замер для водяного знака и графика. */
+  live: (placeId: string, measurementId?: string) => `/places/${encodeURIComponent(placeId)}/live${q({ m: measurementId })}`,
   /** S12: паспорт помещения (свой) и публичный. */
   /** S12: создание паспорта арендодателем. */
   passportNew: () => "/passports/new",
