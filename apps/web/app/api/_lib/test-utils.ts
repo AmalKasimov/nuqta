@@ -5,7 +5,18 @@ export type Mode = "fixtures" | "supabase";
 export const modes: Mode[] = process.env.NEXT_PUBLIC_SUPABASE_URL ? ["fixtures", "supabase"] : ["fixtures"];
 /** Карта в supabase-режиме требует PostGIS; локальный стенд scripts/local-supabase без него (NUQTA_NO_POSTGIS=1). */
 export const mapModes: Mode[] = modes.filter((m) => m === "fixtures" || !process.env.NUQTA_NO_POSTGIS);
-export const SESSION = "route-test-session";
+/** Детерминированный uuid v4 из имени: роуты принимают только uuid-сессии (аудит M2). */
+export function sid(name: string): string {
+  let h = 2166136261;
+  const hex: string[] = [];
+  for (let i = 0; i < 32; i++) {
+    for (const ch of `${name}:${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    hex.push((h & 15).toString(16));
+  }
+  const s = hex.join("");
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-4${s.slice(13, 16)}-8${s.slice(17, 20)}-${s.slice(20, 32)}`;
+}
+export const SESSION = sid("route-test-session");
 
 /** Fresh module graph per mode, so getData() caches a source of that kind. */
 export async function loadRoute<T>(mode: Mode, importer: () => Promise<T>): Promise<T> {

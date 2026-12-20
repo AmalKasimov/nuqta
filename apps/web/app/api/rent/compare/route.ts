@@ -1,3 +1,4 @@
+import { RentCompareResponse } from "@nuqta/contracts";
 import { world } from "@nuqta/fixtures";
 import { rentComparisonFor, rentCompareResponse } from "@nuqta/places";
 import { DataError } from "@/lib/data";
@@ -6,11 +7,14 @@ import { errorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-const positive = (url: URL, key: string): number | undefined => {
+/** Разумные границы (аудит): аренда $1..$1 000 000 в месяц, площадь 1..10 000 м². Иначе ставка уходит в Infinity/0. */
+const BOUNDS = { priceUsd: [1, 1_000_000], areaM2: [1, 10_000] } as const;
+const bounded = (url: URL, key: keyof typeof BOUNDS): number | undefined => {
   const raw = url.searchParams.get(key);
   if (raw === null || raw === "") return undefined;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) throw new DataError("bad_request", `${key} must be a positive number`);
+  const [min, max] = BOUNDS[key];
+  if (!Number.isFinite(n) || n < min || n > max) throw new DataError("bad_request", `${key} must be a number in ${min}..${max}`);
   return n;
 };
 
@@ -21,11 +25,15 @@ export async function GET(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const placeId = url.searchParams.get("placeId");
     if (!placeId) throw new DataError("bad_request", "placeId is required");
-    const priceUsd = positive(url, "priceUsd"), areaM2 = positive(url, "areaM2");
+    const priceUsd = bounded(url, "priceUsd"), areaM2 = bounded(url, "areaM2");
     if ((priceUsd === undefined) !== (areaM2 === undefined)) throw new DataError("bad_request", "priceUsd and areaM2 go together");
     const c = rentComparisonFor(world, placeId);
     if (!c) throw new DataError("not_found", `place ${placeId} not found or no rent snapshot`);
-    return Response.json(rentCompareResponse(c, priceUsd !== undefined && areaM2 !== undefined ? { priceUsd, areaM2 } : undefined));
+    const body = rentCompareResponse(c, priceUsd !== undefined && areaM2 !== undefined ? { priceUsd, areaM2 } : undefined);
+    // Ответ всегда по контракту: не сошёлся — 500 internal (в лог), а не кривые числа клиенту.
+    const checked = RentCompareResponse.safeParse(body);
+    if (!checked.success) throw new Error(`rent compare response off contract: ${checked.error.message}`);
+    return Response.json(checked.data);
   } catch (e) {
     return errorResponse(e, req);
   }

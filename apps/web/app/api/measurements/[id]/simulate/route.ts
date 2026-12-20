@@ -1,5 +1,5 @@
 import { getData } from "@/lib/data";
-import { errorResponse, sessionIdFrom } from "@/lib/http";
+import { errorResponse, privateJson, sessionIdFrom } from "@/lib/http";
 import { langBody, readJson } from "../../../_lib/handlers";
 
 export const runtime = "nodejs";
@@ -10,7 +10,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const sessionId = sessionIdFrom(req);
     const { id } = await ctx.params;
     const raw = req.headers.get("content-length") === "0" ? {} : await readJson(req).catch(() => ({}));
-    return Response.json(await getData().simulateMeasurement(sessionId, id, langBody(raw)));
+    return privateJson(await getData().simulateMeasurement(sessionId, id, langBody(raw)));
   } catch (e) {
     return errorResponse(e, req);
   }

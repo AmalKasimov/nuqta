@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { DataError } from "./data/errors";
-import { errorResponse, langOf } from "./http";
+import { checkSessionId, errorResponse, HttpError, langOf, readBodyLimited, requireJson } from "./http";
+import { SESSION_COOKIE, signedSid } from "./rate-limit";
 
 const body = async (r: Response) => ((await r.json()) as { error: { code: string; message: string } }).error;
 
@@ -39,5 +40,40 @@ describe("errorResponse", () => {
     expect(langOf(new Request("http://x/?lang=uz"))).toBe("uz");
     expect(langOf(new Request("http://x/"), { lang: "uz" })).toBe("uz");
     expect(langOf(null, "garbage")).toBe("ru");
+  });
+});
+
+describe("session ids (QA M2)", () => {
+  const U = "33333333-3333-4333-8333-333333333333";
+  const req = (cookie?: string) => new Request("http://x/", { headers: cookie ? { cookie } : {} });
+  it("uuid passes, reserved demo and short ids → bad_request", () => {
+    expect(checkSessionId(req(), U)).toBe(U);
+    for (const id of ["demo", "x", "route-test-session", "", null]) {
+      expect(() => checkSessionId(req(), id)).toThrow(DataError);
+    }
+  });
+  it("demo is rejected even with any cookie", () => {
+    expect(() => checkSessionId(req(`${SESSION_COOKIE}=${signedSid(U)}`), "demo")).toThrow(DataError);
+  });
+});
+
+describe("body guards", () => {
+  it("requireJson: application/json (with charset) passes, others → HttpError 415", async () => {
+    expect(() => requireJson(new Request("http://x/", { method: "POST", headers: { "content-type": "application/json; charset=utf-8" } }))).not.toThrow();
+    let e: unknown;
+    try {
+      requireJson(new Request("http://x/", { method: "POST", headers: { "content-type": "text/plain" } }));
+    } catch (x) {
+      e = x;
+    }
+    expect(e).toBeInstanceOf(HttpError);
+    const r = errorResponse(e, "uz");
+    expect(r.status).toBe(415);
+    expect((await body(r)).code).toBe("unsupported_media_type");
+  });
+  it("readBodyLimited: over the limit → 413 too_large", async () => {
+    expect(await readBodyLimited(new Request("http://x/", { method: "POST", body: "abc" }), 3)).toBe("abc");
+    await expect(readBodyLimited(new Request("http://x/", { method: "POST", body: "abcd" }), 3)).rejects.toBeInstanceOf(HttpError);
+    expect(errorResponse(new HttpError("too_large")).status).toBe(413);
   });
 });

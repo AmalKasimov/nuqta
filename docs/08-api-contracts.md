@@ -146,3 +146,17 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 - `POST /api/measurements`: несуществующая дата (2026-02-30), дата раньше сегодняшней по Ташкенту или дальше года → 400 `bad_date`; срок, которого нет в текущих тарифах (с SALES_BOT — меньше 3 дней) → 400 `min_days`.
 - Лимиты записи (по `x-session-id` + потолок по IP), превышение → 429 `rate_limited`: `/api/shortlists` 30/10 мин, `/api/passports` 5/10 мин, `/api/measurements` 10/10 мин, `/api/photo` 10/10 мин (сессия — cookie `nuqta_sid` или `x-session-id`); `/api/p/:token` — 60/мин с IP.
 - Чат: запросы без cookie `nuqta_sid` считаются вместе по IP (60/10 мин); `deep` — 5 ходов в час на сессию и только с cookie, сверх — ход на Haiku (формат ответа тот же). Дневной бюджет токенов резервируется до хода.
+
+### QA прода 20.12 — изменено 20.12 (QA, M2–M6)
+- **Сессия.** `x-session-id`, `?sessionId=` и `sessionId` в теле `/api/chat` — только uuid (фронт и так шлёт `crypto.randomUUID()`). Зарезервированный демо-id `demo` клиенту не принадлежит → 400 `bad_request` везде; демо-данные только на чтение: демо-замер виден всем, `POST /api/measurements/:id/simulate` на демо-замер → 404, демо-паспорт по id не отдаётся (публичная версия — по токену `/api/p/:token`). Старый не-uuid id принимается, только если совпадает с подписанной cookie `nuqta_sid`.
+- **Cookie `nuqta_sid`** подписана HMAC: значение `<uuid>.<подпись>`. Неподписанная (старая) или подделанная — как без cookie (корзина по IP), в ответе чата/фото приходит новая подписанная. Лимиты записи и фото по сессии считаются по cookie, если она есть (смена `x-session-id` лимит не сбрасывает).
+- `GET /api/compare`: 2–4 **разных** id (дубли убираются; больше 4 → 400), лимит 120/10 мин с IP.
+- `POST /api/requests/parse`: лимит 30/10 мин на сессию + 300 с IP; тело ≤ 16 КБ (413 `too_large`).
+- `POST /api/chat` и `POST /api/requests/parse`: `content-type` не `application/json` → 415 `unsupported_media_type`; тело чата ≤ 64 КБ (413).
+- `StartPassportRequest`: `address` 1..200 символов, `areaM2` 1..10 000, `freeFrom` — дата `YYYY-MM-DD` или текст ≤ 40; управляющие и bidi-символы (U+202A–202E, U+2066–2069, LRM/RLM/ALM) вырезаются, края обрезаются.
+- `GET /api/rent/compare`: `priceUsd` 1..1 000 000, `areaM2` 1..10 000, иначе 400; ответ всегда проходит `RentCompareResponse`.
+- `POST /api/measurements`: целое `days`, которого нет в тарифах (например 2), → 400 `min_days` (раньше `bad_request`).
+- `POST /api/photo`: base64 проверяется (алфавит, длина, сигнатура JPEG/PNG/WebP) до вызова модели → 400 `bad_image`; другие коды — `no_model` (503, нет ключа или дневного бюджета), `photo_failed` (502), `rate_limited` (429). Тексты из словаря `lib/http.ts`. Перед вызовом — резерв 8 000 токенов в дневном бюджете (как у чата).
+- Приватные ответы (`/api/places`, `/api/measurements*`, `/api/passports*`, `/api/shortlists`, `/api/chat/history`, `/api/chat/threads`, `/api/photo`) — `cache-control: private, no-store`.
+- Неизвестный `/api/*` → 404 `{ error: { code: "not_found", message } }` (JSON, не HTML).
+- Новые коды ошибок: `unsupported_media_type` (415), `too_large` (413), `bad_image` (400), `no_model` (503), `photo_failed` (502).

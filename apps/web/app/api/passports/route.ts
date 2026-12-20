@@ -1,6 +1,6 @@
 import { StartPassportRequest } from "@nuqta/contracts";
 import { getData } from "@/lib/data";
-import { errorResponse, langOf, sessionIdFrom } from "@/lib/http";
+import { errorResponse, langOf, privateJson, sessionIdFrom } from "@/lib/http";
 import { enforceLimit } from "@/lib/rate-limit";
 import { langBody, readJson } from "../_lib/handlers";
 
@@ -15,7 +15,7 @@ export async function POST(req: Request): Promise<Response> {
     langBody(raw);
     const body = StartPassportRequest.parse(raw);
     await enforceLimit(req, "passports", sessionId);
-    return Response.json(await getData().startPassport(sessionId, body));
+    return privateJson(await getData().startPassport(sessionId, body));
   } catch (e) {
     return errorResponse(e, langOf(req, raw));
   }

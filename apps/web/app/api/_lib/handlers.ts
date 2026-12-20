@@ -1,7 +1,7 @@
 // Small helpers shared by the REST route handlers (docs/08 section 2).
 import { Format, Lang } from "@nuqta/contracts";
 import { DataError } from "@/lib/data";
-import { sessionIdFrom } from "@/lib/http";
+import { checkSessionId, sessionIdFrom } from "@/lib/http";
 
 export async function readJson(req: Request): Promise<unknown> {
   try {
@@ -40,7 +40,13 @@ function parseLang(raw: unknown): Lang {
 
 /** docs/08 lists `?sessionId=` for the list routes; the x-session-id header is the general rule. */
 export function sessionFor(req: Request): string {
-  return new URL(req.url).searchParams.get("sessionId") ?? sessionIdFrom(req);
+  const q = new URL(req.url).searchParams.get("sessionId");
+  return q !== null ? checkSessionId(req, q) : sessionIdFrom(req);
+}
+
+/** x-session-id для чтения по id: нет заголовка — пустая сессия (ничей заказ/паспорт ей не принадлежит); есть — проверяется. */
+export function ownerSession(req: Request): string {
+  return req.headers.has("x-session-id") ? sessionIdFrom(req) : "";
 }
 
 export const GEO_CACHE = "public, s-maxage=3600, stale-while-revalidate=86400";

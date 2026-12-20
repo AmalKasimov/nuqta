@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MeasurementsListResponse, OrderMeasurementResponse } from "@nuqta/contracts";
 import { EVOS_PLACE_ID } from "@nuqta/fixtures";
 import { WRITE_LIMITS } from "@/lib/rate-limit";
-import { get, loadRoute, modes, post, SESSION } from "../_lib/test-utils";
+import { get, loadRoute, modes, post, SESSION, sid } from "../_lib/test-utils";
 
 type Err = { error: { code: string; message: string } };
 const errOf = async (r: Response) => ((await r.json()) as Err).error;
@@ -29,7 +29,10 @@ describe.each(modes)("/api/measurements [%s]", (mode) => {
   });
 
   it("400 on invalid body with a clean message, 404 on unknown place", async () => {
-    const bad = await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 2, startDate: "2026-12-21" }));
+    // days: 2 — целое, но не в продаже → min_days (QA минор), а не bad_request.
+    const two = await errOf(await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 2, startDate: "2026-12-21" })));
+    expect(two.code).toBe("min_days");
+    const bad = await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: "two", startDate: "2026-12-21" }));
     expect(bad.status).toBe(400);
     const e = await errOf(bad);
     expect(e.code).toBe("bad_request");
@@ -53,8 +56,8 @@ describe.each(modes)("/api/measurements [%s]", (mode) => {
   });
 
   it("orders are rate-limited per session", async () => {
-    const sid = "rl-measure-session";
-    const order = () => route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 7, startDate: "2026-12-21" }, { "x-session-id": sid, "x-forwarded-for": "198.51.100.9" }));
+    const s = sid("rl-measure-session");
+    const order = () => route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 7, startDate: "2026-12-21" }, { "x-session-id": s, "x-forwarded-for": "198.51.100.9" }));
     for (let i = 0; i < WRITE_LIMITS.measurements.session.limit; i++) expect((await order()).status).toBe(200);
     const r = await order();
     expect(r.status).toBe(429);

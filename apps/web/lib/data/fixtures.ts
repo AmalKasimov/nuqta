@@ -79,7 +79,7 @@ export function createFixturesSource(): DataSource {
 
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const o = ordered.get(id);
-      if (!o || o.sessionId !== sessionId) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      if (!o || o.sessionId !== sessionId || sessionId === DEMO_SESSION_ID || demoById.has(id)) throw new DataError("not_found", `measurement ${id} not found for this session`);
       const { measurementId, placeTitle, placeId, days, from } = o.data;
       o.data = { ...weekdaysOnly(syntheticMeasurement({ measurementId, placeTitle, days, from })), ...(placeId ? { placeId } : {}) };
       return renderMeasurement(o.data, lang);
@@ -130,7 +130,7 @@ export function createFixturesSource(): DataSource {
 
     async getPassport(id, lang = "ru", sessionId) {
       const p = passports.get(id);
-      if (!p || (sessionId !== undefined && (p.sessionId ?? DEMO_SESSION_ID) !== sessionId)) throw new DataError("not_found", `passport ${id} not found`);
+      if (!p || (sessionId !== undefined && ((p.sessionId ?? DEMO_SESSION_ID) !== sessionId || sessionId === DEMO_SESSION_ID))) throw new DataError("not_found", `passport ${id} not found`);
       return renderPassport(p, lang);
     },
 
