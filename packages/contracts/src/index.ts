@@ -279,6 +279,24 @@ export const CompareResponse = z.object({
 });
 export type CompareResponse = z.infer<typeof CompareResponse>;
 
+/** GET /api/rent/compare (docs/12 §4, за флагом SALES_BOT). Ставки $/м²/мес по объявлениям OLX, не сделки. */
+export const RentCompareResponse = z.object({
+  /** Медиана района (n ≥ 15) или города (base: "city"). */
+  districtMedianUsdM2: z.number().nonnegative(),
+  base: z.enum(["district", "city"]),
+  nDistrict: z.number().int().nonnegative(),
+  /** null — в 1 км меньше 5 объявлений. */
+  nearMedianUsdM2: z.number().nonnegative().nullable(),
+  nNear: z.number().int().nonnegative(),
+  /** Ставка из priceUsd/areaM2, если переданы. */
+  offeredUsdM2: z.number().nonnegative().optional(),
+  /** Предложенная ставка к медиане рядом (или района), иначе медиана рядом к медиане района; null — сравнивать не с чем. */
+  deltaPct: z.number().int().nullable(),
+  tone: FactTag.shape.tone.nullable(),
+  snapshotDate: z.string().min(1),
+});
+export type RentCompareResponse = z.infer<typeof RentCompareResponse>;
+
 export const MeasureOptionsResponse = z.object({ options: z.array(MeasureOption) });
 export type MeasureOptionsResponse = z.infer<typeof MeasureOptionsResponse>;
 

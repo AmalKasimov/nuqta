@@ -133,7 +133,8 @@
         "label": "Joy bo‘yicha xulosa",
         "openMeasure": "O‘lchov natijasi",
         "order": "Oqimni kamera bilan tekshirish",
-        "of100": "100 dan {n}"
+        "of100": "100 dan {n}",
+        "rentHint": "OLX e'lonlari bo'yicha: bu taklif narxlari, kelishuv emas"
       },
       "day": "{days} kundan {day}-kun"
     },

@@ -13,6 +13,7 @@ import {
   addDays, measureOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
+import { salesBotOn } from "../flags";
 import { now } from "../clock";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
@@ -116,7 +117,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     },
 
     async getPlace(id, format = "coffee", lang = "ru") {
-      const p = buildPlace(world, id, format, lang);
+      const p = buildPlace(world, id, format, lang, { rentBadge: salesBotOn() });
       if (!p) throw new DataError("not_found", `place ${id} not found`);
       return p;
     },

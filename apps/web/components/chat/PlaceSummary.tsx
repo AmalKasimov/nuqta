@@ -4,7 +4,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useInView } from "motion/react";
-import type { Format, MeasurementDetail, PlaceDetail } from "@nuqta/contracts";
+import type { FactTag, Format, MeasurementDetail, PlaceDetail } from "@nuqta/contracts";
 import { Badge, ease, press, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { CardEnter } from "@/components/motion";
 import { Bars } from "@/components/measure/Bars";
@@ -25,6 +25,7 @@ export function PlaceSummary({ place, measurement, format }: { place: PlaceDetai
   const hi = series ? peakIndex(series) : null;
   const flow = m ? m.kpis[seg === "weekday" ? KPI.weekday : KPI.weekend] : undefined;
   const peak = m?.kpis[KPI.peak];
+  const rent = rentBadge(place);
   const showFlow = !!series && !!m && (m.status === "done" || m.status === "running");
 
   return (
@@ -35,6 +36,7 @@ export function PlaceSummary({ place, measurement, format }: { place: PlaceDetai
             {t("measure.sidebar.score", { n: place.score })}
           </Badge>
           {format && <span className="text-[14px] text-ink-2">{t(`place.format.${format}`)}</span>}
+          {rent && <span title={t("chat.thread.summary.rentHint")} className={`inline-flex h-7 items-center rounded-pill px-3 text-[13px] font-medium ${chipTone[rent.tone]}`}>{rent.text}</span>}
         </div>
         {place.verdict && <p className="text-[16px] font-medium leading-[1.35]">{place.verdict}</p>}
 
@@ -75,6 +77,14 @@ export function PlaceSummary({ place, measurement, format }: { place: PlaceDetai
       </CardShell>
     </CardEnter>
   );
+}
+
+const chipTone: Record<FactTag["tone"], string> = { good: "bg-success-soft text-success-ink", bad: "bg-danger-soft text-danger", neutral: "bg-sunken text-ink-2" };
+
+/** Бейдж аренды (docs/12): метка факта «Рядом (1 км)» из секции rent — второго факта по снапшоту OLX. Бэкенд отдаёт его только при включённом флаге. */
+function rentBadge(place: PlaceDetail): FactTag | null {
+  const facts = place.sections.find((s) => s.key === "rent")?.facts.filter((f) => f.source.id === "olx-rent-snapshot") ?? [];
+  return facts.length === 2 ? (facts[1]!.tag ?? null) : null;
 }
 
 function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {

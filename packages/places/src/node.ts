@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseCsv } from "@nuqta/score";
+import { RENT_SNAPSHOT_FILE, type RentSnapshot } from "./rent";
 import { buildWorld, type CellPopulation, type DerivedPoints, type World } from "./world";
 
 export function findDataDir(from: string = process.cwd()): string {
@@ -30,6 +31,8 @@ export function loadWorld(dataDir: string = findDataDir()): World {
     districtRows: parseCsv(read("districts_tashkent.csv")),
     points: JSON.parse(read("raw/derived/points.json")) as DerivedPoints,
     cellPopulation,
+    // Снапшот аренды $/м² (scripts/rent-snapshot.ts) — для бейджа за флагом; нет файла — бейджа нет.
+    ...(existsSync(resolve(dataDir, RENT_SNAPSHOT_FILE)) ? { rentSnapshot: JSON.parse(read(RENT_SNAPSHOT_FILE)) as RentSnapshot } : {}),
   });
   return cached;
 }
