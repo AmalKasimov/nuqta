@@ -263,7 +263,7 @@ export function buildShortlist(world: World, req: ShortlistRequest, lang: Lang =
 }
 
 // ---------- Паспорт арендодателя ----------
-export function passportFacts(world: World, lat: number, lon: number, lang: Lang = "ru"): { facts: Fact[]; formats: { format: Format; score: number }[]; cellId: string } | null {
+export function passportFacts(world: World, lat: number, lon: number, lang: Lang = "ru"): { facts: Fact[]; formats: { format: Format; score: number }[]; cellId: string; areaLine: string } | null {
   const g = cellAt(world, lat, lon);
   if (!g || !world.cellById.has(g.id)) return null;
   const d = PLACE_DICT[lang];
@@ -272,7 +272,7 @@ export function passportFacts(world: World, lat: number, lon: number, lang: Lang
   if (s.population !== null) facts.push(fact(d.f.residents, s.population, src(world, "dasy", lang), { unit: d.units.people, approx: true, tag: densityTag(world, g.district, s.population, lang) }));
   facts.push(fact(d.f.food, s.food, src(world, "overture", lang)), fact(d.f.atms, s.atms, src(world, "atm", lang)));
   if (s.rent) facts.push(fact(d.f.rentMedian, s.rent.medianUsd, src(world, "rent", lang), { unit: d.units.usdMonth, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }));
-  return { facts, formats: formatScores(world, g.id), cellId: g.id };
+  return { facts, formats: formatScores(world, g.id), cellId: g.id, areaLine: d.areaLine(districtName(g.district, lang)) };
 }
 
 // ---------- Сравнение ----------

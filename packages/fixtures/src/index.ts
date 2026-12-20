@@ -45,7 +45,7 @@ export function renderPassport(r: PassportRecord, lang: Lang = "ru"): Omit<Passp
   const area = Fact.parse({ label: l.area, value: r.areaM2, unit: l.unit, source: { id: `landlord-${r.ownerId}`, name: l.name, asOf: r.landlordSourceAsOf } });
   const around = r.lat !== null && r.lon !== null ? passportFacts(world, r.lat, r.lon, lang) : null;
   return {
-    passportId: r.passportId, title: r.title, areaM2: r.areaM2, freeFrom: r.freeFrom,
+    passportId: r.passportId, title: r.title, placeId: r.placeId, ...(around ? { areaLine: around.areaLine } : {}), areaM2: r.areaM2, freeFrom: r.freeFrom,
     facts: [area, ...(around?.facts ?? [])], shareUrl: `/p/${r.shareToken}`,
     formats: around?.formats ?? [], requests: r.requests,
   };

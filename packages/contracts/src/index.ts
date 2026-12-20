@@ -315,6 +315,10 @@ export const StartPassportResponse = z.object({ passportId: z.string().min(1), p
 export type StartPassportResponse = z.infer<typeof StartPassportResponse>;
 
 export const PassportDetail = PassportSummary.extend({
+  /** Место паспорта (для карты и чата места). */
+  placeId: z.string().min(1).optional(),
+  /** Вторая строка адреса: «р-н Чиланзар, Ташкент» (есть, если у паспорта есть точка). */
+  areaLine: z.string().min(1).optional(),
   formats: z.array(z.object({ format: Format, score: Score })),
   requests: z.array(z.object({ id: z.string(), format: Format, date: z.string(), status: z.enum(["new", "in_progress", "closed"]) })),
   measurement: MeasurementDetail.optional(),
