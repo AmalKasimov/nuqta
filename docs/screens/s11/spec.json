@@ -6,7 +6,7 @@
   "steps": [{ "waitFor": "[data-block=an-chart]" }, { "wait": 1000 }],
   "blocks": [
     { "name": "header", "sel": "[data-block=measure-header]", "m": { "x": 20, "y": 35, "w": 350, "h": 65 } },
-    { "name": "tabs", "sel": "[role=radiogroup][aria-label='Разделы аналитики']", "m": { "x": 18, "y": 125, "w": 356, "h": 32 } },
+    { "name": "tabs", "sel": "[role=radiogroup][aria-label='Разделы аналитики']", "m": { "x": 18, "y": 122, "w": 356, "h": 37 } },
     { "name": "headline", "sel": "[data-block=an-headline]", "m": { "x": 18, "y": 183, "w": 355, "h": 24 } },
     { "name": "chart card", "sel": "[data-block=an-chart]", "m": { "x": 15, "y": 222, "w": 360, "h": 210 } },
     { "name": "kpi grid", "sel": "[data-block=an-kpis]", "m": { "x": 15, "y": 455, "w": 360, "h": 175 } },

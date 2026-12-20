@@ -8,6 +8,7 @@ import { routes } from "@/lib/app/routes";
 
 export function MeasureHeader({ title, lines, back, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; back?: string; align?: "center" | "left"; badge?: ReactNode }) {
   const t = useT();
+  const center = align === "center";
   const router = useRouter();
   const goBack = () => {
     if (back) router.push(back);
@@ -15,16 +16,18 @@ export function MeasureHeader({ title, lines, back, align = "center", badge }: {
     else router.push(routes.home());
   };
   return (
-    <header data-block="measure-header" className="relative flex min-h-14 items-start gap-2 pt-2">
+    <header data-block="measure-header" className="relative flex items-start gap-2">
       <IconButton icon={<BackIcon />} label={t("measure.back")} onClick={goBack} className="-ml-2.5 shrink-0" />
-      <div className={`min-w-0 flex-1 pt-1.5 ${align === "center" ? "pr-9 text-center" : ""}`}>
-        <h1 className={align === "center" ? "text-[22px] font-bold" : "text-[30px] font-bold"}>{title}</h1>
+      <div className={`min-w-0 flex-1 ${center ? "pr-9 text-center" : ""}`}>
+        <h1 className={center ? "text-[18px] font-bold leading-[22px]" : "text-[24px] font-bold leading-7"}>{title}</h1>
         {lines.map((l, i) => (
-          <p key={i} className="text-[15px] text-ink-2">
+          <p key={i} className={center ? "text-[13px] leading-4 text-ink-2" : "text-[14px] leading-5 text-ink-2"}>
             {l}
+            {/* Демо-метка компактно, в конце последней строки, а не отдельной строкой. */}
+            {badge && i === lines.length - 1 && <span className="ml-1.5 inline-flex align-middle">{badge}</span>}
           </p>
         ))}
-        {badge && <div className={`mt-1.5 flex ${align === "center" ? "justify-center" : ""}`}>{badge}</div>}
+        {badge && lines.length === 0 && <div className={`mt-1 flex ${center ? "justify-center" : ""}`}>{badge}</div>}
       </div>
     </header>
   );

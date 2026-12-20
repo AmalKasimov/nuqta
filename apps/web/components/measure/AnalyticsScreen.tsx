@@ -5,19 +5,22 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import type { Fact, MeasurementDetail } from "@nuqta/contracts";
-import { Badge, Card, SegmentedControl, Skeleton, ease, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
+import { Card, SegmentedControl, Skeleton, ease, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
 import { CardEnter } from "@/components/motion";
 import { Glow } from "@/components/shell";
 import { routes } from "@/lib/app/routes";
 import { Bars } from "./Bars";
 import { LineChart } from "./LineChart";
 import { MeasureHeader } from "./MeasureHeader";
-import { ErrorState, bandText } from "./MeasurementScreen";
+import { DemoBadge, ErrorState, bandText } from "./MeasurementScreen";
 import { KPI, factMissing, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, mergedSeries, peakIndex, pct, quietIndex, topBy, weekdayVsWeekend } from "./stats";
 import { TABS, type Tab } from "./tabs";
 import { useDays, useMeasurement, useMeasurementPlace } from "./useMeasurement";
 
-const CHART_H = 200;
+/** Высота области графика (линии/столбики) — карточка графика ≈ 210 px, как на рефе. */
+const CHART_H = 104;
+/** Длиннее — кегль меньше, чтобы вывод оставался в одну строку на 390. */
+const HEADLINE_ONE_LINE = 32;
 /** Сколько моделей машин помещается столбиками на 390 px. */
 const CAR_BARS = 6;
 
@@ -50,15 +53,15 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
                   ? [t("measure.analytics.subtitle", { place: place?.title ?? res.data.placeTitle, days: days(res.data.days) }), ...(place ? [place.areaLine] : [])]
                   : [<Skeleton key="s" width="60%" />]
               }
-              badge={res.state === "ready" && res.data.demo ? <Badge variant="neutral">{t("measure.demo")}</Badge> : undefined}
+              badge={res.state === "ready" && res.data.demo ? <DemoBadge /> : undefined}
             />
-            <div className="nq-hscroll -mx-[var(--screen-pad)] mt-5 px-[var(--screen-pad)]">
+            <div className="nq-hscroll -mx-[var(--screen-pad)] mt-[22px] px-[var(--screen-pad)]">
               <SegmentedControl<Tab>
                 ariaLabel={t("measure.analytics.tabsLabel")}
                 value={tab}
                 onChange={change}
                 fullWidth={false}
-                className="min-w-full"
+                className="min-w-full [&_button]:h-7 [&_button]:text-[15px]"
                 items={TABS.map((v) => ({ value: v, label: t(`measure.analytics.tabs.${v}`) }))}
               />
             </div>
@@ -66,7 +69,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
               <TabSkeleton />
             ) : (
               // Старый и новый таб в одной ячейке сетки: высота не схлопывается, скролл не прыгает.
-              <div className="mt-6 grid">
+              <div className="mt-[26px] grid">
                 <AnimatePresence initial={false}>
                   <motion.div
                     key={tab}
@@ -150,7 +153,7 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
             highlight={top ? m.audience.indexOf(top) : null}
             topLabels={m.audience.map((a) => `${pct(a.share)}%`)}
             labels={m.audience.map((a) => bandText(a.ageBand))}
-            height={CHART_H - 40}
+            height={CHART_H - 10}
             gap={16}
             ariaLabel={chartLabel}
           />
@@ -179,7 +182,7 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
             highlight={top ? shown.indexOf(top) : null}
             topLabels={shown.map((c) => `${pct(c.share)}%`)}
             labels={shown.map((c) => c.model)}
-            height={CHART_H - 40}
+            height={CHART_H - 10}
             gap={6}
             ariaLabel={chartLabel}
           />
@@ -208,7 +211,7 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
             highlight={peakI}
             highlightLabel={t("measure.perHour", { n: formatNumber(wd[peakI] ?? 0, locale), h: hourRange(peakI) })}
             labels={hours(wd.length)}
-            height={CHART_H - 50}
+            height={CHART_H - 20}
             gap={3}
             ariaLabel={chartLabel}
           />
@@ -227,27 +230,28 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
   if (!headline && !chart && !shown.length) return <p className="text-[17px] text-ink-2">{t("measure.analytics.noData")}</p>;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CardEnter>
-        <h2 data-block="an-headline" className="text-[24px] font-bold leading-tight">{headline ?? t("measure.analytics.noData")}</h2>
+        {/* Вывод одной строкой: кегль под ширину 390 (самый длинный вывод из messages влезает в 1–2 строки). */}
+        <h2 data-block="an-headline" className={`${(headline?.length ?? 0) > HEADLINE_ONE_LINE ? "text-[17px]" : "text-[19px]"} font-bold leading-6 tracking-[-0.01em]`}>{headline ?? t("measure.analytics.noData")}</h2>
       </CardEnter>
       {chart && (
-        <CardEnter index={1}>
-          <Card data-block="an-chart">
-            <p className="mb-4 text-[16px] text-ink-2">{chartLabel}</p>
+        <CardEnter index={1} className="mt-[15px]">
+          <Card variant="flush" data-block="an-chart" className="px-4 py-3.5">
+            <p className="mb-2 text-[14px] leading-5 text-ink-2">{chartLabel}</p>
             {chart}
           </Card>
         </CardEnter>
       )}
       {shown.length > 0 && (
-        <div data-block="an-kpis" className="grid grid-cols-2 gap-3">
+        <div data-block="an-kpis" className="mt-[22px] grid grid-cols-2 gap-3">
           {shown.map((x, i) => (
             <CardEnter key={x.label} index={2 + i}>
-              <Card data-block={i === 0 ? "an-kpi-first" : undefined} className="flex h-full min-h-[120px] flex-col justify-between gap-2">
-                <p className="text-[15px] leading-snug text-ink-2">{x.label}</p>
-                <p className="text-[24px] font-bold leading-tight tabular-nums [overflow-wrap:anywhere]">
+              <Card variant="flush" data-block={i === 0 ? "an-kpi-first" : undefined} className="flex h-full flex-col justify-between gap-1 px-3.5 py-3">
+                <p className="text-[13px] leading-[18px] text-ink-2">{x.label}</p>
+                <p className="flex flex-wrap items-baseline gap-x-1 text-[22px] font-bold leading-7 tabular-nums [overflow-wrap:anywhere]">
                   {x.value}
-                  {x.unit && <span className="block text-[15px] font-medium text-ink-2">{x.unit}</span>}
+                  {x.unit && <span className="whitespace-nowrap text-[12px] font-medium text-ink-2">{x.unit}</span>}
                 </p>
               </Card>
             </CardEnter>
@@ -261,11 +265,11 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
 function TabSkeleton() {
   return (
     <div aria-busy="true" className="mt-6 flex flex-col gap-4">
-      <Skeleton width="80%" height={30} />
-      <Skeleton shape="block" height={CHART_H + 110} className="rounded-card" />
+      <Skeleton width="80%" height={24} />
+      <Skeleton shape="block" height={CHART_H + 106} className="rounded-card" />
       <div className="grid grid-cols-2 gap-3">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} shape="block" height={120} className="rounded-card" />
+          <Skeleton key={i} shape="block" height={80} className="rounded-card" />
         ))}
       </div>
     </div>

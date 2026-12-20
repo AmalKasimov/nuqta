@@ -16,8 +16,8 @@ import { KPI, factMissing, factText, factUnit, factValue, formatNumber, hasData,
 import { useDays, useMeasurement, useMeasurementPlace, useShortDate, type MeasurementPlace } from "./useMeasurement";
 
 type Segment = "weekday" | "weekend";
-const FLOW_CHART_H = 150;
-const CARS_CHART_H = 110;
+const FLOW_CHART_H = 56;
+const CARS_CHART_H = 40;
 const CAR_BARS = 5;
 
 /** «25-44» → «25–44» без переноса по тире. */
@@ -47,8 +47,8 @@ function Ready({ m, place, onReplace }: { m: MeasurementDetail; place: Measureme
   lines.push(t("measure.subtitle", { days: days(m.days), status: status.startsWith("measure.") ? m.status : status }));
   return (
     <>
-      <MeasureHeader title={place?.title ?? m.placeTitle} lines={lines} badge={m.demo ? <Badge variant="neutral">{t("measure.demo")}</Badge> : undefined} />
-      <div className="mt-4">{m.status === "done" ? <Result m={m} /> : <Pending m={m} onReplace={onReplace} />}</div>
+      <MeasureHeader title={place?.title ?? m.placeTitle} lines={lines} badge={m.demo ? <DemoBadge /> : undefined} />
+      <div className="mt-2.5">{m.status === "done" ? <Result m={m} /> : <Pending m={m} onReplace={onReplace} />}</div>
     </>
   );
 }
@@ -73,16 +73,17 @@ function Result({ m }: { m: MeasurementDetail }) {
   let i = 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       {m.verdict && (
         <CardEnter index={i++}>
-          <p data-block="ms-verdict" className="rounded-card bg-accent-soft px-5 py-4 text-[18px] leading-snug">{m.verdict}</p>
+          <p data-block="ms-verdict" className="rounded-card bg-accent-soft px-4 py-1.5 text-[15px] font-medium leading-[19px]">{m.verdict}</p>
         </CardEnter>
       )}
 
       {both && (
-        <CardEnter index={i++} className="mx-auto w-full max-w-[340px]">
+        <CardEnter index={i++} className="mx-auto mb-1.5 w-full max-w-[275px]">
           <SegmentedControl<Segment>
+            className="[&_button]:h-6 [&_button]:text-[14px]"
             ariaLabel={t("measure.segment.label")}
             value={seg}
             onChange={setSeg}
@@ -95,23 +96,24 @@ function Result({ m }: { m: MeasurementDetail }) {
       )}
 
       <CardEnter index={i++}>
-        <Card data-block="ms-flow">
+        <Card variant="flush" data-block="ms-flow" className="px-4 py-3.5">
           {current && !factMissing(current) ? (
             <>
-              <p className="text-[28px] font-bold leading-tight tabular-nums">
-                {factValue(current, locale)} <span className="text-[17px] font-medium text-ink-2">{factUnit(current)}</span>
+              {/* Подпись величины (будни/выходные) уже в переключателе — видимо только число, подпись для скринридера. */}
+              <p className="text-[22px] font-bold leading-7 tabular-nums">
+                <span className="sr-only">{current.label}: </span>
+                {factValue(current, locale)} <span className="text-[14px] font-medium text-ink-2">{factUnit(current)}</span>
               </p>
-              <p className="text-[15px] text-ink-2">{current.label}</p>
               {other && !factMissing(other) && (
-                <p className="text-[15px] text-ink-2">
+                <p className="text-[13px] leading-[18px] text-ink-2">
                   {other.label}: <span className="tabular-nums">{factText(other, locale)}</span>
                 </p>
               )}
             </>
           ) : (
-            <p className="text-[17px] text-ink-2">{t("measure.noData")}</p>
+            <p className="text-[15px] text-ink-2">{t("measure.noData")}</p>
           )}
-          <div className="mt-4 pt-9">
+          <div className="pt-6">
             <Bars
               values={series}
               max={scale}
@@ -120,6 +122,7 @@ function Result({ m }: { m: MeasurementDetail }) {
               labels={series.map((_, k) => String(hourOf(k)))}
               height={FLOW_CHART_H}
               gap={3}
+              compact
               ariaLabel={t("measure.hourlyAria", { segment: t(`measure.segment.${seg}`) })}
             />
           </div>
@@ -128,15 +131,15 @@ function Result({ m }: { m: MeasurementDetail }) {
 
       {m.womenShare !== null && (
         <CardEnter index={i++}>
-          <section data-block="ms-women" className="rounded-card bg-accent p-5 text-on-accent">
-            <p className="text-[28px] font-bold leading-tight">{t("measure.women", { n: pct(m.womenShare) })}</p>
-            <div className="mt-3 flex h-11 overflow-hidden rounded-pill text-[17px] font-bold">
+          <section data-block="ms-women" className="rounded-card bg-accent px-4 py-2.5 text-on-accent">
+            <p className="text-[20px] font-bold leading-6">{t("measure.women", { n: pct(m.womenShare) })}</p>
+            <div className="mt-1.5 flex h-6 overflow-hidden rounded-pill text-[14px] font-bold">
               <span className="flex items-center justify-center bg-on-accent text-accent" style={{ width: `${pct(m.womenShare)}%` }}>
                 {pct(m.womenShare)}%
               </span>
               <span className="flex flex-1 items-center justify-center bg-accent-soft text-accent-ink">{100 - pct(m.womenShare)}%</span>
             </div>
-            <div className="mt-1.5 flex justify-between text-[15px]">
+            <div className="mt-0.5 flex justify-between text-[13px] leading-4">
               <span>{t("measure.womenShort")}</span>
               <span>{t("measure.menShort")}</span>
             </div>
@@ -146,44 +149,41 @@ function Result({ m }: { m: MeasurementDetail }) {
 
       {(topCars.length > 0 || (cars && !factMissing(cars))) && (
         <CardEnter index={i++}>
-          <Card data-block="ms-cars">
+          <Card variant="flush" data-block="ms-cars" className="px-4 py-3">
             {cars && !factMissing(cars) && (
-              <>
-                <p className="text-[28px] font-bold leading-tight tabular-nums">
-                  {factValue(cars, locale)} <span className="text-[17px] font-medium text-ink-2">{factUnit(cars)}</span>
-                </p>
-                <p className="text-[15px] text-ink-2">{cars.label}</p>
-              </>
+              <p className="whitespace-nowrap text-[22px] font-bold leading-7 tabular-nums">
+                <span className="sr-only">{cars.label}: </span>
+                {factValue(cars, locale)} <span className="text-[14px] font-medium text-ink-2">{factUnit(cars)}</span>
+              </p>
             )}
             {topCars.length > 0 && (
-              <div className="mt-4 pt-6">
+              <div className="pt-4">
                 <Bars
                   values={topCars.map((c) => c.share)}
                   topLabels={topCars.map((c) => `${pct(c.share)}%`)}
                   labels={topCars.map((c) => c.model)}
                   height={CARS_CHART_H}
                   gap={12}
+                  compact
                   ariaLabel={t("measure.carsAria")}
                 />
               </div>
             )}
-            {m.incomeText && <p className="mt-4 text-[17px] leading-snug">{m.incomeText}</p>}
-            {!factMissing(m.incomeIndex) && (
-              <p className={m.incomeText ? "mt-1 text-[15px] text-ink-2" : "mt-4 text-[16px] text-ink-2"}>
-                {m.incomeIndex.label}: <span className="tabular-nums">{factText(m.incomeIndex, locale)}</span>
-              </p>
-            )}
+            {/* Индекс дохода по машинам — в «Подробной аналитике» (таб «Машины»), здесь только вывод. */}
+            {m.incomeText && <p className="mt-2 text-[13px] leading-[17px]">{m.incomeText}</p>}
           </Card>
         </CardEnter>
       )}
 
       {topAge && (
         <CardEnter index={i++}>
-          <Card data-block="ms-age">
-            <h2 className="text-[22px] font-bold">{t("measure.age")}</h2>
-            <p className="mt-1 text-[18px]">{t("measure.ageLine", { band: bandText(topAge.ageBand), n: pct(topAge.share) })}</p>
+          <Card variant="flush" data-block="ms-age" className="px-4 py-2.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-[17px] font-bold leading-6">{t("measure.age")}</h2>
+              <p className="text-[17px] font-medium leading-6">{t("measure.ageLine", { band: bandText(topAge.ageBand), n: pct(topAge.share) })}</p>
+            </div>
             {restAge.length > 0 && (
-              <p className="mt-1 text-[15px] text-ink-2">
+              <p className="text-[12px] leading-4 text-ink-2">
                 {restAge.map((a) => t("measure.ageLine", { band: bandText(a.ageBand), n: pct(a.share) })).join(" · ")}
               </p>
             )}
@@ -191,25 +191,16 @@ function Result({ m }: { m: MeasurementDetail }) {
         </CardEnter>
       )}
 
-      <CardEnter index={i++} className="mt-2 flex flex-col items-center gap-3">
+      <CardEnter index={i++} className="mt-2.5 flex flex-col items-center gap-2">
+        {/* Ссылка-текст как на рефе; зона нажатия ≥ 44 px за счёт псевдоэлемента, а не высоты строки. */}
         <Link
           href={routes.analytics(m.measurementId)}
           data-block="ms-to-analytics"
-          className="inline-flex min-h-11 items-center gap-2 rounded-pill px-4 text-[20px] font-bold text-accent transition-transform duration-150 active:scale-[0.97]"
+          className="relative inline-flex items-center gap-1.5 text-[17px] font-bold leading-[22px] text-accent transition-transform duration-150 after:absolute after:-inset-x-3 after:-inset-y-[11px] after:content-[''] active:scale-[0.97]"
         >
           {t("measure.toAnalytics")} <span aria-hidden="true">→</span>
         </Link>
-        {m.placeId && (
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: m.placeId!, measurementId: m.measurementId }))}
-          >
-            {t("measure.ask")}
-          </Button>
-        )}
-        <p className="text-center text-[14px] text-ink-2">
+        <p className="text-center text-[12px] leading-4 text-ink-2">
           {t("measure.privacy")}
           {m.calibration && (
             <>
@@ -218,6 +209,16 @@ function Result({ m }: { m: MeasurementDetail }) {
             </>
           )}
         </p>
+        {m.placeId && (
+          <Button
+            variant="secondary"
+            size="md"
+            className="mt-2"
+            onClick={() => router.push(routes.thread(crypto.randomUUID(), { placeId: m.placeId!, measurementId: m.measurementId }))}
+          >
+            {t("measure.ask")}
+          </Button>
+        )}
       </CardEnter>
     </div>
   );
@@ -273,6 +274,16 @@ function LoadingState() {
       <Skeleton shape="block" height={330} className="rounded-card" />
       <Skeleton shape="block" height={170} className="rounded-card" />
     </div>
+  );
+}
+
+/** Демо-метка в строку подзаголовка шапки (компактнее стандартного Badge). */
+export function DemoBadge() {
+  const t = useT();
+  return (
+    <Badge variant="neutral" className="!h-4 !px-1.5 !text-[11px]">
+      {t("measure.demo")}
+    </Badge>
   );
 }
 

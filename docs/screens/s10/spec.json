@@ -7,7 +7,7 @@
   "blocks": [
     { "name": "header", "sel": "[data-block=measure-header]", "m": { "x": 20, "y": 5, "w": 350, "h": 55 } },
     { "name": "verdict", "sel": "[data-block=ms-verdict]", "m": { "x": 15, "y": 70, "w": 360, "h": 48 } },
-    { "name": "weekday/weekend switch", "sel": "[role=radiogroup][aria-label='Дни недели']", "m": { "x": 58, "y": 128, "w": 275, "h": 30 } },
+    { "name": "weekday/weekend switch", "sel": "[role=radiogroup][aria-label='Дни недели']", "m": { "x": 58, "y": 128, "w": 275, "h": 32 } },
     { "name": "flow card", "sel": "[data-block=ms-flow]", "m": { "x": 15, "y": 175, "w": 360, "h": 170 } },
     { "name": "women card", "sel": "[data-block=ms-women]", "m": { "x": 15, "y": null, "w": 360, "h": 88 } },
     { "name": "cars card", "sel": "[data-block=ms-cars]", "m": { "x": 15, "y": null, "w": 360, "h": 150 } },

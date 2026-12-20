@@ -71,7 +71,7 @@ export function LineChart({ series, xLabels, height, ariaLabel }: { series: Line
           ))}
         </svg>
       </div>
-      <div className="relative mt-2 h-5 text-[13px] text-ink-2">
+      <div className="relative mt-1.5 h-4 text-[12px] leading-4 text-ink-2">
         {xLabels.map(({ index, text }) => {
           const left = (index / Math.max(1, n - 1)) * 100;
           const align = left <= 0 ? "" : left >= 100 ? "-translate-x-full" : "-translate-x-1/2";
@@ -82,7 +82,7 @@ export function LineChart({ series, xLabels, height, ariaLabel }: { series: Line
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[15px] text-ink-2">
+      <div className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[14px] leading-5 text-ink-2">
         {series.map((s, si) => (
           <span key={si} className="inline-flex items-center gap-2">
             <span className={`h-1 w-6 rounded-pill ${s.tone === "accent" ? "bg-accent" : "bg-ink-3"}`} />
