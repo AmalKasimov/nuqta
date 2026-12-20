@@ -8,3 +8,9 @@ export function salesBotOn(env: Record<string, string | undefined> = process.env
 
 /** Для клиентских компонентов: обращение должно быть буквальным, иначе Next не подставит значение. */
 export const SALES_BOT_CLIENT = process.env.NEXT_PUBLIC_SALES_BOT === "1";
+
+/** amal-patch-02 A3: демо-замер на 3 дня — только будни (выходных в данных нет). Флаг выключен — как было. */
+export function weekdaysOnly<T extends { days: number; hourly: { weekday: (number | null)[]; weekend: (number | null)[] } }>(m: T): T {
+  if (!salesBotOn() || m.days !== 3) return m;
+  return { ...m, hourly: { ...m.hourly, weekend: m.hourly.weekend.map(() => null) } };
+}

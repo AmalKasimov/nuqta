@@ -22,7 +22,7 @@ export type ChatFeedProps = {
   cardsFirst?: boolean;
 };
 
-const BIG = new Set(["shortlist", "place", "measure_result", "measure_offer", "passport"]);
+const BIG = new Set(["shortlist", "place", "measure_result", "measure_offer", "passport", "business_profile"]);
 
 /** Лента: пузыри пользователя справа, бот — текст StreamText с кареткой и карточки (CardEnter). */
 export const ChatFeed = forwardRef<HTMLDivElement, ChatFeedProps>(function ChatFeed({ messages, analyzing, collecting, onRetry, onReveal, revealOffsetClass = "scroll-mt-36", cardsFirst = false }, ref) {

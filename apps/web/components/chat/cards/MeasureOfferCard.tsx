@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import { Button, press, useT } from "@nuqta/ui-kit";
+import { Button, cx, press, useT } from "@nuqta/ui-kit";
 import type { Card } from "@nuqta/contracts";
 import { CardEnter } from "@/components/motion";
 import { useChatActions } from "../ChatActions";
@@ -22,6 +22,11 @@ export function MeasureOfferCard({ card }: { card: O }) {
         </span>
         <p className="text-[20px] font-bold leading-tight">{t("chat.offer.title")}</p>
       </div>
+      {card.pitch && card.pitch.length > 0 && (
+        <ul className="flex flex-col gap-1 text-[15px] leading-snug text-ink-2">
+          {card.pitch.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      )}
       <ul className="flex flex-col gap-2">
         {card.options.map((o, i) => (
           <CardEnter key={o.days} index={i + 1}>
@@ -30,12 +35,15 @@ export function MeasureOfferCard({ card }: { card: O }) {
                 type="button"
                 disabled={busy}
                 aria-label={t("chat.offer.choose", { label: o.label })}
-                onClick={() => onAction({ kind: "order_measure", payload: { placeId: card.placeId, days: o.days } }, o.label)}
-                className="flex w-full items-center gap-3 rounded-row bg-sunken px-4 py-3 text-left transition-colors duration-150 hover:bg-line disabled:opacity-60"
+                onClick={() => onAction({ kind: "order_measure", payload: card.measurementId ? { placeId: card.placeId, measurementId: card.measurementId, extendToDays: o.days } : { placeId: card.placeId, days: o.days } }, o.label)}
+                className={cx("flex w-full items-center gap-3 rounded-row px-4 py-3 text-left transition-colors duration-150 disabled:opacity-60", o.recommended ? "bg-accent-soft ring-1 ring-accent hover:bg-accent-soft" : "bg-sunken hover:bg-line")}
                 {...press}
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[16px] font-medium">{o.label}</span>
+                  <span className="text-[16px] font-medium">
+                    {o.label}
+                    {o.recommended && <span className="ml-2 rounded-pill bg-accent px-2 py-0.5 text-[12px] font-medium text-on-accent">★ {t("chat.offer.recommended")}</span>}
+                  </span>
                   <span className="text-[14px] leading-snug text-ink-2">{o.gives}</span>
                 </span>
                 <span className="text-[17px] font-bold tabular-nums">{factValue(o.price)}</span>
@@ -45,9 +53,9 @@ export function MeasureOfferCard({ card }: { card: O }) {
           </CardEnter>
         ))}
       </ul>
-      <Button variant="ghost" onClick={() => onAction({ kind: "order_measure", payload: { placeId: card.placeId, open: true } })} className="self-center underline underline-offset-4">
+      {!card.measurementId && <Button variant="ghost" onClick={() => onAction({ kind: "order_measure", payload: { placeId: card.placeId, open: true } })} className="self-center underline underline-offset-4">
         {t("chat.offer.order")}
-      </Button>
+      </Button>}
     </CardShell>
   );
 }

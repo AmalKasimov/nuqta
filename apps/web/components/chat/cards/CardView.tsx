@@ -7,6 +7,7 @@ import { MeasureOfferCard } from "./MeasureOfferCard";
 import { MeasureResultCard } from "./MeasureResultCard";
 import { PassportCard } from "./PassportCard";
 import { ParsedCard } from "./ParsedCard";
+import { BusinessProfileCard } from "./BusinessProfileCard";
 
 /** Карточка по type (docs/08 §1). */
 export function CardView({ card, active, botText, showStop }: { card: Card; active: boolean; botText: string; showStop: boolean }) {
@@ -25,5 +26,9 @@ export function CardView({ card, active, botText, showStop }: { card: Card; acti
       return <PassportCard card={card} />;
     case "parsed":
       return <ParsedCard card={card} />;
+    case "business_profile":
+      return <BusinessProfileCard card={card} />;
+    default:
+      return null; // неизвестный тип (новее клиента) — не показываем
   }
 }

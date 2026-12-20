@@ -121,3 +121,11 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 **Добавлено 20.12 (день, оркестратор).** `PlaceSection.list[].url?: string` — ссылка на объявление. В секции `rent` теперь до 5 ближайших объявлений OLX об аренде коммерческих помещений в 1 км: `name` — заголовок объявления, `category` — «цена $/мес · площадь м²», `distanceM` — до точки (координаты OLX примерные). Объявления дешевле $50/мес отброшены. Для адреса (`pt-…`) оценка теперь считается от самой точки: конкуренты и якоря спроса — от неё, остальные компоненты — от квадрата 500 м.
 
 **Добавлено 20.12 (вечер, оркестратор).** `GET /api/geocode?lat=&lon=` — обратный поиск: ближайший дом из справочника OSM в 150 м (`results` из 0–1 элемента, та же форма `GeocodeResponse`). `POST /api/photo` — `PhotoRequest {image: base64, mediaType: jpeg|png|webp, point?, format?, lang?}` → `PhotoResponse {text}`: разбор фото помещения словами (Claude Sonnet, vision), без чисел. Без ключа — 503 `no_model`, лимит 10 фото за 10 мин с IP — 429, токены идут в общий дневной бюджет чата.
+
+### amal-patch-02 (20.12, ветка feat/upsell-camera, за флагом SALES_BOT / NEXT_PUBLIC_SALES_BOT)
+- `MeasureOption` + необязательные `id`, `priceUzs`, `recommended`. С флагом `GET /api/places/:id/measure-options` отдаёт 3 дня 490 000 / неделя 790 000 ★ / месяц 1 990 000 сум (`price.unit = "сум"`); без флага — прежние 4 варианта в $. Цены — `packages/measure/src/pricing.ts`.
+- `POST /api/measurements` с флагом и `days < 3` → `400 {error: {code: "MIN_DAYS"}}`. `MeasureDays` не сужали.
+- `Slots.profile` (`BusinessProfileSlots`: concept, avgCheck, audience, peak, stage, competitorsFear, openBy, capexUsd) — профиль бизнеса, собирается после результата, ≤ 5 вопросов.
+- Новая карточка `business_profile {profile: {title, facts[{key,label,value,assumed?}], audienceHint, whatCameraChecks[≤3], actions}}`. Клиент неизвестные типы карточек игнорирует.
+- `measure_offer` + `pitch?: string[≤3]` (почему этот тариф) и `measurementId?` — предложение продлить уже идущий замер; кнопка → `order_measure {placeId, measurementId, extendToDays: 7}`.
+- Демо-замер на 3 дня с флагом — только будни (`hourly.weekend` = null).

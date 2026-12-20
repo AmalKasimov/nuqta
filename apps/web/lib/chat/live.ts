@@ -4,7 +4,7 @@ import type { Card, CardAction, Lang, PlaceDetail, Slots } from "@nuqta/contract
 import { Slots as SlotsSchema } from "@nuqta/contracts";
 import { narrate } from "./narrate";
 import { collectNumbers, extractNumbers, spokenNumbers } from "./numbers";
-import { extractSystemPrompt, lineSystemPrompt, sayPrompt, systemPrompt } from "./prompts/system";
+import { extractSystemPrompt, lineSystemPrompt, salesPrompt, sayPrompt, systemPrompt } from "./prompts/system";
 import { t } from "./prompts/strings";
 import type { StoredMessage } from "./store";
 import { runTool, TOOL_DEFS, type ToolDeps } from "./tools";
@@ -159,6 +159,19 @@ export async function haikuSlots(client: LlmClient, text: string, slots: Slots, 
 }
 
 /** Текст ответа по результату анализа (1–2 предложения, «вы»). Цифра не из результата → undefined (остаётся шаблон). */
+/** Текст КП (amal-patch-02): Sonnet по профилю и тарифам; лишняя цифра — остаётся шаблон. */
+export async function modelSales(client: LlmClient, input: { profile: unknown; offer: unknown }, fallback: string, lang: Lang, signal?: AbortSignal): Promise<string | undefined> {
+  const res = await client.messages.create(
+    { ...replyParams(SONNET, 400), system: salesPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ ...input, draft: fallback }) }] },
+    { signal },
+  );
+  const line = finishedText(res);
+  if (!line) return undefined;
+  const allowed = collectNumbers(input);
+  for (const n of extractNumbers(fallback)) allowed.add(n);
+  return extractNumbers(line).every((n) => allowed.has(n)) ? line : undefined;
+}
+
 export async function modelSay(client: LlmClient, analyzed: unknown, fallback: string, lang: Lang, model: string, signal?: AbortSignal): Promise<string | undefined> {
   const res = await client.messages.create(
     { ...replyParams(model, 200), system: sayPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ result: analyzed, draft: fallback }, withoutIds) }] },

@@ -7,7 +7,7 @@ import { getData, type DataSource } from "@/lib/data";
 import { now } from "@/lib/clock";
 import { flowTurn, type FlowCtx, type FlowResult } from "./flow";
 import type { RateLimiter, TokenBudget } from "../rate-limit";
-import { HAIKU, OPUS, SONNET, haikuSlots, liveTurn, modelSay, modelVerdict, type LlmClient } from "./live";
+import { HAIKU, OPUS, SONNET, haikuSlots, liveTurn, modelSales, modelSay, modelVerdict, type LlmClient } from "./live";
 import type { Geocoder } from "./parse";
 import { getChatStore, type ChatStore } from "./store";
 
@@ -97,7 +97,14 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
   let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
   const model = req.deep ? OPUS : SONNET; // свободный вопрос с инструментами; короткие тексты — Haiku (или Opus при deep)
 
-  if (llm && result.freeform) {
+  if (llm && result.sales) {
+    const s = result.sales;
+    const text = await withTimeout(deps.timeoutMs, (signal) => modelSales(llm, { profile: result.slots.slots.profile ?? {}, offer: s.offer }, result.text, lang, signal));
+    if (text) {
+      usedModel = true;
+      result = { ...result, text };
+    }
+  } else if (llm && result.freeform) {
     // После результата свободный вопрос — Sonnet с инструментами (docs/09 фаза 2).
     const live = await withTimeout(deps.timeoutMs, (signal) => liveTurn(
       llm,

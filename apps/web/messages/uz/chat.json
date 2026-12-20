@@ -96,7 +96,8 @@
     "offer": {
       "title": "Eshik oldida kamera bilan o'lchov",
       "choose": "Tanlash: {label}",
-      "order": "Buyurtmani ochish"
+      "order": "Buyurtmani ochish",
+      "recommended": "Tavsiya"
     },
     "measure": {
       "peak": "cho'qqi {v}",
@@ -153,6 +154,13 @@
       "geoFailed": "Geolokatsiyani aniqlab bo'lmadi. Manzilni yozing.",
       "geoHere": "Mening joylashuvim",
       "photoFailed": "Suratni yuborib bo'lmadi."
+    },
+    "profile": {
+      "label": "Biznes profili",
+      "assumed": "taxmin",
+      "checks": "Kamera nimani tekshiradi",
+      "order": "O'lchovni tanlash",
+      "edit": "Profilni o'zgartirish"
     }
   }
 }
