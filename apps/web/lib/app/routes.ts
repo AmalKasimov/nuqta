@@ -25,6 +25,8 @@ export const routes = {
   passportNew: () => "/passports/new",
   passport: (id: string) => `/passports/${encodeURIComponent(id)}`,
   publicPassport: (token: string) => `/p/${encodeURIComponent(token)}`,
+  /** Профиль: имя, занятие, желаемый формат, язык, очистка истории. */
+  profile: () => "/profile",
 } as const;
 
 /** Внешняя ссылка: точка в Яндекс Картах (pt = долгота,широта). Только чтобы открыть место у себя в навигаторе. */

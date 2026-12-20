@@ -10,10 +10,12 @@ export interface DrawerProps {
   /** Заголовок строкой в шапке. Без него шапки нет: крестик поверх, верх панели отдаётся контенту (сайдбар рисует свой логотип). */
   title?: string;
   children: ReactNode;
+  /** Контент сам раскладывает высоту (фиксированный верх/низ, скролл внутри) — панель не прокручивается целиком. */
+  fill?: boolean;
 }
 
 /** Каркас сайдбара: слева, 86% ширины до 340, скрим, Esc, свайп влево закрывает, фокус возвращается на кнопку меню. */
-export function Drawer({ open, onClose, title, children }: DrawerProps) {
+export function Drawer({ open, onClose, title, children, fill = false }: DrawerProps) {
   const t = useT();
   const reduced = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -72,7 +74,11 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
             ) : (
               <IconButton icon={<CloseIcon />} label={t("drawer.close")} onClick={onClose} className="absolute right-[var(--screen-pad)] top-11 z-10 -mr-2.5" />
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--screen-pad)] pb-6">{children}</div>
+            {fill ? (
+              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--screen-pad)] pb-6">{children}</div>
+            )}
           </motion.div>
         </div>
       )}

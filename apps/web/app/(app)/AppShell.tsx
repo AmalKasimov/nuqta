@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ToastProvider>
         <ShellCtx.Provider value={shell}>
           <Fragment key={generation}>{children}</Fragment>
-          <Drawer open={menu} onClose={shell.closeMenu}>
+          <Drawer open={menu} onClose={shell.closeMenu} fill>
             <Sidebar onNavigate={shell.closeMenu} />
           </Drawer>
         </ShellCtx.Provider>

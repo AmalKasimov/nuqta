@@ -1,17 +1,18 @@
 "use client";
-// S7 — сайдбар (refs/batch/b3-sidebar.png) внутри Drawer из AppShell: «Новая проверка», единый список мест,
-// «Сдаю помещение», RU · UZ. Данные: GET /api/chat/threads + /api/places + /api/measurements, склейка по placeId (+ /api/places/:id: title, areaLine).
+// S7 — сайдбар (refs/batch/b3-sidebar.png) внутри Drawer из AppShell: фиксированный верх («Новая проверка»),
+// прокручиваемый список мест, закреплённый низ («Сдаю помещение», RU / UZ). Данные: GET /api/chat/threads + /api/places + /api/measurements, склейка по placeId (+ /api/places/:id: title, areaLine).
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import type { PlaceDetail } from "@nuqta/contracts";
-import { Button, Skeleton, cx, press, useT } from "@nuqta/ui-kit";
+import { Button, SegmentedControl, Skeleton, cx, press, useT } from "@nuqta/ui-kit";
 import { PlusIcon } from "@/components/icons";
 import { CardEnter } from "@/components/motion";
 import { useMeasurementLabel } from "./useMeasurementLabel";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { useLocaleState } from "@/lib/i18n";
+import { LOCALE_ITEMS } from "@/lib/i18n-locale";
 import { buildRows, type PlaceRow } from "./rows";
 import { resetMain } from "@/components/chat/storage";
 import { useShell } from "@/app/(app)/AppShell";
@@ -70,25 +71,32 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   };
 
   return (
-    <div className="flex min-h-full flex-col">
-      {/* Логотип: текстовый знак токенами (точка-акцент + слово), шапка Drawer отдана сайдбару. */}
-      <div className="flex h-[118px] items-center gap-2.5 pt-7" aria-hidden="true">
-        <span className="size-[22px] shrink-0 rounded-full bg-accent" />
-        <span className="text-[32px] font-bold leading-none tracking-[-0.01em]">{t("measure.sidebar.brand")}</span>
+    <div className="flex h-full min-h-0 flex-col">
+      {/* Верх фиксирован: логотип (текстовый знак токенами), «Новая проверка», заголовок списка. */}
+      <div className="shrink-0 px-[var(--screen-pad)]">
+        <div className="flex h-[104px] items-center gap-2.5 pt-6" aria-hidden="true">
+          <span className="size-[22px] shrink-0 rounded-full bg-accent" />
+          <span className="text-[32px] font-bold leading-none tracking-[-0.01em]">{t("measure.sidebar.brand")}</span>
+        </div>
+        <motion.button
+          type="button"
+          data-block="sb-new"
+          onClick={newCheck}
+          {...press}
+          className="flex h-[56px] w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[18px] font-bold text-accent-ink"
+        >
+          <PlusIcon />
+          {t("measure.sidebar.new")}
+        </motion.button>
+        <h3 id="sb-places-title" className="mt-7 pb-1 text-[22px] font-bold leading-[28px]">{t("measure.sidebar.places")}</h3>
       </div>
-      <motion.button
-        type="button"
-        data-block="sb-new"
-        onClick={newCheck}
-        {...press}
-        className="flex h-[60px] w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[18px] font-bold text-accent-ink"
-      >
-        <PlusIcon />
-        {t("measure.sidebar.new")}
-      </motion.button>
 
-      <h3 id="sb-places-title" className="mt-[34px] text-[22px] font-bold leading-[28px]">{t("measure.sidebar.places")}</h3>
-      <section data-block="sb-places" aria-labelledby="sb-places-title" className="mt-2">
+      {/* Середина: единственная прокручиваемая зона; края списка мягко гаснут. */}
+      <section
+        data-block="sb-places"
+        aria-labelledby="sb-places-title"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--screen-pad)] pb-2 pt-2 [mask-image:linear-gradient(to_bottom,transparent,black_14px,black_calc(100%-16px),transparent)]"
+      >
         {data.state === "loading" && <RowsSkeleton />}
         {data.state === "error" && (
           <div className="flex flex-col items-start gap-3 py-2">
@@ -112,39 +120,41 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         )}
       </section>
 
-      <section data-block="sb-landlord" className="mb-8 mt-8 flex flex-col gap-5">
-        <h3 className="text-[22px] font-bold leading-[30px]">{t("measure.sidebar.landlordTitle")}</h3>
+      {/* Низ закреплён: тонкая линия, блок арендодателя, язык. */}
+      <div className="shrink-0 border-t border-line px-[var(--screen-pad)] pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
         <motion.button
           type="button"
+          data-block="sb-landlord"
           onClick={landlord}
           {...press}
-          className="flex min-h-[78px] items-center gap-4 rounded-card bg-accent-soft p-3 text-left"
+          className="flex w-full items-center gap-3.5 rounded-card bg-accent-soft p-3 pr-4 text-left"
         >
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-row bg-surface text-accent">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-row bg-surface text-accent">
             <HouseIcon />
           </span>
-          <span className="text-[17px] font-bold leading-snug">{passportId ? t("measure.sidebar.landlordOpen") : t("measure.sidebar.landlordCta")}</span>
-        </motion.button>
-      </section>
-
-      <div data-block="sb-lang" className="mt-auto flex items-center" role="group" aria-label={t("measure.sidebar.lang")}>
-        {(["ru", "uz"] as const).map((l, i) => (
-          <span key={l} className="flex items-center">
-            {i > 0 && <span className="px-1 text-ink-3" aria-hidden="true">·</span>}
-            <button
-              type="button"
-              aria-pressed={locale === l}
-              onClick={() => setLocale(l)}
-              className={cx("min-h-11 min-w-11 rounded-pill px-2 text-[16px] font-medium transition-colors duration-150 active:scale-[0.97]", locale === l ? "text-ink" : "text-ink-3")}
-            >
-              {l.toUpperCase()}
-            </button>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[13px] font-medium leading-tight text-accent-ink">{t("measure.sidebar.landlordTitle")}</span>
+            <span className="text-[16px] font-bold leading-snug">{passportId ? t("measure.sidebar.landlordOpen") : t("measure.sidebar.landlordCta")}</span>
           </span>
-        ))}
+          <ChevronIcon />
+        </motion.button>
+
+        <div data-block="sb-lang" className="mt-4 flex items-center justify-between gap-3">
+          <span className="text-[15px] text-ink-2">{t("measure.sidebar.lang")}</span>
+          <SegmentedControl
+            ariaLabel={t("measure.sidebar.lang")}
+            fullWidth={false}
+            items={LOCALE_ITEMS}
+            value={locale}
+            onChange={setLocale}
+            className="w-[128px]"
+          />
+        </div>
       </div>
     </div>
   );
 }
+
 
 function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
   const t = useT();
@@ -183,5 +193,11 @@ function RowsSkeleton() {
 const HouseIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z" />
+  </svg>
+);
+
+const ChevronIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-accent-ink">
+    <path d="m9 6 6 6-6 6" />
   </svg>
 );
