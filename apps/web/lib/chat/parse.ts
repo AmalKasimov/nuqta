@@ -106,7 +106,7 @@ export function nominatimSuggest(fetchFn: typeof fetch = fetch, base = "https://
     const q = query.trim().toLowerCase();
     const hit = cache.get(q);
     if (hit) return hit;
-    const url = `${base}/search?format=jsonv2&addressdetails=1&limit=3&countrycodes=uz&viewbox=69.1,41.42,69.45,41.18&bounded=1&q=${encodeURIComponent(query)}`;
+    const url = `${base}/search?format=jsonv2&addressdetails=1&limit=3&countrycodes=uz&${TASHKENT_BOX}&q=${encodeURIComponent(addressVariants(query)[1] ?? query)}`;
     const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return [];
     const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> }[];
@@ -124,19 +124,40 @@ export function nominatimSuggest(fetchFn: typeof fetch = fetch, base = "https://
   };
 }
 
+const TASHKENT_BOX = "viewbox=69.1,41.42,69.45,41.18&bounded=1";
+
+/**
+ * Варианты запроса для Nominatim: как написал человек, затем без «улица»/«ул.», с номером переулка впереди
+ * («2-я улица Катартал» → «2 Катартал»), с буквой дома слитно («38 а» → «38а») и, наконец, без буквы.
+ */
+export function addressVariants(query: string): string[] {
+  const base = query.replace(/\s+/g, " ").trim();
+  const n = base
+    .replace(/(^|[\s,])(улица|ул\.?|проспект|пр-т|переулок|пер\.?|кўчаси|ko[ʻ'’]?chasi|street|st\.?)(?=[\s,]|$)/giu, "$1")
+    .replace(/(\d+)\s*-?\s*(?:я|й|ая|ый|ий|ой)(?=\s)/giu, "$1")
+    .replace(/(\d+)\s+([а-яa-z])(?=\s*$|\s*,)/giu, "$1$2")
+    .replace(/[\s,]+/g, " ").trim();
+  const noLetter = n.replace(/(\d+)[а-яa-z](?=\s*$)/iu, "$1");
+  const noPrefix = n.replace(/^\d+\s+(?=\D)/u, "");
+  return [...new Set([base, n, noPrefix, noLetter, noLetter.replace(/^\d+\s+(?=\D)/u, "")])].filter(Boolean);
+}
+
 export function nominatimGeocoder(fetchFn: typeof fetch = fetch, base = "https://nominatim.openstreetmap.org"): Geocoder {
   return async (query) => {
-    const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uz&q=${encodeURIComponent(`${query}, Tashkent`)}`;
-    const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> }[];
-    const row = rows[0];
-    if (!row?.display_name) return null;
-    const a = row.address ?? {};
-    const lat = Number(row.lat), lon = Number(row.lon);
-    return {
-      displayName: row.display_name, district: a.city_district ?? a.suburb ?? a.county,
-      ...(Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : {}),
-    };
+    for (const q of addressVariants(query).slice(0, 3)) {
+      const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uz&${TASHKENT_BOX}&q=${encodeURIComponent(q)}`;
+      const res = await fetchFn(url, { headers: { "user-agent": "nuqta-hackathon/0.1" }, signal: AbortSignal.timeout(5000) });
+      if (!res.ok) return null;
+      const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> }[];
+      const row = rows[0];
+      if (!row?.display_name) continue;
+      const a = row.address ?? {};
+      const lat = Number(row.lat), lon = Number(row.lon);
+      return {
+        displayName: row.display_name, district: a.city_district ?? a.suburb ?? a.county,
+        ...(Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : {}),
+      };
+    }
+    return null;
   };
 }
