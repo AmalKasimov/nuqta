@@ -9,6 +9,7 @@ import { handleChat, handleHistory, handleParse } from "./handler";
 import { modelVerdict, type LlmClient } from "./live";
 import { collectNumbers, extractNumbers, ungroundedNumbers } from "./numbers";
 import { parseRequest, type Geocoder } from "./parse";
+import { extractRules } from "./interview";
 import { createMemoryStore } from "./store";
 import type { ChatDeps } from "./turn";
 
@@ -130,6 +131,51 @@ describe("интервью без модели (фолбэк = демо)", () =>
     const q = r.cards[0]!;
     expect(q.type === "question" && q.slot).toBe("format");
     expect(q.type === "question" && q.options.some((o) => o.value === "other")).toBe(false);
+  });
+
+  it("формат: один названный — главнее прежнего, несколько — с учётом «не X»", () => {
+    expect(extractRules("а ресторан?", { format: "coffee" }).format).toBe("other");
+    expect(extractRules("а если аптека", { format: "coffee" }).format).toBe("pharmacy");
+    expect(extractRules("не кофейня, а аптека", {}).format).toBe("pharmacy");
+    expect(extractRules("не кофейня, а аптека", { format: "coffee" }).format).toBe("pharmacy");
+    expect(extractRules("кофейня или аптека", { format: "lavash" }).format).toBe("lavash"); // два варианта — не гадаем
+    expect(extractRules("кофейня или аптека", {}).format).toBe("coffee");
+  });
+
+  it("салона нет среди кнопок формата: не предлагаем то, что не считаем", async () => {
+    const r = await client(mkDeps(), "chips").send("хочу открыть своё дело");
+    const q = r.cards[0]!;
+    if (q.type !== "question") throw new Error(q.type);
+    expect(q.options.map((o) => o.label)).not.toContain("Салон красоты");
+    expect(q.options.filter((o) => o.value === "other")).toHaveLength(1);
+  });
+
+  it("после результата «ресторан у метро Ойбек» — новый запрос (формат other, Миробад), а не старая карточка", async () => {
+    const asked: string[] = [];
+    const geocode: Geocoder = async (q) => {
+      asked.push(q);
+      return /ойбек/i.test(q) ? { displayName: "Oybek metrosi, Mirobod Tumani, Toshkent", district: "Mirobod Tumani", lat: 41.296, lon: 69.27 } : null;
+    };
+    const c = client(mkDeps({ geocode }), "oybek");
+    const r1 = await c.send("кофейня на Чиланзаре, аренда до $700");
+    expect(r1.cards.map((x) => x.type)).toEqual(["parsed", "shortlist"]);
+    const r2 = await c.send("Хочу открыть ресторан в районе метро ойбек");
+    expect(asked).toContain("метро ойбек");
+    expect(r2.cards.map((x) => x.type)).not.toContain("place");
+    const q = r2.cards[0]!;
+    if (q.type !== "question") throw new Error(q.type);
+    expect(q.slot).toBe("format");
+    expect(q.text).toBe("Пока считаем кофейни, фастфуд, минимаркеты и аптеки. Какой из них ближе?");
+    expect(r2.slots.slots).toMatchObject({ format: "other", area: ["Mirobod"] });
+  });
+
+  it("первое сообщение «ресторан в районе метро ойбек» — район из ориентира, без «не нашёл адрес»", async () => {
+    const geocode: Geocoder = async (q) => /ойбек/i.test(q) ? { displayName: "Oybek metrosi", district: "Mirobod Tumani", lat: 41.296, lon: 69.27 } : null;
+    const r = await client(mkDeps({ geocode }), "oybek-fresh").send("Хочу открыть ресторан в районе метро ойбек");
+    const q = r.cards[0]!;
+    expect(q.type === "question" && q.slot).toBe("format");
+    expect(r.slots.slots).toMatchObject({ format: "other", area: ["Mirobod"] });
+    expect(r.slots.slots.mode ?? "pick").toBe("pick");
   });
 
   it("v7 дальше: место → предложение замера с ценами → дата кнопкой → перемотка → результат", async () => {

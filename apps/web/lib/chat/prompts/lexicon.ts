@@ -14,7 +14,7 @@ export const DISTRICTS: { name: string; re: RegExp }[] = [
   { name: "Yunusobod", re: /юнусабад|юнусобод|yunusobod|yunusabad/i },
   { name: "Mirzo Ulugbek", re: /мирзо[\s-]*улугбек|mirzo[\s-]*ulug/i },
   { name: "Yakkasaroy", re: /яккасарай|yakkasaroy/i },
-  { name: "Shayhontohur", re: /шайхантахур|шайхонтохур|shayxontohur|shaykhantakhur/i },
+  { name: "Shayhontohur", re: /шайхантахур|шайхонтохур|shayxontohur|shayhontohur|shaykhantakhur/i },
   { name: "Mirobod", re: /миробад|mirobod|mirabad/i },
   { name: "Olmazor", re: /алмазар|олмазор|olmazor|almazar/i },
   { name: "Sergeli", re: /сергели|sergeli/i },

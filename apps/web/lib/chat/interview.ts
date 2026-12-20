@@ -80,6 +80,23 @@ export function applyAnswer(slots: Slots, slot: string, value: string): Slots {
   return s;
 }
 
+const NEGATED_RE = /(?:^|[\s,(])(?:не|нет|без)\s+$/i;
+/** Форматы, названные в тексте, в порядке упоминания; «не X» / «X emas» — не в счёт. */
+export function namedFormats(text: string): (Format | "other")[] {
+  const rules = [
+    ...(Object.keys(FORMAT_WORDS) as Format[]).map((f) => ({ re: FORMAT_WORDS[f], value: f as Format | "other" })),
+    ...FORMAT_EXTRA.map((x) => ({ re: x.re, value: x.value as Format | "other" })),
+  ];
+  const hits: { at: number; value: Format | "other" }[] = [];
+  for (const r of rules) {
+    const m = new RegExp(r.re.source, r.re.flags.replace("g", "")).exec(text);
+    if (!m) continue;
+    const negated = NEGATED_RE.test(text.slice(0, m.index)) || /^\p{L}*\s+emas/iu.test(text.slice(m.index));
+    if (!negated) hits.push({ at: m.index, value: r.value });
+  }
+  return [...new Set(hits.sort((a, b) => a.at - b.at).map((h) => h.value))];
+}
+
 /** Извлечение правилами. pending — слот, о котором спрашивали последним (число без слов «аренда» относим к нему). */
 export function extractRules(text: string, slots: Slots, pending?: string): Slots {
   const s: Slots = { ...slots };
@@ -87,8 +104,11 @@ export function extractRules(text: string, slots: Slots, pending?: string): Slot
     if (MODE_WORDS.landlord.test(text)) s.mode = "landlord";
     else if (MODE_WORDS.address.test(text)) s.mode = "address";
   }
-  const fmt = (Object.keys(FORMAT_WORDS) as Format[]).find((f) => FORMAT_WORDS[f].test(text)) ?? FORMAT_EXTRA.find((x) => x.re.test(text))?.value;
-  if (fmt && (s.format === undefined || s.format === "other")) s.format = fmt as Format | "other";
+  // Названные форматы без отрицаемых («не кофейня, а аптека» → аптека). Один — человек сменил бизнес
+  // («а если ресторан?») и он главнее прежнего; несколько — не гадаем, прежний формат не трогаем.
+  const named = namedFormats(text);
+  const fmt = named[0];
+  if (fmt && (s.format === undefined || s.format === "other" || named.length === 1)) s.format = fmt;
   const districts = detectDistricts(text);
   if (districts.length) s.area = districts;
   else if (ANY_AREA_RE.test(text) && (pending === "area" || !s.area)) s.area = "any";

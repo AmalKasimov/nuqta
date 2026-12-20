@@ -4,7 +4,7 @@ import { cx, press, useT } from "@nuqta/ui-kit";
 import type { Card } from "@nuqta/contracts";
 import { CardEnter } from "@/components/motion";
 import { useChatActions } from "../ChatActions";
-import { ScissorsIcon, optionIcon } from "../icons";
+import { optionIcon } from "../icons";
 
 type Q = Extract<Card, { type: "question" }>;
 
@@ -23,9 +23,7 @@ export function QuestionCard({ card, active, showHeading, showStop }: { card: Q;
       {active && card.options.length > 0 && (
         <div data-block="chips" className={cx("grid gap-2.5", grid ? "grid-cols-2" : "grid-cols-1")}>
           {card.options.map((o, i) => {
-            // два ответа «other» (салон красоты, другое): у первого — ножницы
-            const twin = o.value === "other" && card.options.slice(i + 1).some((x) => x.value === "other");
-            const icon = twin ? <ScissorsIcon /> : optionIcon(card.slot, o.value, o.icon);
+            const icon = optionIcon(card.slot, o.value, o.icon);
             return (
               <CardEnter key={`${o.value}-${i}`} index={i}>
                 <motion.button

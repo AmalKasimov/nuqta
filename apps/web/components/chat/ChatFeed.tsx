@@ -32,7 +32,7 @@ export const ChatFeed = forwardRef<HTMLDivElement, ChatFeedProps>(function ChatF
     <div ref={ref} className="flex flex-col gap-5" aria-live="polite" aria-busy={messages.some((m) => m.streaming)}>
       {messages.map((m) =>
         m.role === "user" ? (
-          <CardEnter key={m.id} className="flex justify-end">
+          <CardEnter key={m.id} className="flex justify-end" appear={!!m.live}>
             {m.image ? (
               <figure data-block="user-photo" className="flex max-w-[60%] flex-col items-end gap-1.5">
                 <img src={m.image} alt={m.text} className="max-h-64 w-auto rounded-card rounded-br-[8px] object-cover" />
@@ -70,7 +70,7 @@ function BotMessage({ m, last, analyzing, collecting, onRetry, demoLabel, onReve
   const cards = (
     <>
       {m.cards.map((c, i) => (
-        <CardEnter key={c.id} index={i}>
+        <CardEnter key={c.id} index={i} appear={live}>
           <div
             data-block={`card-${c.type}`}
             className={revealClass}

@@ -207,7 +207,7 @@ export function MainChat() {
       const img = await shrinkPhoto(file);
       setMessages((ms) => [
         ...ms,
-        { id: crypto.randomUUID(), role: "user", text: t("chat.attach.photoCaption"), cards: [], image: img.url },
+        { id: crypto.randomUUID(), role: "user", text: t("chat.attach.photoCaption"), cards: [], image: img.url, live: true },
         { id: botId, role: "bot", text: "", cards: [], streaming: true, live: true },
       ]);
       toBottom();

@@ -15,7 +15,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
   ru: {
     format: { text: "Какой бизнес открываете?", options: [
       { label: "Кофейня", value: "coffee" }, { label: "Фастфуд", value: "lavash" }, { label: "Минимаркет", value: "minimarket" },
-      { label: "Аптека", value: "pharmacy" }, { label: "Салон красоты", value: "other" }, { label: "Другое", value: "other" },
+      { label: "Аптека", value: "pharmacy" }, { label: "Другое", value: "other" },
     ] },
     formatOther: "Пока считаем кофейни, фастфуд, минимаркеты и аптеки. Какой из них ближе?",
     area: { text: "Где ищете?", options: [
@@ -44,7 +44,7 @@ export const INTERVIEW: Record<Lang, Dict> = {
   uz: {
     format: { text: "Qanday biznes ochyapsiz?", options: [
       { label: "Qahvaxona", value: "coffee" }, { label: "Fastfud", value: "lavash" }, { label: "Minimarket", value: "minimarket" },
-      { label: "Dorixona", value: "pharmacy" }, { label: "Go'zallik saloni", value: "other" }, { label: "Boshqa", value: "other" },
+      { label: "Dorixona", value: "pharmacy" }, { label: "Boshqa", value: "other" },
     ] },
     formatOther: "Hozircha qahvaxona, fastfud, minimarket va dorixonalarni hisoblaymiz. Qaysi biri yaqinroq?",
     area: { text: "Qayerdan qidiryapsiz?", options: [
@@ -80,6 +80,8 @@ export const MODE_WORDS = {
 export const FORMAT_EXTRA: { re: RegExp; value: string }[] = [
   { re: /фаст[\s-]?фуд|fast[\s-]?food|fastfud|шаурм|донер|бургер/i, value: "lavash" },
   { re: /салон|барбер|парикмах|маникюр|saloni|sartarosh/i, value: "other" },
+  // Форматы, которые мы не считаем: честно говорим об этом, а не подставляем кофейню.
+  { re: /ресторан|restoran|restaurant|столов|чайхан|choyxona|oshxona/i, value: "other" },
 ];
 export const SQM_RE = /(\d{2,4})\s*(?:м²|м2|кв\.?\s*м|квадрат|m²|m2|kv)/i;
 export const HOURS_WORDS: { re: RegExp; value: "morning" | "day" | "evening" | "24h" }[] = [

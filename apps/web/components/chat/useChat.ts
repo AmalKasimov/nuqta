@@ -105,7 +105,7 @@ export function useChat(opts: UseChatOptions) {
       const hasHistory = msgsRef.current.some((m) => m.role === "bot" && !m.error);
       setMessages((ms) => {
         const out = [...ms];
-        if (text) out.push({ id: uid(), role: "user", text, cards: [] });
+        if (text) out.push({ id: uid(), role: "user", text, cards: [], live: true });
         out.push({ id: botId, role: "bot", text: "", cards: [], streaming: true, live: true, big });
         return out;
       });
