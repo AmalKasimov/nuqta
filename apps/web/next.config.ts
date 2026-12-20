@@ -16,6 +16,7 @@ const DATA_FILES = [
 // tiles.openfreemap.org (fetch → connect-src, картинки → img-src), воркер свой (/maplibre/*.mjs) и blob: для старых сборок.
 // Скрипты Next (гидратация) инлайновые → 'unsafe-inline'; 'unsafe-eval' только в dev (React Refresh).
 const TILES = "https://tiles.openfreemap.org";
+const TELEGRAM_FRAMES = "https://web.telegram.org https://*.web.telegram.org https://telegram.org https://*.telegram.org https://t.me";
 const dev = process.env.NODE_ENV !== "production";
 const CSP = [
   "default-src 'self'",
@@ -27,17 +28,19 @@ const CSP = [
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "media-src 'self' blob:",
-  "frame-ancestors 'none'",
+  // Telegram Mini App (docs/10 §B) открывает нас во фрейме веб-клиентов Telegram; остальным встраивание запрещено.
+  `frame-ancestors 'self' ${TELEGRAM_FRAMES}`,
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
 ].join("; ");
 const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: CSP },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" },
+  // X-Frame-Options не шлём: DENY ломает мини-апп, а frame-ancestors в CSP его заменяет.
+  // Микрофон — диктовка в поле ввода (Web Speech), геопозиция — «+ → моё место», камера — фото помещения.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self)" },
 ];
 
 const config: NextConfig = {

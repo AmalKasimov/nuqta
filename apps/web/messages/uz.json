@@ -20,7 +20,9 @@
       "placeholderAddress": "Manzilni kiriting…",
       "add": "Qoʻshish",
       "mic": "Ovozli kiritish",
-      "send": "Yuborish"
+      "send": "Yuborish",
+      "micDenied": "Mikrofonga ruxsat yoʻq. Brauzer sozlamalarida ruxsat bering yoki matn bilan yozing.",
+      "micFailed": "Nutqni aniqlab boʻlmadi. Yana urinib koʻring yoki matn bilan yozing."
     },
     "title": "Ijaradan oldin joyni tekshiramiz",
     "demo": "demo"
