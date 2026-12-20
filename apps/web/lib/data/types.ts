@@ -13,12 +13,14 @@ export interface DataSource {
   compare(ids: string[], format?: Format, lang?: Lang): Promise<CompareResponse>;
   getMeasureOptions(placeId: string, lang?: Lang): Promise<MeasureOptionsResponse>;
   orderMeasurement(sessionId: string, req: OrderMeasurementRequest): Promise<OrderMeasurementResponse>;
-  getMeasurement(id: string, lang?: Lang): Promise<MeasurementDetail>;
+  /** sessionId задан — чужой заказ = not_found (демо-замеры видны всем). Не задан — без проверки (внутренние вызовы чата). */
+  getMeasurement(id: string, lang?: Lang, sessionId?: string): Promise<MeasurementDetail>;
   /** Демо «перемотать»: заказ этой сессии заполняется синтетикой (demo: true) и получает статус done. */
   simulateMeasurement(sessionId: string, id: string, lang?: Lang): Promise<MeasurementDetail>;
   listMeasurements(sessionId: string, lang?: Lang): Promise<MeasurementsListResponse>;
   listPlaces(sessionId: string, lang?: Lang): Promise<PlaceTeaser[]>;
   startPassport(sessionId: string, req: StartPassportRequest): Promise<StartPassportResponse>;
-  getPassport(id: string, lang?: Lang): Promise<PassportDetail>;
+  /** sessionId задан — паспорт другой сессии = not_found. Не задан — без проверки (внутренние вызовы чата). */
+  getPassport(id: string, lang?: Lang, sessionId?: string): Promise<PassportDetail>;
   getPublicPassport(token: string, lang?: Lang): Promise<PublicPassport>;
 }

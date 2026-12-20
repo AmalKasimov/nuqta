@@ -21,4 +21,17 @@ describe.each(modes)("POST /api/shortlists [%s]", (mode) => {
     expect(res.status).toBe(400);
     ApiError.parse(await res.json());
   });
+
+  it("rate limit: per session, plus an IP ceiling across rotated session ids", async () => {
+    const { WRITE_LIMITS } = await import("@/lib/rate-limit");
+    const L = WRITE_LIMITS.shortlists;
+    const req = (sid: string, ip: string) => post("/api/shortlists", { format: "coffee", districts: ["Chilonzor"] }, { "x-session-id": sid, "x-forwarded-for": ip });
+    for (let i = 0; i < L.session.limit; i++) expect((await route.POST(req("sl-a", "192.0.2.1"))).status).toBe(200);
+    const r = await route.POST(req("sl-a", "192.0.2.1"));
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe(String(L.session.windowS));
+    expect((await route.POST(req("sl-b", "192.0.2.1"))).status).toBe(200);
+    for (let i = 0; i < L.ip.limit; i++) await route.POST(req(`rot-${i}`, "192.0.2.2"));
+    expect((await route.POST(req("rot-new", "192.0.2.2"))).status).toBe(429);
+  }, 60_000);
 });

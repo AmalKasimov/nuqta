@@ -388,7 +388,8 @@ export const PassportDetail = PassportSummary.extend({
 });
 export type PassportDetail = z.infer<typeof PassportDetail>;
 /** GET /api/p/:token — публичная версия, без запросов арендаторов. */
-export const PublicPassport = PassportDetail.omit({ requests: true });
+/** Публичная версия по токену: без запросов арендаторов и без passportId (id открывает приватный паспорт; изменено 20.12, аудит п. 2). */
+export const PublicPassport = PassportDetail.omit({ requests: true, passportId: true });
 export type PublicPassport = z.infer<typeof PublicPassport>;
 
 // ---------- Вторичные экраны ----------

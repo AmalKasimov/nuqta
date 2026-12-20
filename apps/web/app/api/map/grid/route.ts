@@ -10,6 +10,6 @@ export async function GET(req: Request): Promise<Response> {
     const format = formatParam(new URL(req.url)) ?? "coffee";
     return new Response(JSON.stringify(await buildGrid(format)), { headers: { "content-type": "application/geo+json", "cache-control": GEO_CACHE } });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

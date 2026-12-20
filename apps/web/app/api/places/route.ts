@@ -9,6 +9,6 @@ export async function GET(req: Request): Promise<Response> {
   try {
     return Response.json(await getData().listPlaces(sessionFor(req), langParam(new URL(req.url))));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

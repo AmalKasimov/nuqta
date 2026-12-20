@@ -12,6 +12,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const raw = req.headers.get("content-length") === "0" ? {} : await readJson(req).catch(() => ({}));
     return Response.json(await getData().simulateMeasurement(sessionId, id, langBody(raw)));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

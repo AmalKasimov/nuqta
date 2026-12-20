@@ -11,6 +11,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const url = new URL(req.url);
     return Response.json(await getData().getPlace(id, formatParam(url), langParam(url)));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

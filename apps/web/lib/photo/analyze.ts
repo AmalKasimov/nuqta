@@ -1,11 +1,11 @@
 // Фото помещения → разбор словами (Claude Sonnet, vision). Цифр модель не даёт: числа у нас только из данных с источником.
 import { PhotoRequest, type Lang } from "@nuqta/contracts";
-import { clientIpKey, type RateLimiter } from "@/lib/rate-limit";
+import { clientIpKey, sessionFromCookie, WRITE_LIMITS, type RateLimiter } from "@/lib/rate-limit";
 import { replyParams, HAIKU, type LlmClient } from "@/lib/chat/live";
 import { STRINGS } from "@/lib/chat/prompts/strings";
 
-/** Фото дороже текста: 10 разборов за 10 минут с одного IP. */
-export const PHOTO_LIMIT = { limit: 10, windowS: 600 } as const;
+/** Фото дороже текста: 10 разборов за 10 минут на сессию, потолок по IP (WRITE_LIMITS.photo). */
+export const PHOTO_LIMIT = WRITE_LIMITS.photo.session;
 
 const SYSTEM: Record<Lang, string> = {
   ru: `Ты помогаешь малому бизнесу в Ташкенте оценить помещение до аренды по фотографии.
@@ -50,7 +50,16 @@ export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Respon
   if (!parsed.success) return err("bad_request", ERR[lang].bad, 400);
   if (!deps.llm) return err("no_model", ERR[lang].noModel, 503);
   if (deps.limiter) {
-    const r = await deps.limiter.hit(`photo:${clientIpKey(req)}`, PHOTO_LIMIT.limit, PHOTO_LIMIT.windowS).catch(() => ({ allowed: true, retryAfterS: 0 }));
+    const open = { allowed: true, retryAfterS: 0 };
+    const cookie = sessionFromCookie(req);
+    // Сессия: cookie nuqta_sid, иначе x-session-id; без обеих — все такие запросы с IP считаются одной сессией.
+    const sid = !cookie.isNew ? cookie.sid : req.headers.get("x-session-id") ?? `nosid:${clientIpKey(req)}`;
+    const ip = WRITE_LIMITS.photo.ip;
+    const rs = await Promise.all([
+      deps.limiter.hit(`photo:sid:${sid}`, PHOTO_LIMIT.limit, PHOTO_LIMIT.windowS).catch(() => open),
+      deps.limiter.hit(`photo:${clientIpKey(req)}`, ip.limit, ip.windowS).catch(() => open),
+    ]);
+    const r = rs.find((x) => !x.allowed) ?? open;
     if (!r.allowed) return err("rate_limited", ERR[lang].rate.replace("{min}", String(Math.ceil(r.retryAfterS / 60))), 429, { "retry-after": String(r.retryAfterS) });
   }
   const { image, mediaType, format } = parsed.data;

@@ -12,6 +12,6 @@ export async function GET(req: Request): Promise<Response> {
     if (ids.length < 2) throw new DataError("bad_request", "ids must list at least 2 place ids, comma-separated");
     return Response.json(await getData().compare(ids, formatParam(url), langParam(url)));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, req);
   }
 }

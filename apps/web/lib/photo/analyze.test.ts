@@ -33,4 +33,16 @@ describe("POST /api/photo", () => {
     for (let i = 0; i < 11; i++) last = (await handlePhoto(req({ image: img, mediaType: "image/png" }), { llm, limiter })).status;
     expect(last).toBe(429);
   });
+  it("лимит по сессии: одна сессия упирается в 10, соседняя за тем же IP идёт дальше; потолок по IP общий", async () => {
+    const limiter = createMemoryLimiter(() => 0);
+    const { llm } = fakeLlm("ok");
+    const withSid = (sid: string) => new Request("http://x/api/photo", {
+      method: "POST", body: JSON.stringify({ image: img, mediaType: "image/png" }), headers: { "x-forwarded-for": "9.9.9.9", "x-session-id": sid },
+    });
+    for (let i = 0; i < 10; i++) expect((await handlePhoto(withSid("a"), { llm, limiter })).status).toBe(200);
+    expect((await handlePhoto(withSid("a"), { llm, limiter })).status).toBe(429);
+    expect((await handlePhoto(withSid("b"), { llm, limiter })).status).toBe(200);
+    for (let i = 0; i < 60; i++) await handlePhoto(withSid(`s${i}`), { llm, limiter });
+    expect((await handlePhoto(withSid("fresh"), { llm, limiter })).status).toBe(429);
+  });
 });

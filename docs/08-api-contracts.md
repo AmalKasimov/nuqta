@@ -86,7 +86,7 @@ type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure
 - `POST /api/measurements/:id/simulate` (демо, только заказ своей сессии) → `MeasurementDetail` со статусом `done`, синтетика, `demo: true`.
 - `GET /api/places?sessionId=` → сохранённые места `PlaceTeaser[]`.
 - `GET /api/measurements?sessionId=` → `{ items: { measurementId, placeTitle, day, days, status: "scheduled" | "running" | "done" | "offline" }[] }`.
-- `GET /api/passports/:id` → `PassportDetail`; `GET /api/p/:token` → публичная версия (без запросов арендаторов).
+- `GET /api/passports/:id` → `PassportDetail` (только для сессии-владельца по `x-session-id`, иначе 404); `GET /api/p/:token` → публичная версия (без запросов арендаторов и без `passportId`) — изменено 20.12 (аудит).
 
 ```ts
 type PlaceDetail = {
@@ -135,3 +135,12 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 - Новая карточка `business_profile {profile: {title, facts[{key,label,value,assumed?}], audienceHint, whatCameraChecks[≤3], actions}}`. Клиент неизвестные типы карточек игнорирует.
 - `measure_offer` + `pitch?: string[≤3]` (почему этот тариф) и `measurementId?` — предложение продлить уже идущий замер; кнопка → `order_measure {placeId, measurementId, extendToDays: 7}`.
 - Демо-замер на 3 дня с флагом — только будни (`hourly.weekend` = null).
+
+### Аудит безопасности 20.12 — изменено 20.12 (аудит)
+- `PublicPassport` = `PassportDetail` без `requests` и без `passportId` (id открывал приватный паспорт). Фронт его не использовал. Факт «Площадь» в паспорте: `source.id = "landlord"` (раньше `landlord-session-<sid>` — утечка сессии владельца).
+- `GET /api/passports/:id` и `GET /api/measurements/:id` проверяют `x-session-id`: чужой паспорт/заказ → 404. Демо-замеры видны всем. Фронт уже шлёт заголовок.
+- `shareToken` новых паспортов — 128 бит, base64url, 22 символа. Старые 8-символьные токены продолжают работать.
+- Ошибки REST: `{ error: { code, message } }`, `code` — snake_case, `message` — из словаря на языке запроса (`lang` в теле или `?lang=`), без сырых текстов zod/Supabase. Коды: `bad_request`, `bad_date`, `min_days` (было `MIN_DAYS`), `not_found`, `rate_limited` (429 + `Retry-After`), `not_configured`, `internal`.
+- `POST /api/measurements`: несуществующая дата (2026-02-30), дата раньше сегодняшней по Ташкенту или дальше года → 400 `bad_date`; срок, которого нет в текущих тарифах (с SALES_BOT — меньше 3 дней) → 400 `min_days`.
+- Лимиты записи (по `x-session-id` + потолок по IP), превышение → 429 `rate_limited`: `/api/shortlists` 30/10 мин, `/api/passports` 5/10 мин, `/api/measurements` 10/10 мин, `/api/photo` 10/10 мин (сессия — cookie `nuqta_sid` или `x-session-id`); `/api/p/:token` — 60/мин с IP.
+- Чат: запросы без cookie `nuqta_sid` считаются вместе по IP (60/10 мин); `deep` — 5 ходов в час на сессию и только с cookie, сверх — ход на Haiku (формат ответа тот же). Дневной бюджет токенов резервируется до хода.
