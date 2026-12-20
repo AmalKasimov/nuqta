@@ -7,6 +7,7 @@ import { FormatIcon, MapPinIcon, PeopleIcon } from "./icons";
 import { ScoreBar } from "./ScoreBar";
 import { placeAddress } from "./address";
 import { formatNumber } from "./format";
+import { yandexMapsUrl } from "@/lib/app/routes";
 
 /** Шапка шторки (видна в peek): формат, «Оценка N из 100», полный адрес. Высота фиксирована — скелетон той же высоты. */
 export const SHEET_HEADER_H = 102;
@@ -32,7 +33,18 @@ export function PlaceSheetHeader({ place, formatLabel }: { place: PlaceDetail | 
         <span className="inline-flex h-7.5 items-center rounded-pill bg-accent-soft px-3 text-[15px] tabular-nums text-ink">{t("place.score", { n: place.score })}</span>
       </div>
       <h2 className="mt-3 truncate text-[24px] font-bold leading-[1.25]">{a.line1}</h2>
-      {a.line2 && <p className="mt-0.5 truncate text-[16px] leading-snug text-ink-2">{a.line2}</p>}
+      <div className="mt-0.5 flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-[16px] leading-snug text-ink-2">{a.line2}</p>
+        <a
+          href={yandexMapsUrl(place.lat, place.lon)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-block="yandex-link"
+          className="shrink-0 text-[15px] font-medium text-accent-ink underline decoration-1 underline-offset-4"
+        >
+          {t("place.sheet.yandex")}
+        </a>
+      </div>
     </div>
   );
 }

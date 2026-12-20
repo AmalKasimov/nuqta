@@ -25,3 +25,8 @@ export const routes = {
   passport: (id: string) => `/passports/${encodeURIComponent(id)}`,
   publicPassport: (token: string) => `/p/${encodeURIComponent(token)}`,
 } as const;
+
+/** Внешняя ссылка: точка в Яндекс Картах (pt = долгота,широта). Только чтобы открыть место у себя в навигаторе. */
+const YANDEX_MAPS = "https://yandex.uz/maps/";
+export const yandexMapsUrl = (lat: number, lon: number) =>
+  `${YANDEX_MAPS}?pt=${lon.toFixed(6)},${lat.toFixed(6)}&z=17&l=map`;

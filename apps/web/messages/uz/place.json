@@ -34,7 +34,8 @@
       "order": "O‘lchovga buyurtma",
       "checkFlow": "Oqimni kamera bilan tekshirish",
       "more": "Batafsil",
-      "list": "Yaqinida"
+      "list": "Yaqinida",
+      "yandex": "Yandex Xaritalar ↗"
     },
     "order": {
       "title": "Kamera bilan o‘lchov",
