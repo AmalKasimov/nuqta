@@ -7,7 +7,6 @@ import { useT } from "@nuqta/ui-kit";
 import { Pulse } from "@/components/motion";
 import { boxesAt, countAt, crossingTimes, crossings, type Box, type Clip, type Counts } from "./clip";
 
-const VIDEO_SRC = "/demo/live-blurred.mp4";
 /** Сколько секунд бокс подсвечен после пересечения линии. */
 const FLASH_S = 0.6;
 /** Самый большой шаг часов за кадр: после фона вкладки запись и счётчик не прыгают рывком. */
@@ -121,18 +120,10 @@ export function LiveFrame({
     countsRef.current = onCounts;
   }, [onCounts]);
 
-  // Заблюренный ролик необязателен: есть файл — показываем, нет — остаёмся в «схеме».
+  // Заблюренный ролик необязателен: его путь задаёт live-boxes.json (поле video); нет поля — «схема», без лишних запросов.
   useEffect(() => {
-    if (reduced) return;
-    let alive = true;
-    fetch(VIDEO_SRC, { method: "HEAD" }).then(
-      (r) => alive && r.ok && (r.headers.get("content-type") ?? "").startsWith("video/") && setVideo(true),
-      () => {},
-    );
-    return () => {
-      alive = false;
-    };
-  }, [reduced]);
+    if (!reduced && clip.video) setVideo(true);
+  }, [reduced, clip.video]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -211,7 +202,7 @@ export function LiveFrame({
   return (
     <div ref={wrapRef} data-block="live-frame" className="relative aspect-video w-full overflow-hidden rounded-card bg-sunken">
       {video ? (
-        <video ref={videoRef} src={VIDEO_SRC} className="absolute inset-0 size-full object-cover" autoPlay muted loop playsInline aria-hidden="true" />
+        <video ref={videoRef} src={clip.video} className="absolute inset-0 size-full object-cover" autoPlay muted loop playsInline aria-hidden="true" />
       ) : (
         <Scene />
       )}

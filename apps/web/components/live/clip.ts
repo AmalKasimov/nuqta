@@ -15,6 +15,8 @@ const ClipFile = z.union([
   z.object({
     demo: z.boolean().optional(),
     source: z.string().optional(),
+    /** Путь к уже заблюренному ролику в public/ — только если он реально лежит рядом. */
+    video: z.string().startsWith("/").optional(),
     duration: z.number().positive().optional(),
     line: z.object({ x: z.number().min(0).max(1) }).optional(),
     frames: z.array(Frame),
@@ -27,6 +29,8 @@ export interface Clip {
   duration: number;
   /** Вертикальная линия подсчёта, доля ширины кадра. */
   lineX: number;
+  /** Заблюренный ролик под рамками; нет — режим «схема». */
+  video?: string;
   frames: { t: number; boxes: Box[] }[];
 }
 
@@ -47,7 +51,7 @@ export function parseClip(raw: unknown): Clip {
   const data = ClipFile.parse(raw);
   const frames = [...(Array.isArray(data) ? data : data.frames)].sort((a, b) => a.t - b.t);
   if (frames.length < 2) throw new Error("live clip: need at least 2 frames");
-  const meta: { demo?: boolean; duration?: number; line?: { x: number } } = Array.isArray(data) ? {} : data;
+  const meta: { demo?: boolean; duration?: number; line?: { x: number }; video?: string } = Array.isArray(data) ? {} : data;
   const last = frames[frames.length - 1]!.t;
   const step = last / (frames.length - 1);
   return {
@@ -56,6 +60,7 @@ export function parseClip(raw: unknown): Clip {
     duration: meta.duration ?? last + step,
     lineX: meta.line?.x ?? DEFAULT_LINE_X,
     frames,
+    ...(meta.video ? { video: meta.video } : {}),
   };
 }
 
