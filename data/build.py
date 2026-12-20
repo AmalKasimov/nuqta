@@ -124,18 +124,23 @@ for c in ['built_area_m2','office','education','kids','retail_anchor','health','
     g[c+'_1500m']=nb(c)
 g=g.merge(dist[['district','avg_monthly_wage_msb_mln','trade_growth_pct','new_small_biz_per_1000','population_k']],on='district',how='left')
 g['stats_missing']=g.avg_monthly_wage_msb_mln.isna()
-for c in ['avg_monthly_wage_msb_mln','trade_growth_pct','new_small_biz_per_1000']:
-    g[c]=g[c].fillna(dist[c].median())
+# Аудит 20.12, п. 14: района нет в SIAT/egov (Yangi Toshkent) -> статистика пустая, медиану не подставляем
+# (раньше fillna(median) выдавалась за официальную). Оценка (@nuqta/score) ставит таким компонентам нейтральные 50.
 
 # ---------- score ----------
-def pr(s): return s.rank(pct=True)*100
+# Черновой скор для карты/xlsx. Боевая оценка — packages/score (TS) по сырым колонкам этого файла; s_* там не используются.
+# Аудит 20.12, п. 10–11: процентили по одной базе — живые ячейки (buildings >= 5), не все 2 522 вместе с полями;
+# momentum ранжируется по тому же числу, что показывается (trade_growth_pct); нет статистики района -> 50 (нейтрально).
 live = g.buildings>=5   # drop empty cells (fields, rail yards)
+def pr(s):
+    r = s.where(live).rank(pct=True)*100
+    return r.fillna(50)
 S = pd.DataFrame(index=g.index)
 S['resident'] = pr(g.built_area_m2_1500m)
 S['daytime']  = pr(g.office_1500m*1.0 + g.education_1500m*1.5 + g.retail_anchor_1500m*1.0 + g.health_1500m*0.5 + g.hotel_1500m*0.5 + g.transit_1500m*2)
 S['pyatak']   = pr(g.food_all)                  # cluster / proven food street
 S['wealth']   = pr(g.avg_monthly_wage_msb_mln)  # district-level only!
-S['momentum'] = pr(g.trade_growth_pct*0.5 + g.new_small_biz_per_1000*2)
+S['momentum'] = pr(g.trade_growth_pct)          # то же число, что «Рост торговых субъектов за год» в карточке
 S['competition'] = pr(g.coffee_cafe)            # same-format saturation (for coffee/cafe format)
 W = dict(resident=0.20, daytime=0.25, pyatak=0.15, wealth=0.20, momentum=0.10, competition=-0.10)
 g['score'] = sum(S[k]*w for k,w in W.items())

@@ -3,7 +3,7 @@
 import type {
   CompareResponse, ComponentKey, Fact, FactTag, Format, Lang, MiniMap, PlaceDetail, PlaceTeaser, ShortlistRequest, SourceRef,
 } from "@nuqta/contracts";
-import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
+import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, pointCell, roundHalfDown, scoreCell, shortlist as rankShortlist, statsMissing, type Cell, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
 import { scoreBand } from "./band";
 import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
 import { compareRent, type RentComparison } from "./rent";
@@ -45,9 +45,8 @@ export function resolvePlace(world: World, placeId: string): PlaceRef | null {
   return null;
 }
 
-/** Объявления об аренде рядом: в радиусе 1 км; дешевле $50/мес — посуточные и ошибки цены. */
+/** Объявления об аренде рядом: в радиусе 1 км, из того же очищенного набора, что медиана (rent.ts cleanRent). */
 const LISTINGS_RADIUS_M = 1000;
-const MIN_LISTING_USD = 50;
 
 export const pointPlaceId = (lat: number, lon: number) => `pt-${lat.toFixed(5)}_${lon.toFixed(5)}`;
 export const placeIdForCell = (cellId: string) => PINNED_BY_CELL.get(cellId) ?? `cell-${cellId}`;
@@ -96,7 +95,7 @@ export function placeTitle(world: World, ref: PlaceRef, lang: Lang, exclude: Rea
 export type Surroundings = {
   population: number | null; food: number; atms: number; cameras: number;
   competitors300: number; competitors500: number; competitorList: { name: string; distanceM: number; category: string }[];
-  rent: { medianUsd: number; listings: number } | null;
+  rent: { medianUsdM2: number; n: number } | null;
   /** Конкуренты до внешнего края кольца (соседние квадраты), без веса. */
   competitorsRing: number;
   /** Якоря спроса формата в 1 км: всего, по группам и ближайшие значимые. */
@@ -136,19 +135,20 @@ export function surroundings(world: World, lat: number, lon: number, format: For
   };
 }
 
-/** PATCH-01: метка и риск по типу формата. cluster — соседи в 500 м до насыщения nSat; rival — конкуренты в 300 м, «много» по перцентилю города. */
-export type CompetitionRead = { radiusM: 300 | 500; n: number; tag: FactTag; risky: boolean };
-export function competitionRead(format: Format, s: Pick<Surroundings, "competitors300" | "competitors500">, rivalCrowdPct: number, lang: Lang): CompetitionRead {
+/** PATCH-01: метка и риск по типу формата — из тех же чисел, что компонента оценки (аудит 20.12, п. 13):
+ * weighted — взвешенное по расстоянию число соседей того же формата (raw компоненты competition), rivalCrowdPct — 100 − компонента.
+ * cluster: > nSat — насыщен, ≥ nSat/2 — кластер есть, иначе слабый; rival: 0 — нет конкурентов, «много» по перцентилю города. */
+export type CompetitionRead = { weighted: number; n: number; tag: FactTag; risky: boolean };
+export function competitionRead(format: Format, weighted: number, rivalCrowdPct: number, lang: Lang): CompetitionRead {
   const t = PLACE_DICT[lang].tags;
   const a = FORMAT_AGGLOMERATION[format];
+  const n = Math.round(weighted);
   if (a.kind === "cluster") {
-    const n = s.competitors500;
-    const tag: FactTag = n > a.nSat ? { text: t.clusterSaturated, tone: "bad" } : n * 2 >= a.nSat ? { text: t.clusterGood, tone: "good" } : { text: t.clusterWeak(n), tone: "neutral" };
-    return { radiusM: 500, n, tag, risky: n > 1.5 * a.nSat };
+    const tag: FactTag = weighted > a.nSat ? { text: t.clusterSaturated, tone: "bad" } : weighted * 2 >= a.nSat ? { text: t.clusterGood, tone: "good" } : { text: t.clusterWeak(weighted), tone: "neutral" };
+    return { weighted, n, tag, risky: weighted > 1.5 * a.nSat };
   }
-  const n = s.competitors300;
-  const tag: FactTag = n === 0 ? { text: t.noCompetitors, tone: "good" } : rivalCrowdPct >= 70 ? { text: t.shareDemand, tone: "bad" } : { text: t.fewCompetitors, tone: "good" };
-  return { radiusM: 300, n, tag, risky: rivalCrowdPct >= 85 && n >= 3 };
+  const tag: FactTag = weighted === 0 ? { text: t.noCompetitors, tone: "good" } : rivalCrowdPct >= 70 ? { text: t.shareDemand, tone: "bad" } : { text: t.fewCompetitors, tone: "good" };
+  return { weighted, n, tag, risky: rivalCrowdPct >= 85 && weighted >= 3 };
 }
 
 function densityTag(world: World, district: string, population: number, lang: Lang): FactTag | undefined {
@@ -174,20 +174,36 @@ export function componentLabel(k: ComponentKey, format: Format, lang: Lang): str
 
 const comp = (s: ScoredCell, k: ComponentKey) => s.components.find((c) => c.key === k)!;
 const displayPct = (s: ScoredCell, k: ComponentKey) => roundHalfDown(comp(s, k).contribution / (comp(s, k).weight || 1));
-const exact = (x: number, lang: Lang) => (lang === "ru" ? x.toFixed(2).replace(".", ",") : x.toFixed(2));
+const exact = (x: number, lang: Lang, digits = 2) => (lang === "ru" ? x.toFixed(digits).replace(".", ",") : x.toFixed(digits));
 
-export function formatScores(world: World, cellId: string): { format: Format; score: number }[] {
-  const c = world.cellById.get(cellId)!;
+/** Оценки всех форматов для того же «места», что и основная оценка (для адреса и закреплённой двери — от точки). */
+export function formatScores(world: World, cellId: string, cell: Cell = world.cellById.get(cellId)!): { format: Format; score: number }[] {
+  const c = cell;
   return FORMATS.map((f) => ({ format: f, score: scoreCell(c, f).score })).sort((a, b) => b.score - a.score || FORMATS.indexOf(a.format) - FORMATS.indexOf(b.format));
 }
 
 // ---------- Карточка места ----------
-/** Для адреса (pt-…) — оценка от самой точки: конкуренты и якоря считаются от неё, а не от центра квадрата. */
-function cellFor(world: World, ref: PlaceRef) {
+/** Для адреса (pt-…) и закреплённой двери (EVOS) — оценка от самой точки: конкуренты, якоря и общепит считаются от неё,
+ * а не от центра квадрата, — те же числа, что факты карточки (аудит 20.12, п. 13). */
+export function cellFor(world: World, ref: PlaceRef): Cell {
   const base = world.cellById.get(ref.cellId)!;
-  if (!ref.placeId.startsWith("pt-")) return base;
+  if (!ref.placeId.startsWith("pt-") && !ref.pinned) return base;
   const pois = world.pois.within(ref.lat, ref.lon, 1100).map((x) => x.item);
   return pointCell(world.cells, base, ref.lat, ref.lon, pois);
+}
+
+/** Ячейки для шорт-листа: закреплённые места (EVOS) — от своей двери, как в карточке. */
+const placeCellsCache = new WeakMap<World, Cell[]>();
+export function placeCells(world: World): Cell[] {
+  let cs = placeCellsCache.get(world);
+  if (!cs) {
+    cs = world.cells.map((c) => {
+      const pinnedId = PINNED_BY_CELL.get(c.id);
+      return pinnedId ? { ...cellFor(world, resolvePlace(world, pinnedId)!), rentUsdM2: c.rentUsdM2 ?? null } : c;
+    });
+    placeCellsCache.set(world, cs);
+  }
+  return cs;
 }
 
 /** Опции карточки. rentBadge — бейдж «дороже/дешевле района» (docs/12), приложение передаёт salesBotOn(); пакет env не читает. */
@@ -225,12 +241,14 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   const d = PLACE_DICT[lang];
   const g: GridRow = world.grid.get(ref.cellId)!;
   const r = g.row;
-  const scored = scoreCell(cellFor(world, ref), format);
+  const placeCell = cellFor(world, ref);
+  const scored = scoreCell(placeCell, format);
   const s = surroundings(world, ref.lat, ref.lon, format);
   const pop = world.cellPopulation.get(ref.cellId);
   const dist = world.districts.get(g.district);
   const rivalCrowdPct = 100 - displayPct(scored, "competition");
-  const cr = competitionRead(format, s, rivalCrowdPct, lang);
+  const weighted = comp(scored, "competition").raw ?? 0;
+  const cr = competitionRead(format, weighted, rivalCrowdPct, lang);
   const n = (v: string | undefined) => Number(v ?? 0);
 
   const people: Fact[] = [];
@@ -239,11 +257,16 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   if (pop?.youth != null) people.push(fact(d.f.youth, Math.round(pop.youth * 1000) / 10, src(world, "meta", lang), { unit: d.units.pct, approx: true }));
   people.push(fact(d.f.buildings, n(r.buildings), src(world, "buildings", lang)), fact(d.f.apartments, n(r.apartment_blocks), src(world, "buildings", lang)));
 
+  // «Пятак»: факт = сырое значение компоненты оценки (общепит в 500 м от той же точки), метка — по её процентилю.
   const pyatakPct = displayPct(scored, "pyatak");
+  const foodN = comp(scored, "pyatak").raw ?? s.food;
+  const isCluster = FORMAT_AGGLOMERATION[format].kind === "cluster";
   const nearby: Fact[] = [
-    fact(d.f.food, s.food, src(world, "overture", lang), { tag: pyatakPct >= 70 ? { text: d.tags.strongCluster, tone: "good" } : pyatakPct <= 30 ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
-    fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang), cr.radiusM === 300 ? { tag: cr.tag } : {}),
-    fact(cr.radiusM === 500 ? d.f.cluster500(format) : d.f.competitors500(format), s.competitors500, src(world, "overture", lang), cr.radiusM === 500 ? { tag: cr.tag } : {}),
+    fact(d.f.food, foodN, src(world, "overture", lang), { tag: pyatakPct >= 70 ? { text: d.tags.strongCluster, tone: "good" } : pyatakPct <= 30 ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
+    // Метка кластера/конкурентов — на том числе, по которому считается компонента (с весом по расстоянию).
+    fact(d.f.weightedNeighbours(format, isCluster), Math.round(weighted * 10) / 10, src(world, "overture", lang), { tag: cr.tag }),
+    fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang)),
+    fact(isCluster ? d.f.cluster500(format) : d.f.competitors500(format), s.competitors500, src(world, "overture", lang)),
     fact(d.f.competitorsRing(format, FORMAT_AGGLOMERATION[format].ringM), s.competitorsRing, src(world, "overture", lang)),
     fact(d.f.atms, s.atms, src(world, "atm", lang)),
     fact(d.f.cameras, s.cameras, src(world, "mvd", lang)),
@@ -262,7 +285,10 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     { key: "people", title: d.sections.people, facts: people },
     { key: "nearby", title: d.sections.nearby, facts: nearby, ...(s.competitorList.length ? { list: s.competitorList } : {}) },
     { key: "demand", title: d.sections.demand, facts: demand, ...(demandList.length ? { list: demandList } : {}) },
-    { key: "money", title: d.sections.money, facts: [fact(d.f.wage, n(r.avg_monthly_wage_msb_mln), src(world, "egovWage", lang), { unit: d.units.wage })] },
+    // Нет статистики района (Yangi Toshkent): подставленную медиану не показываем как официальную (аудит 20.12, п. 14).
+    { key: "money", title: d.sections.money, facts: [statsMissing(r)
+      ? fact(d.f.wage, d.noData, src(world, "egovWage", lang))
+      : fact(d.f.wage, n(r.avg_monthly_wage_msb_mln), src(world, "egovWage", lang), { unit: d.units.wage })] },
   ];
   if (dist) {
     sections.push({ key: "district", title: d.sections.district, facts: [
@@ -273,7 +299,7 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   }
   // Помещения, которые сдаются рядом (OLX): ссылка на объявление, цена и площадь. Координаты OLX примерные.
   const listings = world.rent.within(ref.lat, ref.lon, LISTINGS_RADIUS_M)
-    .filter((x) => x.item.url && x.item.priceUsd >= MIN_LISTING_USD)
+    .filter((x) => x.item.url)
     .sort((a, b) => a.d - b.d)
     .slice(0, 5)
     .map((x) => ({
@@ -282,13 +308,16 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
       category: [`${roundHalfDown(x.item.priceUsd)} ${d.units.usdMonth}`, x.item.areaM2 ? `${x.item.areaM2} ${d.units.m2}` : ""].filter(Boolean).join(" · "),
       url: x.item.url!,
     }));
+  // Ставка $/м²/мес — та же медиана, что в фильтре бюджета шорт-листа и в бейдже (rent.ts nearRent).
+  const cmp = opts.rentBadge ? rentCompareFacts(world, ref.placeId, lang) : [];
+  const badgeHasNear = cmp.length > 1;
   const rentFacts: Fact[] = s.rent
     ? [
-      fact(d.f.rentMedian, s.rent.medianUsd, src(world, "rent", lang), { unit: d.units.usdMonth, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }),
-      fact(d.f.rentListings, s.rent.listings, src(world, "rent", lang)),
+      ...(badgeHasNear ? [] : [fact(d.f.rentMedian, s.rent.medianUsdM2, src(world, "rent", lang), { unit: d.rentCmp.unit, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } })]),
+      fact(d.f.rentListings, s.rent.n, src(world, "rent", lang)),
     ]
     : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))];
-  if (opts.rentBadge) rentFacts.push(...rentCompareFacts(world, ref.placeId, lang));
+  rentFacts.push(...cmp);
   sections.push({ key: "rent", title: d.sections.rent, facts: rentFacts, ...(listings.length ? { list: listings } : {}) });
 
   return {
@@ -306,7 +335,7 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     verdict: verdictFor(scored.score, cr, format, lang),
     components: scored.components.map((c) => ({ key: c.key, label: componentLabel(c.key, format, lang), value: roundHalfDown(c.contribution / (c.weight || 1)), source: src(world, sourceKeyFor(c.key), lang) })),
     sections,
-    formats: formatScores(world, ref.cellId),
+    formats: formatScores(world, ref.cellId, placeCell),
     ...(ref.pinned?.measurementId ? { measurement: { measurementId: ref.pinned.measurementId, status: "done" } } : {}),
   };
 }
@@ -322,23 +351,30 @@ function reasonFor(e: ShortlistEntry, prev: ShortlistEntry | undefined, rentFilt
   const d = PLACE_DICT[lang];
   const [a, b] = e.reasonInputs.topComponents as [ComponentKey, ComponentKey];
   let txt = d.reason.top(componentLabel(a, e.format, lang), displayPct(e, a), componentLabel(b, e.format, lang), displayPct(e, b));
-  if (e.reasonInputs.tiedWith && prev) txt += " " + d.reason.tie(e.rank - 1, exact(e.scoreExact, lang), exact(prev.scoreExact, lang));
+  if (e.reasonInputs.tiedWith && prev) {
+    if (e.reasonInputs.tieBrokenBy === "exact") {
+      // Две цифры после запятой могут совпасть (72,98 и 72,98) — тогда показываем три.
+      const dg = exact(e.scoreExact, lang, 2) === exact(prev.scoreExact, lang, 2) ? 3 : 2;
+      txt += " " + d.reason.tie(e.rank - 1, exact(e.scoreExact, lang, dg), exact(prev.scoreExact, lang, dg));
+    } else txt += " " + d.reason.tieDaytime(e.rank - 1);
+  }
   if (rentFiltered && !e.reasonInputs.rentKnown) txt += " " + d.reason.rentUnknown;
   return txt;
 }
 
 export function buildShortlist(world: World, req: ShortlistRequest, lang: Lang = "ru"): BuiltShortlist | null {
-  const base = { format: req.format, districts: req.districts?.length ? req.districts : undefined, near: req.near, limit: 4 };
-  let entries = rankShortlist(world.cells, { ...base, rentMaxUsd: req.rentMaxUsd });
+  const base = { format: req.format, districts: req.districts?.length ? req.districts : undefined, near: req.near, limit: 4, ...(req.areaM2 ? { areaM2: req.areaM2 } : {}) };
+  const cells = placeCells(world);
+  let entries = rankShortlist(cells, { ...base, rentMaxUsd: req.rentMaxUsd });
   let relaxed: BuiltShortlist["relaxed"];
   if (entries.length < 3 && req.rentMaxUsd !== undefined) {
     const before = entries.length;
-    entries = rankShortlist(world.cells, base);
+    entries = rankShortlist(cells, base);
     relaxed = { rentMaxUsd: req.rentMaxUsd, extraPlaces: entries.length - before };
   }
   if (entries.length < 3 && req.near) {
     for (const radiusM of [1500, 3000]) {
-      entries = rankShortlist(world.cells, { ...base, near: { ...req.near, radiusM: Math.max(radiusM, req.near.radiusM) } });
+      entries = rankShortlist(cells, { ...base, near: { ...req.near, radiusM: Math.max(radiusM, req.near.radiusM) } });
       if (entries.length >= 3) break;
     }
   }
@@ -369,8 +405,9 @@ export function passportFacts(world: World, lat: number, lon: number, lang: Lang
   const facts: Fact[] = [];
   if (s.population !== null) facts.push(fact(d.f.residents, s.population, src(world, "dasy", lang), { unit: d.units.people, approx: true, tag: densityTag(world, g.district, s.population, lang) }));
   facts.push(fact(d.f.food, s.food, src(world, "overture", lang)), fact(d.f.atms, s.atms, src(world, "atm", lang)));
-  if (s.rent) facts.push(fact(d.f.rentMedian, s.rent.medianUsd, src(world, "rent", lang), { unit: d.units.usdMonth, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }));
-  return { facts, formats: formatScores(world, g.id), cellId: g.id, areaLine: d.areaLine(districtName(g.district, lang)) };
+  if (s.rent) facts.push(fact(d.f.rentMedian, s.rent.medianUsdM2, src(world, "rent", lang), { unit: d.rentCmp.unit, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }));
+  const here = pointCell(world.cells, world.cellById.get(g.id)!, lat, lon, world.pois.within(lat, lon, 1100).map((x) => x.item));
+  return { facts, formats: formatScores(world, g.id, here), cellId: g.id, areaLine: d.areaLine(districtName(g.district, lang)) };
 }
 
 // ---------- Сравнение ----------

@@ -1,7 +1,7 @@
 // «Мир» place-билдера: грид, районы, точки (POI, банкоматы, камеры, аренда) и население ячеек — в памяти, с пространственным индексом.
 import type { Format, SourceRef } from "@nuqta/contracts";
-import type { RentMarket, RentSnapshot } from "./rent";
-import { FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, type Cell, type CsvRow } from "@nuqta/score";
+import { nearRent, type RentMarket, type RentRow, type RentSnapshot, type RentSnapshotListing } from "./rent";
+import { SCORE_AS_OF, FOOD_CATS as SCORE_FOOD_CATS, FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, foodCounts, type Cell, type CsvRow } from "@nuqta/score";
 
 /** Формат data/raw/derived/points.json (scripts/ingest/derive.ts). */
 export type DerivedPoints = {
@@ -9,13 +9,13 @@ export type DerivedPoints = {
   pois: [number, number, string, string, number][];
   atms: [number, number][];
   cameras: [number, number][];
-  rent: [number, number, number, number | null, string?, string?][];
+  rent: RentRow[];
+  droppedPiledPois?: { pois: number; coords: number; min: number };
 };
 export type CellPopulation = { population: number; women: number | null; youth: number | null };
 export type WorldInput = { gridRows: CsvRow[]; districtRows: CsvRow[]; points: DerivedPoints; cellPopulation: Map<string, CellPopulation>; rentSnapshot?: RentSnapshot };
 
 export type Poi = { lat: number; lon: number; cat: string; name: string; conf: number };
-export type RentPoint = { lat: number; lon: number; priceUsd: number; areaM2: number | null; url?: string; title?: string };
 
 const M_PER_DEG_LAT = 111_320;
 export function distanceM(aLat: number, aLon: number, bLat: number, bLon: number): number {
@@ -55,7 +55,8 @@ export class PointIndex<T extends { lat: number; lon: number }> {
   }
 }
 
-export const FOOD_CATS = new Set(["restaurant", "cafe", "coffee_shop", "fast_food_restaurant", "casual_eatery", "bar", "lounge"]);
+/** Общепит — таблица @nuqta/score (одна на «пятак» в оценке и факт «Общепит в 500 м»). */
+export const FOOD_CATS = SCORE_FOOD_CATS;
 /** Категории конкурентов — из таблицы format_agglomeration (@nuqta/score), одна на скоринг и карточку. */
 export const COMPETITOR_CATS: Record<Format, Set<string>> = Object.fromEntries(
   (Object.keys(FORMAT_AGGLOMERATION) as Format[]).map((f) => [f, new Set(FORMAT_AGGLOMERATION[f].cats)]),
@@ -74,18 +75,17 @@ export type World = {
   pois: PointIndex<Poi>;
   atms: PointIndex<{ lat: number; lon: number }>;
   cameras: PointIndex<{ lat: number; lon: number }>;
-  rent: PointIndex<RentPoint>;
+  /** Очищенные объявления OLX со своими координатами (= rentMarket.index): «рядом» в карточке, фильтр бюджета, бейдж. */
+  rent: PointIndex<RentSnapshotListing>;
   cellPopulation: Map<string, CellPopulation>;
-  /** Медиана аренды в 1 км от центра ячейки (≥ RENT_MIN_LISTINGS объявлений), иначе null. */
-  cellRent: Map<string, { medianUsd: number; listings: number } | null>;
-  /** Снапшот $/м² по OLX для бейджа «дороже/дешевле района» (docs/12); нет файла — нет бейджа. */
+  /** Медиана ставки $/м² в 1 км от центра ячейки (≥ RENT_NEAR_MIN_N объявлений), иначе null. */
+  cellRent: Map<string, { medianUsdM2: number; n: number } | null>;
+  /** Снапшот $/м² по OLX (data/rent_snapshot_*.json, scripts/rent-snapshot.ts) — единственный источник аренды; нет файла — данных об аренде нет. */
   rentMarket?: RentMarket;
   sources: Record<"overture" | "buildings" | "atm" | "mvd" | "dasy" | "meta" | "siat246" | "siat2157" | "egovWage" | "rent" | "score", SourceRef>;
 };
 
 export const CELL_AREA_M2 = 500 * 500;
-export const RENT_RADIUS_M = 1000;
-export const RENT_MIN_LISTINGS = 3;
 
 export function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -93,24 +93,26 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-export function rentNear(world: Pick<World, "rent">, lat: number, lon: number): { medianUsd: number; listings: number } | null {
-  const near = world.rent.within(lat, lon, RENT_RADIUS_M);
-  if (near.length < RENT_MIN_LISTINGS) return null;
-  return { medianUsd: Math.round(median(near.map((r) => r.item.priceUsd))), listings: near.length };
+/** Медиана ставки аренды рядом — тот же расчёт, что бейдж и фильтр бюджета (rent.ts nearRent). */
+export function rentNear(world: Pick<World, "rent">, lat: number, lon: number): { medianUsdM2: number; n: number } | null {
+  return nearRent(world.rent, lat, lon);
 }
 
 export function buildWorld(input: WorldInput): World {
   const { points } = input;
-  const rent = new PointIndex(points.rent.map(([lat, lon, priceUsd, areaM2, url, title]) => ({ lat, lon, priceUsd, areaM2, ...(url ? { url } : {}), ...(title ? { title } : {}) })));
+  const located = (input.rentSnapshot?.listings ?? []).filter((l) => l.located);
+  const rent = new PointIndex(located);
   const grid = new Map<string, GridRow>(
     input.gridRows.map((r) => [r.cell_id!, { id: r.cell_id!, district: r.district!, lat: Number(r.lat), lon: Number(r.lon), row: r }]),
   );
-  const cellRent = new Map<string, { medianUsd: number; listings: number } | null>();
+  const cellRent = new Map<string, { medianUsdM2: number; n: number } | null>();
   for (const g of grid.values()) cellRent.set(g.id, rentNear({ rent }, g.lat, g.lon));
   const poiList = points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf }));
-  const competitors = competitorCounts([...grid.values()], poiList);
-  const anchors = anchorIndex([...grid.values()], poiList);
-  const cells = cellsFromGridRows(input.gridRows, { precomputed: true, competitors, anchors }).map((c) => ({ ...c, rentUsd: cellRent.get(c.id)?.medianUsd ?? null }));
+  const centers = [...grid.values()];
+  const competitors = competitorCounts(centers, poiList);
+  const anchors = anchorIndex(centers, poiList);
+  const foods = foodCounts(centers, poiList);
+  const cells = cellsFromGridRows(input.gridRows, { competitors, anchors, foods }).map((c) => ({ ...c, rentUsdM2: cellRent.get(c.id)?.medianUsdM2 ?? null }));
 
   const popByDistrict = new Map<string, { pop: number; n: number }>();
   for (const g of grid.values()) {
@@ -135,7 +137,7 @@ export function buildWorld(input: WorldInput): World {
     rent,
     cellPopulation: input.cellPopulation,
     cellRent,
-    ...(input.rentSnapshot ? { rentMarket: { snapshot: input.rentSnapshot, index: new PointIndex(input.rentSnapshot.listings) } } : {}),
+    ...(input.rentSnapshot ? { rentMarket: { snapshot: input.rentSnapshot, index: rent } } : {}),
     sources: {
       overture: { id: "overture-places", name: "", asOf: a.overture },
       buildings: { id: "overture-buildings", name: "", asOf: a.overture },
@@ -147,7 +149,7 @@ export function buildWorld(input: WorldInput): World {
       siat2157: { id: "siat-2157", name: "", asOf: "2026" },
       egovWage: { id: "egov-msb-wage", name: "", asOf: "2025" },
       rent: { id: "olx-rent", name: "", asOf: a.rent },
-      score: { id: "nuqta-score", name: "", asOf: "2026-12-16" },
+      score: { id: "nuqta-score", name: "", asOf: SCORE_AS_OF },
     },
   };
 }

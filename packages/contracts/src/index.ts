@@ -258,6 +258,8 @@ export const ShortlistRequest = z.object({
   format: Format,
   districts: z.array(z.string()).optional(),
   rentMaxUsd: z.number().positive().optional(),
+  /** Площадь помещения, м²: бюджет rentMaxUsd сравнивается со ставкой $/м² рядом × площадь (аудит 20.12, п. 9). Нет — площадь по умолчанию для формата. */
+  areaM2: z.number().positive().optional(),
   near: z.object({ lat: Lat, lon: Lon, radiusM: z.number().positive() }).optional(),
 });
 export type ShortlistRequest = z.infer<typeof ShortlistRequest>;

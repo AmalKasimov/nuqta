@@ -13,8 +13,8 @@ describe.each(modes)("GET /api/map/districts [%s]", (mode) => {
     const fc = DistrictsFeatureCollection.parse(await res.json());
     const chil = fc.features.find((f) => f.properties.district === "Chilonzor");
     expect(chil?.properties.population).toBeGreaterThan(100_000);
-    // лучший кофейный скор Чиланзара = №1 шорт-листа (C01400, 73 после PATCH-01)
-    expect(chil?.properties.bestScore).toBe(74);
+    // лучший кофейный скор Чиланзара = №1 шорт-листа (C01400, 76 после аудита 20.12)
+    expect(chil?.properties.bestScore).toBe(76);
   });
 
   it("bestScore depends on ?format=, 400 for unknown format", async () => {

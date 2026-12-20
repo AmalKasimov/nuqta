@@ -1,7 +1,12 @@
 import type { Format } from "@nuqta/contracts";
 import { dailyOf, scoreCell } from "./score";
 import type { Cell, FormatWeights, ScoredCell, ShortlistEntry, ShortlistQuery } from "./types";
-import { FORMAT_WEIGHTS } from "./weights";
+import { FORMAT_DEFAULT_AREA_M2, FORMAT_WEIGHTS } from "./weights";
+
+/** Оценка аренды $/мес для запроса: ставка $/м² рядом × площадь; null — данных об аренде нет. */
+export function rentEstimateUsd(c: Pick<Cell, "rentUsdM2">, format: Format, areaM2?: number): number | null {
+  return c.rentUsdM2 == null ? null : c.rentUsdM2 * (areaM2 ?? FORMAT_DEFAULT_AREA_M2[format]);
+}
 
 function distanceM(aLat: number, aLon: number, bLat: number, bLon: number): number {
   const R = 6371008.8;
@@ -24,7 +29,12 @@ export function rankCells(cells: readonly Cell[], q: Omit<ShortlistQuery, "limit
   const districts = q.districts?.map((d) => d.toLowerCase());
   return cells
     .filter((c) => !districts || districts.includes(c.district.toLowerCase()))
-    .filter((c) => q.rentMaxUsd === undefined || c.rentUsd == null || c.rentUsd <= q.rentMaxUsd)
+    // Нет данных об аренде — место остаётся, но в reasonInputs.rentKnown = false: UI подписывает «нет данных об аренде».
+    .filter((c) => {
+      if (q.rentMaxUsd === undefined) return true;
+      const est = rentEstimateUsd(c, q.format, q.areaM2);
+      return est === null || est <= q.rentMaxUsd;
+    })
     .filter((c) => !q.near || distanceM(q.near.lat, q.near.lon, c.lat, c.lon) <= q.near.radiusM)
     .map((c) => scoreCell(c, q.format, table))
     .sort(compareScored);
@@ -42,18 +52,22 @@ export function shortlist(cells: readonly Cell[], q: ShortlistQuery, table: Reco
     const free = picked.filter((p) => !pinnedIds.has(p.cellId));
     picked = [...keep, ...free.slice(0, Math.max(0, limit - keep.length - missing.length)), ...missing].slice(0, limit).sort(compareScored);
   }
-  const rentKnown = new Map(cells.map((c) => [c.id, c.rentUsd != null]));
+  const rentKnown = new Map(cells.map((c) => [c.id, c.rentUsdM2 != null]));
   return picked.map((s, i) => {
     const byContribution = [...s.components].sort((a, b) => b.contribution - a.contribution);
     const prev = picked[i - 1];
-    const tied = prev && prev.score === s.score && dailyOf(prev) > dailyOf(s) ? prev.cellId : undefined;
+    // Равные округлённые скоры: ниже либо точный скор, либо (точные равны) дневной поток — подпись говорит, что именно.
+    const tieBrokenBy = !prev || prev.score !== s.score ? undefined
+      : prev.scoreExact > s.scoreExact ? ("exact" as const)
+      : dailyOf(prev) > dailyOf(s) ? ("daytime" as const) : undefined;
+    const tied = tieBrokenBy ? prev!.cellId : undefined;
     return {
       ...s,
       rank: i + 1,
       reasonInputs: {
         topComponents: byContribution.slice(0, 2).map((c) => c.key),
         weakestComponent: [...s.components].sort((a, b) => a.contribution / (a.weight || 1) - b.contribution / (b.weight || 1))[0]!.key,
-        ...(tied ? { tiedWith: tied, tieBrokenBy: "daytime" as const } : {}),
+        ...(tied ? { tiedWith: tied, tieBrokenBy } : {}),
         ...(pinnedIds.has(s.cellId) && missing.some((m) => m.cellId === s.cellId) ? { pinned: true } : {}),
         rentKnown: rentKnown.get(s.cellId) ?? false,
       },

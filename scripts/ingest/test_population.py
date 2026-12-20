@@ -41,3 +41,19 @@ def test_floors_fallbacks():
     assert pop.floors_for(b, []) == 3
     assert pop.floors_for(pop.Building(41.0, 69.0, 100, "apartments", None, None), []) == 4
     assert pop.floors_for(pop.Building(41.0, 69.0, 100, "house", None, None), []) == 1
+
+
+def test_cell_population_counts_only_housing():
+    """Аудит 20.12, п. 12: склад 49 × ~4 000 м² не получает людей; пятиэтажки без класса (~1 400 м²) и частный сектор — получают."""
+    from cell_population import RES_FOOTPRINT_MAX_M2, living_estimate
+
+    mean_fp, floors = 1000.0, 4
+    warehouses = {"built_area_m2": "195000", "apartment_blocks": "0", "buildings": "49"}
+    soviet_blocks = {"built_area_m2": "114000", "apartment_blocks": "5", "buildings": "83"}
+    houses = {"built_area_m2": "80000", "apartment_blocks": "0", "buildings": "400"}
+    assert RES_FOOTPRINT_MAX_M2 == 3000
+    assert living_estimate(warehouses, mean_fp, floors) == 0
+    assert living_estimate(soviet_blocks, mean_fp, floors) == (114000 - 5000 + 5 * 1000 * 4) * 0.8
+    assert living_estimate(houses, mean_fp, floors) == 80000 * 0.8
+    mixed = {"built_area_m2": "195000", "apartment_blocks": "3", "buildings": "49"}  # склады, но с тремя многоэтажками
+    assert living_estimate(mixed, mean_fp, floors) == 3 * 1000 * 4 * 0.8

@@ -22,8 +22,8 @@ export type Cell = {
   lon: number;
   /** Компоненты на формат: «competition» зависит от формата, поэтому ключ — формат. */
   components: Record<Format, Record<ComponentKey, ComponentValue>>;
-  /** Медианная аренда $/мес рядом (OLX, A17), если известна. */
-  rentUsd?: number | null;
+  /** Медиана ставки аренды $/м²/мес в 1 км (OLX, очищенная, @nuqta/places rent.ts), если объявлений рядом хватает. */
+  rentUsdM2?: number | null;
 };
 
 export type FormatWeights = {
@@ -58,6 +58,8 @@ export type ShortlistQuery = {
   format: Format;
   districts?: string[];
   rentMaxUsd?: number;
+  /** Площадь для бюджета аренды, м²: ставка $/м² × площадь ≤ rentMaxUsd. Нет — FORMAT_DEFAULT_AREA_M2[format]. */
+  areaM2?: number;
   near?: { lat: number; lon: number; radiusM: number };
   limit?: number;
   /** Ячейки, которые обязаны попасть в выдачу (якорь демо — EVOS), вытесняют самые слабые. */
@@ -71,7 +73,8 @@ export type ShortlistEntry = ScoredCell & {
     topComponents: ComponentKey[];
     weakestComponent: ComponentKey;
     tiedWith?: string;
-    tieBrokenBy?: "daytime";
+    /** exact — точный скор чуть ниже; daytime — точные равны, порядок по дневному потоку. */
+    tieBrokenBy?: "exact" | "daytime";
     pinned?: boolean;
     rentKnown: boolean;
   };

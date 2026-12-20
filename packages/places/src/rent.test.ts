@@ -5,8 +5,8 @@ import { PlaceDetail, RentCompareResponse } from "@nuqta/contracts";
 import { buildPlace, rentComparisonFor } from "./build";
 import { findDataDir, loadWorld } from "./node";
 import {
-  RENT_SNAPSHOT_FILE, buildRentSnapshot, compareRent, deltaPct, percentileLinear, percentileRank, rentCompareResponse, rentStats, rentTone, trimPercentiles,
-  type RentMarket, type RentSnapshot, type RentSnapshotListing,
+  RENT_NEAR_MIN_N, RENT_SNAPSHOT_FILE, buildRentSnapshot, cleanRent, compareRent, deltaPct, logIqrFence, nearRent, percentileLinear, percentileRank, rentCompareResponse,
+  rentStats, rentTone, type RentMarket, type RentRow, type RentSnapshot, type RentSnapshotListing,
 } from "./rent";
 import { PointIndex, type DerivedPoints } from "./world";
 
@@ -27,12 +27,10 @@ describe("rent compare math", () => {
     expect(rentStats([4, 1, 3, 2]).medianUsdM2).toBe(2.5);
   });
 
-  it("trims outside p1–p99 only with enough rows", () => {
-    const xs = Array.from({ length: 200 }, (_, i) => ({ usdM2: i + 1 }));
-    const kept = trimPercentiles(xs);
-    expect(kept[0]!.usdM2).toBe(2);
-    expect(kept.at(-1)!.usdM2).toBe(198);
-    expect(trimPercentiles([{ usdM2: 1 }, { usdM2: 50 }])).toHaveLength(2);
+  it("Tukey fence on log($/m²): Q1/Q3 of logs ± 1.5 IQR, clipped to the $1–150 band", () => {
+    // log-квартили 10 и 20 → IQR = ln 2 → [10 / 2^1.5, 20 · 2^1.5] = [3.54, 56.57]
+    expect(logIqrFence([10, 10, 20, 20])).toEqual({ lo: 3.54, hi: 56.57 });
+    expect(logIqrFence([1, 2])).toEqual({ lo: 1, hi: 150 });
   });
 
   it("tone thresholds at ±5 % on the rounded delta", () => {
@@ -47,7 +45,7 @@ describe("rent compare math", () => {
   });
 });
 
-const L = (lat: number, usdM2: number, district = "A"): RentSnapshotListing => ({ id: `${lat}`, lat, lon: 69.2, areaM2: 50, priceUsd: usdM2 * 50, usdM2, district, url: "" });
+const L = (lat: number, usdM2: number, district = "A"): RentSnapshotListing => ({ id: `${lat}`, lat, lon: 69.2, areaM2: 50, priceUsd: usdM2 * 50, usdM2, district, located: true, url: "", title: "" });
 function market(near: number[], district: { n: number; median: number }, city = { n: 500, median: 20 }): RentMarket {
   const listings = near.map((x, i) => L(41.3 + i * 1e-4, x));
   const snapshot: RentSnapshot = {
@@ -89,6 +87,35 @@ describe("compareRent", () => {
   });
 });
 
+describe("cleanRent: one cleaned set for card, shortlist budget and badge (audit 20.12, item 9)", () => {
+  const row = (lat: number, price: number, area: number | null, title = "Офис", district: string | null = "Chilonzor"): RentRow => [lat, 69.2, price, area, `https://olx.uz/d/x-ID${lat}.html`, title, district];
+  const ok = Array.from({ length: 8 }, (_, i) => row(41.3 + i * 1e-3, 600 + i * 20, 40));
+  // OLX без адреса: 10 объявлений на одной точке центра.
+  const pile: RentRow[] = Array.from({ length: 10 }, (_, i) => [41.30891, 69.2574, 900, 60, `https://olx.uz/d/p-IDp${i}.html`, "Офис", "Chilonzor"]);
+  const bad = [
+    row(41.31, 6, 20000, "Участок"), // area > 1000
+    row(41.311, 4, 300), // price < $50
+    row(41.312, 300, 30, "Сдаётся посуточно"), // daily
+    row(41.313, 6800, 12, "Аренда дом 12 соток"), // $566/m² > band
+    row(41.314, 600, null), // no area
+  ];
+  const c = cleanRent([...ok, ...pile, ...bad], () => "Chilonzor");
+  it("drops area, price, daily and out-of-band rows", () => {
+    expect(c.dropped).toMatchObject({ area: 2, price: 1, daily: 1, band: 1 });
+  });
+  it("listings on a shared fallback point stay for district stats but are not «near»", () => {
+    expect(c.piled).toBe(10);
+    expect(c.listings.filter((l) => l.located)).toHaveLength(8);
+    const index = new PointIndex(c.listings.filter((l) => l.located));
+    expect(nearRent(index, 41.30891, 69.2574)).toBeNull(); // only the pile is there
+    expect(nearRent(index, 41.3035, 69.2)).toEqual({ medianUsdM2: 16.75, n: 8 });
+  });
+  it(`near median needs ≥ ${RENT_NEAR_MIN_N} located listings`, () => {
+    const index = new PointIndex(c.listings.filter((l) => l.located).slice(0, RENT_NEAR_MIN_N - 1));
+    expect(nearRent(index, 41.3, 69.2)).toBeNull();
+  });
+});
+
 describe("rent snapshot and badge in PlaceDetail", () => {
   it("committed snapshot equals derivation from points.json", () => {
     const dir = findDataDir();
@@ -99,7 +126,10 @@ describe("rent snapshot and badge in PlaceDetail", () => {
     for (const l of committed.listings) {
       expect(l.areaM2).toBeGreaterThanOrEqual(10);
       expect(l.areaM2).toBeLessThanOrEqual(1000);
+      expect(l.priceUsd).toBeGreaterThanOrEqual(50);
     }
+    // «Куча» OLX у центра (41.30891, 69.2574; 377 объявлений) не считается «рядом».
+    expect(committed.listings.filter((l) => l.lat === 41.30891 && l.lon === 69.2574).every((l) => !l.located)).toBe(true);
   });
 
   it("flag off: PlaceDetail is byte-identical to the build without options", () => {
@@ -110,10 +140,10 @@ describe("rent snapshot and badge in PlaceDetail", () => {
   });
 
   it("flag on: district median + near fact with badge, ru and uz", () => {
-    const c = rentComparisonFor(w, "cell-C01265")!;
+    const c = rentComparisonFor(w, "cell-C01275")!;
     expect(c.near).not.toBeNull();
     for (const lang of ["ru", "uz"] as const) {
-      const p = PlaceDetail.parse(buildPlace(w, "cell-C01265", "coffee", lang, { rentBadge: true }));
+      const p = PlaceDetail.parse(buildPlace(w, "cell-C01275", "coffee", lang, { rentBadge: true }));
       const facts = p.sections.find((s) => s.key === "rent")!.facts.filter((f) => f.source.id === "olx-rent-snapshot");
       expect(facts).toHaveLength(2);
       expect(facts[0]!.value).toBe(c.districtMedianUsdM2);
@@ -122,6 +152,23 @@ describe("rent snapshot and badge in PlaceDetail", () => {
       expect(facts[1]!.tag!.text).toContain(String(Math.abs(c.near!.deltaPct)));
       expect(facts[1]!.source.asOf).toBe("2026-12-19");
     }
+  });
+
+  it("one number everywhere: card median = shortlist filter rate = badge near median ($/m²)", () => {
+    const id = "C01275";
+    const card = buildPlace(w, `cell-${id}`, "coffee", "ru")!.sections.find((s) => s.key === "rent")!.facts;
+    const median = card.find((f) => f.label === "Медиана аренды в 1 км")!;
+    expect(median.unit).toBe("$/м²/мес");
+    expect(median.value).toBe(w.cellById.get(id)!.rentUsdM2);
+    expect(median.value).toBe(rentComparisonFor(w, `cell-${id}`)!.near!.medianUsdM2);
+    // с бейджем то же число не дублируется
+    const withBadge = buildPlace(w, `cell-${id}`, "coffee", "ru", { rentBadge: true })!.sections.find((s) => s.key === "rent")!.facts;
+    expect(withBadge.filter((f) => f.value === median.value)).toHaveLength(1);
+  });
+
+  it("no data: card says «Нет данных об аренде», shortlist reason too", () => {
+    const facts = buildPlace(w, "cell-C01400", "coffee", "ru")!.sections.find((s) => s.key === "rent")!.facts;
+    expect(facts.map((f) => [f.label, f.value])).toEqual([["Нет данных об аренде в 1 км", "—"]]);
   });
 
   it("flag on, fewer than 5 near: only the district fact, no badge", () => {

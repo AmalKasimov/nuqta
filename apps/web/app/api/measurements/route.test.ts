@@ -18,12 +18,12 @@ describe.each(modes)("/api/measurements [%s]", (mode) => {
 
   it("400 on invalid body, 404 on unknown place", async () => {
     expect((await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 2, startDate: "2026-12-21" }))).status).toBe(400);
-    expect((await route.POST(post("/api/measurements", { placeId: "nope", days: 1, startDate: "2026-12-21" }))).status).toBe(404);
+    expect((await route.POST(post("/api/measurements", { placeId: "nope", days: 3, startDate: "2026-12-21" }))).status).toBe(404);
   });
 });
 
-describe("SALES_BOT: min 3 days", () => {
-  it("400 MIN_DAYS for days < 3 with the flag, 200 without", async () => {
+describe("min 3 days (аудит 20.12, п. 15: 1 день не продаём ни с флагом, ни без)", () => {
+  it("400 MIN_DAYS for days < 3 with and without the flag", async () => {
     const route = await loadRoute("fixtures", () => import("./route"));
     const { vi } = await import("vitest");
     vi.stubEnv("SALES_BOT", "1");
@@ -31,6 +31,7 @@ describe("SALES_BOT: min 3 days", () => {
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe("MIN_DAYS");
     vi.unstubAllEnvs();
-    expect((await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 1, startDate: "2026-12-21" }))).status).toBe(200);
+    expect((await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 1, startDate: "2026-12-21" }))).status).toBe(400);
+    expect((await route.POST(post("/api/measurements", { placeId: EVOS_PLACE_ID, days: 3, startDate: "2026-12-21" }))).status).toBe(200);
   });
 });

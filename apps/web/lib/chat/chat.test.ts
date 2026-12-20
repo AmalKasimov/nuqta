@@ -96,7 +96,7 @@ describe("интервью без модели (фолбэк = демо)", () =>
     expect(r.done.scripted).toBe(true);
     const sl = r.cards[1]!;
     if (sl.type !== "shortlist") throw new Error();
-    expect(sl.places.map((p) => p.score)).toEqual([73, 72, 72, 72]);
+    expect(sl.places.map((p) => p.score)).toEqual([76, 76, 75, 74]);
     expect(ungroundedNumbers(r.text, rec.results, msg)).toEqual([]);
     for (const card of r.cards) expect(cardUngrounded(card, msg, rec.results)).toEqual([]);
   });
@@ -186,7 +186,7 @@ describe("интервью без модели (фолбэк = демо)", () =>
     r = await c.send("хочу замерить поток");
     const offer = r.cards[0]!;
     if (offer.type !== "measure_offer") throw new Error(offer.type);
-    expect(offer.options.map((o) => o.price.value)).toEqual([69, 99, 158, 429]);
+    expect(offer.options.map((o) => o.price.value)).toEqual([40, 65, 164]);
     r = await c.send("", { kind: "order_measure", payload: { placeId: fx.EVOS_PLACE_ID, days: 7 } });
     expect(r.cards[0]!.type === "question" && r.cards[0]!.slot).toBe("startDate");
     r = await c.answer(r.cards[0]);

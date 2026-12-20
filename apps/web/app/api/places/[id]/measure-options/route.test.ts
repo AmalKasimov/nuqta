@@ -7,10 +7,10 @@ describe.each(modes)("GET /api/places/:id/measure-options [%s]", (mode) => {
   let route: typeof import("./route");
   beforeAll(async () => { route = await loadRoute(mode, () => import("./route")); });
 
-  it("returns the 4 measurement options", async () => {
+  it("returns the 3 measurement options (no 1-day option)", async () => {
     const res = await route.GET(get("/x"), ctx({ id: EVOS_PLACE_ID }));
     expect(res.status).toBe(200);
-    expect(MeasureOptionsResponse.parse(await res.json()).options.map((o) => o.days)).toEqual([1, 3, 7, 30]);
+    expect(MeasureOptionsResponse.parse(await res.json()).options.map((o) => o.days)).toEqual([3, 7, 30]);
   });
 
   it("404 for an unknown place", async () => {

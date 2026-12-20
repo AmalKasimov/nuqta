@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MeasureOption, MeasurementDetail } from "@nuqta/contracts";
-import { EVOS_DEMO, KATORTOL_DEMO, measureOptions, measurementSummary, renderMeasurement, scheduledMeasurement, syntheticMeasurement } from "./index";
+import {
+  EVOS_DEMO, KATORTOL_DEMO, MEASURE_TARIFFS, MIN_DAYS, MIN_SENIOR_SHARE, PRICING_AS_OF, USD_RATE_UZS, ageShares, measureOptions, measurementSummary, renderMeasurement,
+  scheduledMeasurement, syntheticMeasurement,
+} from "./index";
 
 describe("measure", () => {
   it("EVOS demo = docs/08 §3: weekday sum 9 840, peak 18–19, demo", () => {
@@ -38,9 +41,24 @@ describe("measure", () => {
     expect(s.kpis[0]!.source.id).toBe("nuqta-measurement-pending");
   });
 
-  it("options carry prices 69/99/158/429", () => {
+  it("один прайс (аудит 20.12, п. 15): $ = сумы / курс ЦБ, только 3 / 7 / 30 дней", () => {
     const o = measureOptions("uz").map((x) => MeasureOption.parse(x));
-    expect(o.map((x) => x.price.value)).toEqual([69, 99, 158, 429]);
+    expect(o.map((x) => x.days)).toEqual([3, 7, 30]);
+    expect(o.every((x) => x.days >= MIN_DAYS)).toBe(true);
+    // 490 000 / 12 118,67 = 40,4; 790 000 → 65,2; 1 990 000 → 164,2
+    expect(o.map((x) => x.price.value)).toEqual([40, 65, 164]);
+    expect(o.map((x) => x.price.value)).toEqual(MEASURE_TARIFFS.map((t) => Math.round(t.priceUzs / USD_RATE_UZS)));
+    expect(o[0]!.price.source.asOf).toBe(PRICING_AS_OF);
+  });
+
+  it("синтетика: доля 65+ никогда не отрицательна, сумма долей = 1", () => {
+    expect(ageShares(0.99, 0.99, 0.99).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1 - MIN_SENIOR_SHARE + 1e-9);
+    expect(ageShares(0, 0, 0)).toEqual([0.2, 0.4, 0.18]);
+    for (let i = 0; i < 3000; i++) {
+      const a = syntheticMeasurement({ measurementId: `ms-${i}`, placeTitle: "x", days: 7, from: "2026-12-08" }).audience;
+      expect(a.every((x) => x.share >= 0)).toBe(true);
+      expect(a.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1, 6);
+    }
   });
 });
 
