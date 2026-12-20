@@ -18,10 +18,10 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sl = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"] }));
     // docs/08 §3: 4 лучших и их скоры
     const cells = await Promise.all(sl.places.map(async (p) => [(await ds.getPlace(p.placeId)).cellId, p.score]));
-    expect(cells).toEqual([["C01400", 73], ["C01530", 70], ["C01465", 70], ["C01265", 70]]);
+    expect(cells).toEqual([["C01400", 74], ["C01466", 74], ["C01331", 73], ["C01465", 73]]);
     // Демо-запрос с арендой ≤ $700 (PATCH-01): C01400 отсеивается медианой OLX в 1 км → C01530, C01265, C01266, C01401.
     const demo = ShortlistResponse.parse(await ds.findShortlist(sid, { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }));
-    expect(demo.places.map((p) => p.score)).toEqual([70, 70, 70, 70]);
+    expect(demo.places.map((p) => p.score)).toEqual([73, 72, 72, 72]);
     expect(demo.places.every((p) => !/C\d{5}/.test(p.title))).toBe(true);
     // любой формат и район, uz
     for (const format of ["lavash", "pharmacy", "minimarket"] as const) {

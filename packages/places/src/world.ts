@@ -1,6 +1,6 @@
 // «Мир» place-билдера: грид, районы, точки (POI, банкоматы, камеры, аренда) и население ячеек — в памяти, с пространственным индексом.
 import type { Format, SourceRef } from "@nuqta/contracts";
-import { FORMAT_AGGLOMERATION, cellsFromGridRows, competitorCounts, type Cell, type CsvRow } from "@nuqta/score";
+import { FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, type Cell, type CsvRow } from "@nuqta/score";
 
 /** Формат data/raw/derived/points.json (scripts/ingest/derive.ts). */
 export type DerivedPoints = {
@@ -106,7 +106,8 @@ export function buildWorld(input: WorldInput): World {
   for (const g of grid.values()) cellRent.set(g.id, rentNear({ rent }, g.lat, g.lon));
   const poiList = points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf }));
   const competitors = competitorCounts([...grid.values()], poiList);
-  const cells = cellsFromGridRows(input.gridRows, { precomputed: true, competitors }).map((c) => ({ ...c, rentUsd: cellRent.get(c.id)?.medianUsd ?? null }));
+  const anchors = anchorIndex([...grid.values()], poiList);
+  const cells = cellsFromGridRows(input.gridRows, { precomputed: true, competitors, anchors }).map((c) => ({ ...c, rentUsd: cellRent.get(c.id)?.medianUsd ?? null }));
 
   const popByDistrict = new Map<string, { pop: number; n: number }>();
   for (const g of grid.values()) {

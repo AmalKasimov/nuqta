@@ -2,9 +2,9 @@
 export type { Format, ComponentKey } from "@nuqta/contracts";
 export { roundHalfDown } from "./rounding";
 export { percentileRanks } from "./percentile";
-export { FORMAT_WEIGHTS, FORMAT_AGGLOMERATION, clusterValue } from "./weights";
+export { FORMAT_WEIGHTS, FORMAT_AGGLOMERATION, FORMAT_ANCHORS, clusterValue, distanceWeight } from "./weights";
 export { scoreCell } from "./score";
 export { shortlist, rankCells, compareScored } from "./shortlist";
-export type { CsvRow, CompetitorCounts } from "./grid";
-export { cellsFromGridCsv, cellsFromGridRows, competitorCounts, parseCsv, rawComponents, COMPONENT_SOURCES, COMPETITOR_COLUMN } from "./grid";
+export type { CsvRow, CompetitorCounts, AnchorIndex } from "./grid";
+export { anchorIndex, cellsFromGridCsv, cellsFromGridRows, competitorCounts, parseCsv, rawComponents, COMPONENT_SOURCES, COMPETITOR_COLUMN } from "./grid";
 export * from "./types";

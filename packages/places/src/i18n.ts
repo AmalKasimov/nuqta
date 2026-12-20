@@ -18,6 +18,16 @@ export const DISTRICT_NAMES: Record<string, { ru: string; uz: string }> = {
 };
 export const districtName = (d: string, lang: Lang) => DISTRICT_NAMES[d]?.[lang] ?? d;
 
+export type AnchorGroup = "office" | "study" | "medical" | "transit" | "mall" | "market" | "other";
+/** Категория Overture → группа якоря (для подписей в карточке). */
+export const ANCHOR_GROUP: Record<string, AnchorGroup> = {
+  corporate_or_business_office: "office", b2b_office_and_professional_service: "office", government_office: "office",
+  college_university: "study", specialty_school: "study", high_school: "study", middle_school: "study", elementary_school: "study", preschool: "study",
+  hospital: "medical", health_care: "medical", specialized_health_care: "medical", dental_clinic: "medical", primary_care_or_general_clinic: "medical", pediatric_clinic: "medical",
+  medical_service: "medical", walk_in_clinic: "medical", specialized_medical_facility: "medical", behavioral_or_mental_health_clinic: "medical", vision_or_eye_care_clinic: "medical",
+  train_station: "transit", travel_and_transportation: "transit", shopping_mall: "mall", farmers_market: "market",
+};
+
 type Dict = {
   near: (district: string, landmark: string) => string;
   quarter: (district: string) => string;
@@ -28,19 +38,23 @@ type Dict = {
   components: Record<ComponentKey, string>;
   /** Подпись компоненты competition у кластерных форматов (PATCH-01). */
   clusterComponent: string;
-  sections: { people: string; nearby: string; money: string; district: string; rent: string; sources: string };
+  sections: { people: string; nearby: string; demand: string; money: string; district: string; rent: string; sources: string };
   f: {
     residents: string; women: string; youth: string; buildings: string; apartments: string;
     food: string; competitors300: (f: Format) => string; competitors500: (f: Format) => string; cluster500: (f: Format) => string; atms: string; cameras: string;
     wage: string; districtPop: string; tradeGrowth: string; newMsb: string;
     rentMedian: string; rentListings: string; rentUnknown: string; areaM2: string;
+    competitorsRing: (f: Format, m: number) => string; anchorsTotal: string; anchorGroup: Record<AnchorGroup, string>;
   };
+  /** Подпись элемента списка якорей: «офис», «вуз», «клиника». */
+  anchorKind: Record<AnchorGroup, string>;
   units: { people: string; pct: string; wage: string; usdMonth: string; m2: string; pcs: string };
   tags: {
     manyCompetitors: string; fewCompetitors: string; noCompetitors: string;
     aboveDistrict: string; belowDistrict: string; atDistrict: string; strongCluster: string; weakCluster: string;
     approxCoords: string;
     clusterWeak: (n: number) => string; clusterGood: string; clusterSaturated: string; shareDemand: string;
+    demandStrong: (f: Format) => string; demandWeak: string;
   };
   verdict: { strong: (f: Format) => string; ok: (f: Format) => string; weak: (f: Format) => string; risky: (f: Format, n: number) => string };
   reason: { top: (a: string, av: number, b: string, bv: number) => string; tie: (n: number, a: string, b: string) => string; rentUnknown: string };
@@ -56,7 +70,7 @@ const RU: Dict = {
   formatGen: { coffee: "кофейни", lavash: "лавашной", pharmacy: "аптеки", minimarket: "минимаркета" },
   components: { resident: "Жители рядом", daytime: "Дневной поток", pyatak: "Пятак (общепит рядом)", wealth: "Платёжеспособность", momentum: "Динамика района", competition: "Мало конкурентов" },
   clusterComponent: "Кластер похожих мест",
-  sections: { people: "Люди рядом", nearby: "Что рядом", money: "Деньги", district: "Район", rent: "Аренда", sources: "Источники" },
+  sections: { people: "Люди рядом", nearby: "Что рядом", demand: "Кто приносит клиентов", money: "Деньги", district: "Район", rent: "Аренда", sources: "Источники" },
   f: {
     residents: "Жители в 500 м", women: "Женщины", youth: "Молодёжь 15–24", buildings: "Зданий в квартале 500 м", apartments: "Многоэтажек в квартале",
     food: "Общепит в 500 м",
@@ -64,13 +78,18 @@ const RU: Dict = {
     atms: "Банкоматы в 500 м", cameras: "Камеры МВД в 500 м",
     wage: "Средняя зарплата МСБ в районе", districtPop: "Население района", tradeGrowth: "Рост торговых субъектов за год", newMsb: "Новые МСБ на 1000 жителей",
     rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Аренда рядом неизвестна", areaM2: "Площадь",
+    competitorsRing: (f, m) => `Конкуренты (${RU.formatNoun[f]}) до ${m} м, с соседними кварталами`,
+    anchorsTotal: "Мест, которые приводят клиентов, в 1 км",
+    anchorGroup: { office: "Офисы и учреждения в 1 км", study: "Вузы, колледжи и школы в 1 км", medical: "Больницы и клиники в 1 км", transit: "Вокзалы и транспорт в 1 км", mall: "Торговые центры в 1 км", market: "Рынки в 1 км", other: "Банки, гостиницы, спорт в 1 км" },
   },
+  anchorKind: { office: "офис", study: "учёба", medical: "медицина", transit: "транспорт", mall: "ТЦ", market: "рынок", other: "рядом" },
   units: { people: "чел.", pct: "%", wage: "млн сум/мес", usdMonth: "$/мес", m2: "м²", pcs: "шт." },
   tags: {
     manyCompetitors: "много конкурентов", fewCompetitors: "мало конкурентов", noCompetitors: "конкурентов нет",
     aboveDistrict: "выше среднего по району", belowDistrict: "ниже среднего по району", atDistrict: "на уровне района",
     strongCluster: "сильный пятак", weakCluster: "слабый пятак", approxCoords: "координаты объявлений приблизительные",
     clusterWeak: (n) => (n === 0 ? "соседей нет, кластера нет" : "мало, кластер слабый"), clusterGood: "есть кластер, люди идут сюда", clusterSaturated: "много, рынок насыщен", shareDemand: "много, делят спрос",
+    demandStrong: (f) => `днём будут клиенты для ${RU.formatGen[f]}`, demandWeak: "днём мало поводов прийти",
   },
   verdict: {
     strong: (f) => `Сильное место для ${RU.formatGen[f]}`,
@@ -100,7 +119,7 @@ const UZ: Dict = {
   formatGen: { coffee: "qahvaxona", lavash: "lavashxona", pharmacy: "dorixona", minimarket: "minimarket" },
   components: { resident: "Yaqin aholi", daytime: "Kunduzgi oqim", pyatak: "Umumiy ovqatlanish yaqinda", wealth: "To'lov qobiliyati", momentum: "Tuman dinamikasi", competition: "Raqobatchilar kam" },
   clusterComponent: "O'xshash joylar klasteri",
-  sections: { people: "Yaqindagi odamlar", nearby: "Yaqinda nima bor", money: "Pul", district: "Tuman", rent: "Ijara", sources: "Manbalar" },
+  sections: { people: "Yaqindagi odamlar", nearby: "Yaqinda nima bor", demand: "Mijoz olib keladiganlar", money: "Pul", district: "Tuman", rent: "Ijara", sources: "Manbalar" },
   f: {
     residents: "500 m ichida aholi", women: "Ayollar", youth: "Yoshlar 15–24", buildings: "500 m kvartaldagi binolar", apartments: "Kvartaldagi ko'p qavatli uylar",
     food: "500 m ichida ovqatlanish joylari",
@@ -108,13 +127,18 @@ const UZ: Dict = {
     atms: "500 m ichida bankomatlar", cameras: "500 m ichida IIV kameralari",
     wage: "Tumanda KOB o'rtacha ish haqi", districtPop: "Tuman aholisi", tradeGrowth: "Savdo subyektlari yillik o'sishi", newMsb: "1000 aholiga yangi KOB",
     rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "Yaqin atrofda ijara noma'lum", areaM2: "Maydon",
+    competitorsRing: (f, m) => `Raqobatchilar (${UZ.formatNoun[f]}) ${m} m gacha, qo'shni kvartallar bilan`,
+    anchorsTotal: "1 km ichida mijoz olib keladigan joylar",
+    anchorGroup: { office: "1 km ichida ofislar va muassasalar", study: "1 km ichida OTM, kollej va maktablar", medical: "1 km ichida shifoxona va klinikalar", transit: "1 km ichida vokzal va transport", mall: "1 km ichida savdo markazlari", market: "1 km ichida bozorlar", other: "1 km ichida bank, mehmonxona, sport" },
   },
+  anchorKind: { office: "ofis", study: "ta'lim", medical: "tibbiyot", transit: "transport", mall: "savdo markazi", market: "bozor", other: "yaqinda" },
   units: { people: "kishi", pct: "%", wage: "mln so'm/oy", usdMonth: "$/oy", m2: "m²", pcs: "ta" },
   tags: {
     manyCompetitors: "raqobatchilar ko'p", fewCompetitors: "raqobatchilar kam", noCompetitors: "raqobatchilar yo'q",
     aboveDistrict: "tuman o'rtachasidan yuqori", belowDistrict: "tuman o'rtachasidan past", atDistrict: "tuman darajasida",
     strongCluster: "kuchli savdo nuqtasi", weakCluster: "kuchsiz savdo nuqtasi", approxCoords: "e'lon koordinatalari taxminiy",
     clusterWeak: (n) => (n === 0 ? "qo'shnilar yo'q, klaster yo'q" : "kam, klaster kuchsiz"), clusterGood: "klaster bor, odamlar shu yerga keladi", clusterSaturated: "ko'p, bozor to'yingan", shareDemand: "ko'p, talabni bo'lishadi",
+    demandStrong: (f) => `kunduzi ${UZ.formatNoun[f]} uchun mijozlar bo'ladi`, demandWeak: "kunduzi kelishga sabab kam",
   },
   verdict: {
     strong: (f) => `${cap(UZ.formatGen[f])} uchun kuchli joy`,

@@ -7,9 +7,13 @@ export type ComponentValue = { percentile: number; raw: number | null; rawUnit: 
 
 /** PATCH-01: cluster — соседи того же формата помогают до насыщения; rival — конкурент рядом делит спрос. */
 export type AgglomerationKind = "cluster" | "rival";
+/** radiusM — полный вес; дальше вес линейно падает до 0 на ringM (соседние квадраты сетки считаются, но слабее). */
 export type Agglomeration =
-  | { kind: "cluster"; radiusM: number; nSat: number; cats: readonly string[]; unit: string }
-  | { kind: "rival"; radiusM: number; cats: readonly string[]; unit: string };
+  | { kind: "cluster"; radiusM: number; ringM: number; nSat: number; cats: readonly string[]; unit: string }
+  | { kind: "rival"; radiusM: number; ringM: number; cats: readonly string[]; unit: string };
+
+/** Якоря спроса формата: места, которые приводят клиентов (офисы и вузы — кофейне, больницы — аптеке). cats: категория Overture → вес. */
+export type Anchors = { radiusM: number; ringM: number; cats: Readonly<Record<string, number>>; unit: string };
 
 export type Cell = {
   id: string;

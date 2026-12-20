@@ -1,12 +1,12 @@
 import type { ComponentKey, Format, SourceRef } from "@nuqta/contracts";
 import { percentileRanks } from "./percentile";
 import { COMPONENT_KEYS, type Cell, type ComponentValue } from "./types";
-import { FORMAT_AGGLOMERATION, clusterValue } from "./weights";
+import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, clusterValue, distanceWeight } from "./weights";
 
 const ASOF = "2026-12-16";
 export const COMPONENT_SOURCES: Record<ComponentKey, SourceRef> = {
   resident: { id: "overture-buildings", name: "Overture Maps, buildings (застроенная площадь в 1,5 км)", asOf: ASOF },
-  daytime: { id: "overture-places", name: "Overture Maps, places (офисы, вузы, ТЦ, транспорт в 1,5 км)", asOf: ASOF },
+  daytime: { id: "overture-places", name: "Overture Maps, places (якоря спроса под формат: офисы, вузы, ТЦ, клиники, вокзалы — до 1 км с весом)", asOf: ASOF },
   pyatak: { id: "overture-places", name: "Overture Maps, places (общепит в ячейке)", asOf: ASOF },
   wealth: { id: "egov-msb-wage", name: "data.egov.uz, ФОТ МСБ по району (2-002-0055)", asOf: "2025" },
   momentum: { id: "siat-2157", name: "SIAT, субъекты торговли и новые МСБ", asOf: "2026" },
@@ -23,34 +23,60 @@ export const COMPETITOR_COLUMN: Record<Format, { col: string; unit: string }> = 
 
 export type CsvRow = Record<string, string>;
 
-/** Число точек того же формата в радиусе FORMAT_AGGLOMERATION от центра каждой ячейки (PATCH-01). */
+/** Взвешенное число точек того же формата вокруг центра каждой ячейки (PATCH-01 + соседние квадраты, 20.12). */
 export type CompetitorCounts = Map<string, Record<Format, number>>;
+/** Индекс якорей спроса формата вокруг центра ячейки (FORMAT_ANCHORS). */
+export type AnchorIndex = Map<string, Record<Format, number>>;
 const M_PER_DEG_LAT = 111_320;
+
+/** Σ вес(категория) × distanceWeight по точкам вокруг каждого центра. */
+function weightedAround(
+  centers: readonly { id: string; lat: number; lon: number }[],
+  pois: readonly { lat: number; lon: number; cat: string }[],
+  spec: (f: Format) => { radiusM: number; ringM: number; weight: (cat: string) => number },
+): Map<string, Record<Format, number>> {
+  const formats = Object.keys(FORMAT_AGGLOMERATION) as Format[];
+  const byFormat = {} as Record<Format, { lat: number; lon: number; w: number }[]>;
+  for (const f of formats) {
+    const sp = spec(f);
+    byFormat[f] = pois.map((p) => ({ lat: p.lat, lon: p.lon, w: sp.weight(p.cat) })).filter((p) => p.w > 0);
+  }
+  const out = new Map<string, Record<Format, number>>();
+  for (const c of centers) {
+    const kx = M_PER_DEG_LAT * Math.cos(c.lat * (Math.PI / 180));
+    out.set(c.id, Object.fromEntries(formats.map((f) => {
+      const { radiusM, ringM } = spec(f);
+      const dLat = ringM / M_PER_DEG_LAT, dLon = ringM / kx;
+      let n = 0;
+      for (const p of byFormat[f]) {
+        if (Math.abs(p.lat - c.lat) > dLat || Math.abs(p.lon - c.lon) > dLon) continue;
+        n += p.w * distanceWeight(Math.hypot((p.lon - c.lon) * kx, (p.lat - c.lat) * M_PER_DEG_LAT), radiusM, ringM);
+      }
+      return [f, Math.round(n * 100) / 100];
+    })) as Record<Format, number>);
+  }
+  return out;
+}
+
 export function competitorCounts(
   centers: readonly { id: string; lat: number; lon: number }[],
   pois: readonly { lat: number; lon: number; cat: string }[],
 ): CompetitorCounts {
-  const formats = Object.keys(FORMAT_AGGLOMERATION) as Format[];
-  const byFormat = {} as Record<Format, { lat: number; lon: number }[]>;
-  for (const f of formats) {
-    const cats = new Set(FORMAT_AGGLOMERATION[f].cats);
-    byFormat[f] = pois.filter((p) => cats.has(p.cat));
-  }
-  const out: CompetitorCounts = new Map();
-  for (const c of centers) {
-    const kx = M_PER_DEG_LAT * Math.cos(c.lat * (Math.PI / 180));
-    out.set(c.id, Object.fromEntries(formats.map((f) => {
-      const r = FORMAT_AGGLOMERATION[f].radiusM;
-      const dLat = r / M_PER_DEG_LAT, dLon = r / kx;
-      let n = 0;
-      for (const p of byFormat[f]) {
-        if (Math.abs(p.lat - c.lat) > dLat || Math.abs(p.lon - c.lon) > dLon) continue;
-        if (Math.hypot((p.lon - c.lon) * kx, (p.lat - c.lat) * M_PER_DEG_LAT) <= r) n++;
-      }
-      return [f, n];
-    })) as Record<Format, number>);
-  }
-  return out;
+  return weightedAround(centers, pois, (f) => {
+    const a = FORMAT_AGGLOMERATION[f];
+    const cats = new Set(a.cats);
+    return { radiusM: a.radiusM, ringM: a.ringM, weight: (cat) => (cats.has(cat) ? 1 : 0) };
+  });
+}
+
+export function anchorIndex(
+  centers: readonly { id: string; lat: number; lon: number }[],
+  pois: readonly { lat: number; lon: number; cat: string }[],
+): AnchorIndex {
+  return weightedAround(centers, pois, (f) => {
+    const a = FORMAT_ANCHORS[f];
+    return { radiusM: a.radiusM, ringM: a.ringM, weight: (cat) => a.cats[cat] ?? 0 };
+  });
 }
 
 export function parseCsv(text: string): CsvRow[] {
@@ -107,7 +133,7 @@ const UNITS: Record<ComponentKey, string> = {
  * precomputed=true: процентили первых пяти компонент берём из s_* колонок; иначе percentileRanks по сырым значениям города.
  * competition — по FORMAT_AGGLOMERATION из competitors (точки Overture в радиусе); без них — запасной счётчик ячейки из CSV.
  */
-export function cellsFromGridRows(rows: CsvRow[], opts: { precomputed?: boolean; competitors?: CompetitorCounts } = {}): Cell[] {
+export function cellsFromGridRows(rows: CsvRow[], opts: { precomputed?: boolean; competitors?: CompetitorCounts; anchors?: AnchorIndex } = {}): Cell[] {
   const live = rows.filter((r) => r.score !== "" && r.s_resident !== "");
   const raws = live.map(rawComponents);
   const computed = Object.fromEntries(
@@ -119,6 +145,13 @@ export function cellsFromGridRows(rows: CsvRow[], opts: { precomputed?: boolean;
       return [f, { vals, pct: percentileRanks(vals) }];
     }),
   ) as Record<Format, { vals: number[]; pct: number[] }>;
+  // Дневной поток под формат: якоря спроса (FORMAT_ANCHORS). Без точек Overture — общий индекс из CSV.
+  const anchors = opts.anchors
+    ? (Object.fromEntries((Object.keys(FORMAT_ANCHORS) as Format[]).map((f) => {
+      const vals = live.map((r) => opts.anchors!.get(r.cell_id!)?.[f] ?? 0);
+      return [f, { vals, pct: percentileRanks(vals) }];
+    })) as Record<Format, { vals: number[]; pct: number[] }>)
+    : null;
 
   return live.map((r, i) => {
     const base = Object.fromEntries(
@@ -135,14 +168,17 @@ export function cellsFromGridRows(rows: CsvRow[], opts: { precomputed?: boolean;
         const value = a.kind === "cluster" ? 100 * clusterValue(c, a.nSat) : 100 - competitors[f].pct[i]!;
         const unit = opts.competitors ? a.unit : COMPETITOR_COLUMN[f].unit;
         const comp: ComponentValue = { percentile: Math.round(value * 1e6) / 1e6, raw: c, rawUnit: unit, source: COMPONENT_SOURCES.competition, kind: a.kind };
-        return [f, { ...base, competition: comp } as Record<ComponentKey, ComponentValue>];
+        const daytime: ComponentValue = anchors
+          ? { percentile: anchors[f].pct[i]!, raw: anchors[f].vals[i]!, rawUnit: FORMAT_ANCHORS[f].unit, source: COMPONENT_SOURCES.daytime }
+          : base.daytime;
+        return [f, { ...base, daytime, competition: comp } as Record<ComponentKey, ComponentValue>];
       }),
     ) as Record<Format, Record<ComponentKey, ComponentValue>>;
     return { id: r.cell_id!, district: r.district!, lat: Number(r.lat), lon: Number(r.lon), components: byFormat };
   });
 }
 
-export function cellsFromGridCsv(text: string, opts: { precomputed?: boolean; competitors?: CompetitorCounts } = {}): Cell[] {
+export function cellsFromGridCsv(text: string, opts: { precomputed?: boolean; competitors?: CompetitorCounts; anchors?: AnchorIndex } = {}): Cell[] {
   return cellsFromGridRows(parseCsv(text), opts);
 }
 

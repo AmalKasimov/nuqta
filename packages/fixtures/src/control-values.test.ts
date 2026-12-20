@@ -1,4 +1,4 @@
-// Контрольные значения docs/08 §3 на фикстурах (сид = живой расчёт @nuqta/places), после PATCH-01 (агломерация). C01400 выпадает фильтром аренды ≤ $700.
+// Контрольные значения docs/08 §3 на фикстурах (сид = живой расчёт @nuqta/places), после PATCH-01 (агломерация) и 20.12 (соседние квадраты с весом, якоря спроса). C01400 выпадает фильтром аренды ≤ $700.
 import { describe, expect, it } from "vitest";
 import { EVOS_PLACE_ID, measurementDemoEvos, places, shortlistCoffeeChilonzor } from "./index";
 
@@ -6,7 +6,7 @@ describe("docs/08 §3 control values", () => {
   it("coffee / Chilonzor shortlist", () => {
     const ps = shortlistCoffeeChilonzor.response.places;
     expect(ps.map((p) => [places.find((d) => d.placeId === p.placeId)?.cellId, p.score])).toEqual([
-      ["C01530", 70], ["C01265", 70], ["C01266", 70], ["C01401", 70],
+      ["C01331", 73], ["C01530", 72], ["C01265", 72], ["C01401", 72],
     ]);
   });
 

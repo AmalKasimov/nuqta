@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { FORMAT_WEIGHTS, cellsFromGridCsv, clusterValue, competitorCounts, parseCsv, percentileRanks, roundHalfDown, scoreCell, shortlist } from "./index";
+import { FORMAT_WEIGHTS, anchorIndex, cellsFromGridCsv, clusterValue, competitorCounts, distanceWeight, parseCsv, percentileRanks, roundHalfDown, scoreCell, shortlist } from "./index";
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../../data/${p}`, import.meta.url)), "utf8");
 const csv = read("grid_500m_tashkent.csv");
 const pois = (JSON.parse(read("raw/derived/points.json")) as { pois: [number, number, string][] }).pois.map(([lat, lon, cat]) => ({ lat, lon, cat }));
 const centers = parseCsv(csv).map((r) => ({ id: r.cell_id!, lat: Number(r.lat), lon: Number(r.lon) }));
-const cells = cellsFromGridCsv(csv, { precomputed: true, competitors: competitorCounts(centers, pois) });
+// Как в «мире» мест: конкуренты и якоря спроса с весом по расстоянию (соседние квадраты, 20.12).
+const cells = cellsFromGridCsv(csv, { precomputed: true, competitors: competitorCounts(centers, pois), anchors: anchorIndex(centers, pois) });
 
 describe("rounding", () => {
   it("половина вниз", () => {
@@ -36,14 +37,14 @@ describe("weights", () => {
   });
 });
 
-describe("shortlist coffee / Chilonzor (docs/08 §3, PATCH-01)", () => {
+describe("shortlist coffee / Chilonzor (docs/08 §3, PATCH-01 + соседние квадраты и якоря 20.12)", () => {
   const q = { format: "coffee" as const, districts: ["Chilonzor"] };
   it("топ-4 — контрольные ячейки и значения после агломерации", () => {
     const top = shortlist(cells, q).map((e) => [e.cellId, e.score]);
-    expect(top).toEqual([["C01400", 73], ["C01530", 70], ["C01465", 70], ["C01265", 70]]);
+    expect(top).toEqual([["C01400", 74], ["C01466", 74], ["C01331", 73], ["C01465", 73]]);
   });
-  it("равные округлённые скоры упорядочены по точному (70,45 > 70,2 > 70,1)", () => {
-    expect(shortlist(cells, q).map((e) => e.scoreExact)).toEqual([73.45, 70.45, 70.2, 70.1]);
+  it("равные округлённые скоры упорядочены по точному (74,1 > 73,55; 72,975 > 72,75)", () => {
+    expect(shortlist(cells, q).map((e) => e.scoreExact)).toEqual([74.1, 73.55, 72.975, 72.75]);
   });
   it("у каждой компоненты есть сырое значение и источник", () => {
     for (const c of shortlist(cells, q)[0]!.components) {
@@ -63,9 +64,14 @@ describe("агломерация (PATCH-01)", () => {
     expect(clusterValue(12, 8)).toBe(0.5);
     expect(clusterValue(30, 8)).toBe(0);
   });
-  it("кофейня: соседи-кофейни дают плюс (C01400: 6 в 500 м > EVOS: 1)", () => {
-    expect(comp("C01400", "coffee").raw).toBe(6);
-    expect(comp("C01395", "coffee").raw).toBe(1);
+  it("вес по расстоянию: до радиуса 1, к краю кольца 0", () => {
+    expect(distanceWeight(200, 300, 800)).toBe(1);
+    expect(distanceWeight(550, 300, 800)).toBe(0.5);
+    expect(distanceWeight(900, 300, 800)).toBe(0);
+  });
+  it("кофейня: соседи-кофейни дают плюс (C01400 больше кафе рядом с весом, чем EVOS)", () => {
+    expect(comp("C01400", "coffee").raw).toBe(8.04);
+    expect(comp("C01395", "coffee").raw!).toBeLessThan(comp("C01400", "coffee").raw!);
     expect(comp("C01400", "coffee").percentile).toBeGreaterThan(comp("C01395", "coffee").percentile);
     expect(comp("C01400", "coffee").kind).toBe("cluster");
   });

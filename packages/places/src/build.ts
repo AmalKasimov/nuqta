@@ -3,8 +3,8 @@
 import type {
   CompareResponse, ComponentKey, Fact, FactTag, Format, Lang, MiniMap, PlaceDetail, PlaceTeaser, ShortlistRequest, SourceRef,
 } from "@nuqta/contracts";
-import { FORMAT_AGGLOMERATION, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
-import { PLACE_DICT, districtName } from "./i18n";
+import { FORMAT_AGGLOMERATION, FORMAT_ANCHORS, distanceWeight, roundHalfDown, scoreCell, shortlist as rankShortlist, type ScoredCell, type ShortlistEntry } from "@nuqta/score";
+import { ANCHOR_GROUP, PLACE_DICT, districtName, type AnchorGroup } from "./i18n";
 import { COMPETITOR_CATS, FOOD_CATS, cellAt, populationInRadius, rentNear, type GridRow, type Poi, type World } from "./world";
 
 export const FACT_RADIUS_M = 500;
@@ -62,16 +62,20 @@ const LANDMARK_RANK: Record<string, number> = {
 };
 const clean = (s: string) => s.replace(/^["'«]+|["'»]+$/g, "").replace(/""/g, "\"").replace(/\s+/g, " ").trim();
 
+/** Ориентир для заголовка: сначала уверенные известные места в 300 м; нет — любые уверенные точки в 500 м (чтобы два места не назывались одинаково «центр квартала»). */
 export function landmark(world: World, lat: number, lon: number, exclude: ReadonlySet<string> = new Set()): string | null {
-  let best: { name: string; s: number } | null = null;
-  for (const { item, d } of world.pois.within(lat, lon, 300)) {
-    const rank = LANDMARK_RANK[item.cat];
-    const name = clean(item.name);
-    if (!rank || item.conf < 0.7 || name.length < 3 || name.length > 36 || exclude.has(name) || /^\d/.test(name)) continue;
-    const s = rank - d / 100;
-    if (!best || s > best.s) best = { name, s };
-  }
-  return best?.name ?? null;
+  const pick = (radiusM: number, minConf: number, rankOf: (cat: string) => number | undefined) => {
+    let best: { name: string; s: number } | null = null;
+    for (const { item, d } of world.pois.within(lat, lon, radiusM)) {
+      const rank = rankOf(item.cat);
+      const name = clean(item.name);
+      if (!rank || item.conf < minConf || name.length < 3 || name.length > 36 || exclude.has(name) || /^\d/.test(name)) continue;
+      const s = rank - d / 100;
+      if (!best || s > best.s) best = { name, s };
+    }
+    return best?.name ?? null;
+  };
+  return pick(300, 0.7, (c) => LANDMARK_RANK[c]) ?? pick(500, 0.6, (c) => LANDMARK_RANK[c] ?? 1);
 }
 
 export function placeTitle(world: World, ref: PlaceRef, lang: Lang, exclude: ReadonlySet<string> = new Set()): string {
@@ -87,11 +91,31 @@ export type Surroundings = {
   population: number | null; food: number; atms: number; cameras: number;
   competitors300: number; competitors500: number; competitorList: { name: string; distanceM: number; category: string }[];
   rent: { medianUsd: number; listings: number } | null;
+  /** Конкуренты до внешнего края кольца (соседние квадраты), без веса. */
+  competitorsRing: number;
+  /** Якоря спроса формата в 1 км: всего, по группам и ближайшие значимые. */
+  anchors: { total: number; byGroup: Partial<Record<AnchorGroup, number>>; list: { name: string; distanceM: number; group: AnchorGroup }[] };
 };
 
 export function surroundings(world: World, lat: number, lon: number, format: Format): Surroundings {
   const pois = world.pois.within(lat, lon, FACT_RADIUS_M);
   const comp = pois.filter((p) => COMPETITOR_CATS[format].has(p.item.cat));
+  const ag = FORMAT_AGGLOMERATION[format];
+  const ringComp = world.pois.within(lat, lon, ag.ringM).filter((p) => COMPETITOR_CATS[format].has(p.item.cat)).length;
+  const an = FORMAT_ANCHORS[format];
+  const anchorPois = world.pois.within(lat, lon, an.ringM).filter((p) => (an.cats[p.item.cat] ?? 0) > 0);
+  const byGroup: Partial<Record<AnchorGroup, number>> = {};
+  for (const p of anchorPois) {
+    const g = ANCHOR_GROUP[p.item.cat] ?? "other";
+    byGroup[g] = (byGroup[g] ?? 0) + 1;
+  }
+  // Ближайшие значимые: вес категории × вес расстояния, без мусорных названий.
+  const anchorList = anchorPois
+    .map((p) => ({ p, w: (an.cats[p.item.cat] ?? 0) * distanceWeight(p.d, an.radiusM, an.ringM), name: clean(p.item.name) }))
+    .filter((x) => x.w > 0 && x.name.length >= 3 && x.name.length <= 48)
+    .sort((a, b) => b.w - a.w || a.p.d - b.p.d)
+    .slice(0, 5)
+    .map((x) => ({ name: x.name, distanceM: Math.round(x.p.d), group: ANCHOR_GROUP[x.p.item.cat] ?? ("other" as AnchorGroup) }));
   return {
     population: populationInRadius(world, lat, lon, FACT_RADIUS_M),
     food: pois.filter((p) => FOOD_CATS.has(p.item.cat)).length,
@@ -101,6 +125,8 @@ export function surroundings(world: World, lat: number, lon: number, format: For
     competitors500: comp.length,
     competitorList: comp.slice(0, 5).map(({ item, d }: { item: Poi; d: number }) => ({ name: clean(item.name), distanceM: Math.round(d), category: item.cat })),
     rent: rentNear(world, lat, lon),
+    competitorsRing: ringComp,
+    anchors: { total: anchorPois.length, byGroup, list: anchorList },
   };
 }
 
@@ -177,12 +203,24 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     fact(d.f.food, s.food, src(world, "overture", lang), { tag: pyatakPct >= 70 ? { text: d.tags.strongCluster, tone: "good" } : pyatakPct <= 30 ? { text: d.tags.weakCluster, tone: "bad" } : undefined }),
     fact(d.f.competitors300(format), s.competitors300, src(world, "overture", lang), cr.radiusM === 300 ? { tag: cr.tag } : {}),
     fact(cr.radiusM === 500 ? d.f.cluster500(format) : d.f.competitors500(format), s.competitors500, src(world, "overture", lang), cr.radiusM === 500 ? { tag: cr.tag } : {}),
+    fact(d.f.competitorsRing(format, FORMAT_AGGLOMERATION[format].ringM), s.competitorsRing, src(world, "overture", lang)),
     fact(d.f.atms, s.atms, src(world, "atm", lang)),
     fact(d.f.cameras, s.cameras, src(world, "mvd", lang)),
   ];
+  // Кто приносит клиентов: якоря спроса формата (та же таблица FORMAT_ANCHORS, что и «дневной поток» в оценке).
+  const daytimePct = displayPct(scored, "daytime");
+  const groups = (Object.entries(s.anchors.byGroup) as [AnchorGroup, number][]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const demand: Fact[] = [
+    fact(d.f.anchorsTotal, s.anchors.total, src(world, "overture", lang), {
+      tag: daytimePct >= 70 ? { text: d.tags.demandStrong(format), tone: "good" } : daytimePct <= 30 ? { text: d.tags.demandWeak, tone: "bad" } : undefined,
+    }),
+    ...groups.map(([g, n]) => fact(d.f.anchorGroup[g], n, src(world, "overture", lang))),
+  ];
+  const demandList = s.anchors.list.map((a) => ({ name: a.name, distanceM: a.distanceM, category: d.anchorKind[a.group] }));
   const sections: PlaceDetail["sections"] = [
     { key: "people", title: d.sections.people, facts: people },
     { key: "nearby", title: d.sections.nearby, facts: nearby, ...(s.competitorList.length ? { list: s.competitorList } : {}) },
+    { key: "demand", title: d.sections.demand, facts: demand, ...(demandList.length ? { list: demandList } : {}) },
     { key: "money", title: d.sections.money, facts: [fact(d.f.wage, n(r.avg_monthly_wage_msb_mln), src(world, "egovWage", lang), { unit: d.units.wage })] },
   ];
   if (dist) {
