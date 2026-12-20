@@ -5,7 +5,7 @@ import { scoreBand, type ScoreBand } from "@nuqta/places/band";
 /** Цвет полосы оценки (хорошо / средне / плохо, как у Lighthouse), только токены. */
 export const BAND_TONE: Record<ScoreBand, { dot: string; ink: string }> = {
   strong: { dot: "bg-success", ink: "text-success-ink" },
-  ok: { dot: "bg-accent", ink: "text-accent-ink" },
+  ok: { dot: "bg-warn", ink: "text-warn-ink" },
   weak: { dot: "bg-danger", ink: "text-danger" },
 };
 

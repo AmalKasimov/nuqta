@@ -282,7 +282,7 @@ export function MainChat() {
                   transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
                 >
                   <HeroOrb size={48} active={focused} />
-                  <HeroTitle text={t("shell.title")} className="max-w-[8.5em] text-balance text-[38px] font-medium leading-[1.18]" />
+                  <HeroTitle text={t("shell.title")} accent={t("shell.titleAccent")} className="max-w-[8.5em] text-balance text-[38px] font-medium leading-[1.18] tracking-[-0.025em]" />
                 </motion.div>
               )}
             </AnimatePresence>
