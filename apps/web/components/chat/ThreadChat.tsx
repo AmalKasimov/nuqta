@@ -1,0 +1,165 @@
+"use client";
+// S8: чат места. Тред threadId, контекст {placeId, measurementId?} из query уходит с первым сообщением (docs/09).
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Chip, IconButton, Skeleton, cx, useT, useToast } from "@nuqta/ui-kit";
+import type { CardAction, ChatContext } from "@nuqta/contracts";
+import { Composer, Glow } from "@/components/shell";
+import { BackIcon } from "@/components/icons";
+import { NuqtaApiError } from "@/lib/api";
+import { useApi } from "@/lib/app/ApiProvider";
+import { routes } from "@/lib/app/routes";
+import { ChatActionsProvider } from "./ChatActions";
+import { ChatDock } from "./ChatDock";
+import { ChatFeed } from "./ChatFeed";
+import { ErrorRow } from "./ErrorRow";
+import { fullAddress } from "./format";
+import { actionHref } from "./navigate";
+import { useAutoScroll } from "./useAutoScroll";
+import { useChat } from "./useChat";
+import type { ChatError } from "./types";
+
+const QUESTIONS = ["chat.thread.q1", "chat.thread.q2", "chat.thread.q3", "chat.thread.q4"] as const;
+type Head = { title: string; sub?: string; status?: string };
+
+export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure }: { threadId: string; placeId?: string; measurementId?: string }) {
+  const t = useT();
+  const api = useApi();
+  const router = useRouter();
+  const toast = useToast();
+  const [ctx, setCtx] = useState<ChatContext | undefined>(qPlace ? { placeId: qPlace, ...(qMeasure ? { measurementId: qMeasure } : {}) } : undefined);
+  const [head, setHead] = useState<Head | null>(null);
+  const [load, setLoad] = useState<"loading" | "ready" | "missing" | ChatError>("loading");
+  const [focused, setFocused] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const chat = useChat({ threadId, getContext: () => ctx });
+  const { messages, setMessages, pending, send, retry } = chat;
+  const { ref: feedRef, toBottom, reveal } = useAutoScroll<HTMLDivElement>();
+
+  // История треда + заголовок (тред из списка или место из query) + статус замера.
+  useEffect(() => {
+    let alive = true;
+    setLoad("loading");
+    (async () => {
+      try {
+        const [hist, threads] = await Promise.all([
+          api.chatHistory(threadId).catch((e: unknown) => {
+            if (e instanceof NuqtaApiError && e.status === 404) return { messages: [] };
+            throw e;
+          }),
+          api.chatThreads().catch(() => ({ threads: [] })),
+        ]);
+        if (!alive) return;
+        const th = threads.threads.find((x) => x.threadId.toLowerCase() === threadId.toLowerCase());
+        const placeId = th?.placeId ?? qPlace;
+        const measurementId = th?.measurementId ?? qMeasure;
+        if (!placeId) {
+          setLoad("missing");
+          return;
+        }
+        if (!th) setCtx({ placeId, ...(measurementId ? { measurementId } : {}) });
+        setMessages(hist.messages.filter((m) => m.role === "bot" || m.text.trim()).map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards })));
+        setLoad("ready");
+        requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+        const [place, meas] = await Promise.all([api.place(placeId).catch(() => null), measurementId ? api.measurement(measurementId).catch(() => null) : null]);
+        if (!alive) return;
+        setHead({
+          title: th?.title ?? place?.title ?? "",
+          sub: place ? fullAddress(t, place.address, place.district) : undefined,
+          status: meas?.status,
+        });
+      } catch (e) {
+        if (!alive) return;
+        setLoad(e instanceof NuqtaApiError ? { code: e.code, message: e.message, retryAfterS: e.retryAfterS } : { code: "offline", message: "", offline: true });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // язык меняет подписи адреса — перечитываем
+  }, [api, threadId, qPlace, qMeasure, setMessages, t, attempt]);
+
+  useEffect(() => {
+    const off = () => toast.show({ message: t("toast.offline") });
+    window.addEventListener("offline", off);
+    return () => window.removeEventListener("offline", off);
+  }, [toast, t]);
+
+  const ask = useCallback(
+    (args: { message?: string; action?: CardAction; label?: string }) => {
+      send(args);
+      toBottom();
+    },
+    [send, toBottom],
+  );
+  const onAction = useCallback(
+    (a: CardAction, label?: string) => {
+      const href = actionHref(a);
+      if (href) router.push(href);
+      else ask({ action: a, label });
+    },
+    [ask, router],
+  );
+  const back = () => (window.history.length > 1 ? router.back() : router.push(routes.home()));
+  const ready = load === "ready";
+  const statusOk = head?.status === "running" || head?.status === "done";
+
+  return (
+    <ChatActionsProvider value={{ onAction, busy: pending, inThread: true }}>
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
+        <Glow active={focused} />
+        <header className="sticky top-0 z-10 grid h-16 grid-cols-[44px_1fr_44px] items-center gap-2 bg-bg/85 px-[calc(var(--screen-pad)-6px)] backdrop-blur-md">
+          <IconButton icon={<BackIcon />} label={t("chat.thread.back")} onClick={back} />
+          <div className="flex min-w-0 flex-col items-center text-center">
+            {head ? (
+              <>
+                <h1 className="w-full truncate text-[18px] font-bold leading-tight">{head.title}</h1>
+                <p className="flex w-full items-center justify-center gap-1.5 truncate text-[13px] text-ink-2">
+                  {head.status && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", statusOk ? "bg-success" : "bg-ink-3")} />}
+                  <span className="truncate">{head.status ? t(`chat.thread.status.${head.status}`) : head.sub}</span>
+                </p>
+              </>
+            ) : load === "missing" ? null : (
+              <div className="flex w-full flex-col items-center gap-1.5">
+                <Skeleton width="60%" height={16} />
+                <Skeleton width="45%" />
+              </div>
+            )}
+          </div>
+          <span />
+        </header>
+
+        <main className="relative z-[1] flex flex-1 flex-col px-[var(--screen-pad)] pt-3 pb-44">
+          {load === "loading" && (
+            <div className="flex flex-col gap-4">
+              <Skeleton shape="block" height={56} />
+              <Skeleton shape="block" height={200} />
+            </div>
+          )}
+          {load === "missing" && <p className="pt-10 text-center text-[17px] text-ink-2">{t("chat.thread.notFound")}</p>}
+          {typeof load === "object" && <ErrorRow error={load} onRetry={() => setAttempt((n) => n + 1)} />}
+          {ready && head?.sub && head.status && <p className="pb-3 text-center text-[13px] text-ink-3">{head.sub}</p>}
+          {ready && messages.length === 0 && <p className="pt-6 text-[17px] leading-[1.45] text-ink-2">{t("chat.thread.empty")}</p>}
+          {ready && <ChatFeed ref={feedRef} messages={messages} onRetry={retry} onReveal={reveal} revealOffsetClass="scroll-mt-20" />}
+        </main>
+      </div>
+
+      {ready && (
+        <ChatDock
+          above={
+            !pending && (
+              <div className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]">
+                {QUESTIONS.map((k) => (
+                  <Chip key={k} label={t(k)} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]" onClick={() => ask({ message: t(k) })} />
+                ))}
+              </div>
+            )
+          }
+        >
+          <Composer dock={false} placeholder={t("chat.composer.place")} onSubmit={(v) => !pending && ask({ message: v })} onFocusChange={setFocused} />
+        </ChatDock>
+      )}
+    </ChatActionsProvider>
+  );
+}

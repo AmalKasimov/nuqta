@@ -1,1 +1,137 @@
-{}
+{
+  "chat": {
+    "examples": {
+      "label": "So'rov namunalari",
+      "pick1": "Chilonzorda qahvaxona",
+      "pick2": "Yunusobodda dorixona",
+      "pick3": "Minimarket, tumanni tanlab bering",
+      "pick4": "Metro yonida fastfud"
+    },
+    "composer": {
+      "free": "Yoki o'z so'zingiz bilan…",
+      "afterResult": "Tuman haqida so'rang…",
+      "place": "Shu joy haqida so'rang…"
+    },
+    "progress": "{total} tadan {filled} ta javob",
+    "stop": "Yetarli, ko'rsating",
+    "you": "Siz",
+    "bot": "Nuqta",
+    "typing": "Yozmoqda…",
+    "demo": "demo",
+    "analyze": {
+      "title": "Tuman ma'lumotlarini ko'ryapman…",
+      "step1": "Aholi va uylar",
+      "step2": "Yaqindagi kafelar va raqobatchilar",
+      "step3": "Tumandagi pul va ijara",
+      "step4": "Joylar bahosini hisoblayapman",
+      "done": "tayyor"
+    },
+    "score": "Baho: 100 dan {n}",
+    "city": "Toshkent",
+    "district": {
+      "Bektemir": "Bektemir tumani",
+      "Chilonzor": "Chilonzor tumani",
+      "Mirobod": "Mirobod tumani",
+      "Mirzo Ulugbek": "Mirzo Ulug'bek tumani",
+      "Olmazor": "Olmazor tumani",
+      "Sergeli": "Sergeli tumani",
+      "Shayhontohur": "Shayxontohur tumani",
+      "Uchtepa": "Uchtepa tumani",
+      "Yakkasaroy": "Yakkasaroy tumani",
+      "Yashnobod": "Yashnobod tumani",
+      "Yangihayot": "Yangihayot tumani",
+      "Yunusobod": "Yunusobod tumani"
+    },
+    "format": {
+      "coffee": "Qahvaxona",
+      "lavash": "Fastfud",
+      "pharmacy": "Dorixona",
+      "minimarket": "Minimarket",
+      "other": "Boshqa"
+    },
+    "parsed": {
+      "title": "Shunday tushundim",
+      "format": "Biznes",
+      "districts": "Tuman",
+      "budget_usd": "Byudjet",
+      "rent_max_usd": "Ijara",
+      "hours": "Ish vaqti",
+      "seating": "O'rindiqlar",
+      "rentMax": "${n} gacha",
+      "budget": "${n}",
+      "edit": "O'zgartirish: {field}"
+    },
+    "hours": {
+      "morning": "Ertalab",
+      "day": "Kunduzi",
+      "evening": "Kechqurun",
+      "24h": "Kecha-kunduz"
+    },
+    "shortlist": {
+      "title": "Eng yaxshi joylar",
+      "map": "Xaritada ko'rsatish",
+      "mapLabel": "Tanlangan joylar xaritasi",
+      "open": "{title} ni ochish"
+    },
+    "place": {
+      "fits": "Eng mos keladi",
+      "ask": "Shu joy haqida so'rash",
+      "sources": "Manbalar",
+      "mapLabel": "Joy xaritada"
+    },
+    "action": {
+      "offer_measure": "Oqimni kamera bilan tekshirish",
+      "order_measure": "O'lchovga buyurtma berish",
+      "compare": "Boshqalar bilan solishtirish",
+      "open_map": "Batafsil",
+      "open_place": "Joyni ochish",
+      "open_measurement": "O'lchov haqida batafsil",
+      "share_passport": "Pasportni ochish",
+      "simulate_measure": "Natijagacha o'tkazish (demo)",
+      "show_results": "Yetarli, ko'rsating",
+      "edit_field": "O'zgartirish",
+      "answer": "Javob berish"
+    },
+    "offer": {
+      "title": "Eshik oldida kamera bilan o'lchov",
+      "choose": "Tanlash: {label}",
+      "order": "Buyurtmani ochish"
+    },
+    "measure": {
+      "peak": "cho'qqi {v}",
+      "chart": "Soatlar bo'yicha oqim",
+      "open": "O'lchov haqida batafsil"
+    },
+    "passport": {
+      "area": "{n} m²",
+      "areaLabel": "Maydon",
+      "freeFrom": "Bo'sh sana",
+      "open": "Pasportni ochish"
+    },
+    "error": {
+      "generic": "Javob berib bo'lmadi",
+      "offline": "Aloqa yo'q. Internetni tekshiring",
+      "retryIn": "{s} soniyadan keyin takrorlash",
+      "stream": "Javob uzilib qoldi"
+    },
+    "thread": {
+      "back": "Orqaga",
+      "empty": "Shu joy haqida istalgan narsani so'rang — ma'lumotlar bo'yicha javob beraman.",
+      "q1": "Oqim qanday?",
+      "q2": "Dam olish kunlari-chi?",
+      "q3": "Olishga arziydimi?",
+      "q4": "Yaqinda nechta raqobatchi bor?",
+      "status": {
+        "scheduled": "O'lchov rejalashtirilgan",
+        "running": "Kamera ishlayapti",
+        "done": "O'lchov tayyor",
+        "offline": "Kamera aloqada emas"
+      },
+      "notFound": "Suhbat topilmadi"
+    },
+    "suggest": {
+      "label": "Manzil takliflari",
+      "empty": "Manzil topilmadi. Ko'cha va uyni aniqlashtiring"
+    }
+  }
+}

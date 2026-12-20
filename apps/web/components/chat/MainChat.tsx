@@ -1,0 +1,264 @@
+"use client";
+// S1–S5: главный чат-интервью. Старт (режим, подсказки, поле) → вопросы с чипсами и прогрессом → «анализирую» → карточки результата.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { Chip, ease, useReducedMotion, useT, useToast } from "@nuqta/ui-kit";
+import type { CardAction, ChatSlotsEvent, GeocodeHit, Slots } from "@nuqta/contracts";
+import { Composer, Glow, Header, ModeSwitch, type Mode } from "@/components/shell";
+import { Pulse, SkeletonCard } from "@/components/motion";
+import { useApi } from "@/lib/app/ApiProvider";
+import { useShell } from "@/app/(app)/AppShell";
+import { useLocaleState } from "@/lib/i18n";
+import { ChatActionsProvider } from "./ChatActions";
+import { ChatDock } from "./ChatDock";
+import { ChatFeed } from "./ChatFeed";
+import { AddressSuggest, useGeocode } from "./AddressSuggest";
+import { ProgressBar } from "./ProgressBar";
+import { districtLabel } from "./format";
+import { actionHref } from "./navigate";
+import { loadMain, saveMain, type MainState } from "./storage";
+import { useAutoScroll } from "./useAutoScroll";
+import { useChat } from "./useChat";
+import { useOpenThread } from "./useOpenThread";
+import type { ChatMsg, Progress } from "./types";
+
+const EXAMPLES = ["chat.examples.pick1", "chat.examples.pick2", "chat.examples.pick3", "chat.examples.pick4"] as const;
+/** Без карточки дольше этого — показываем шаги «анализирую» (свободный текст мог закрыть все слоты). */
+const ANALYZE_FALLBACK_MS = 1500;
+
+export function MainChat() {
+  const t = useT();
+  const api = useApi();
+  const router = useRouter();
+  const toast = useToast();
+  const reduced = useReducedMotion();
+  const { openMenu } = useShell();
+  const { locale, setLocale } = useLocaleState();
+  const openThread = useOpenThread();
+
+  const state = useRef<MainState>({ slots: { mode: "pick" }, since: null });
+  const [mode, setModeState] = useState<Mode>("pick");
+  const [progress, setProgress] = useState<Progress | undefined>();
+  const [restoring, setRestoring] = useState(false);
+  const [input, setInput] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [picked, setPicked] = useState<{ hit: GeocodeHit; text: string } | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const predicted = useRef(false);
+
+  const persist = useCallback(() => saveMain(state.current), []);
+  const onSlots = useCallback(
+    (e: ChatSlotsEvent) => {
+      state.current = { ...state.current, slots: { ...e.slots, mode: e.slots.mode ?? state.current.slots.mode }, progress: { filled: e.filled, total: e.total, phase: e.phase } };
+      setProgress(state.current.progress);
+      persist();
+    },
+    [persist],
+  );
+
+  const chat = useChat({
+    getSlots: () => state.current.slots,
+    onSlots,
+    bigReply: () => state.current.progress?.phase !== "analyze" && !predicted.current,
+  });
+  const { messages, setMessages, pending, send, retry } = chat;
+  const { ref: feedRef, toBottom, reveal } = useAutoScroll<HTMLDivElement>();
+
+  // Восстановление: перезагрузка вкладки — лента из истории после границы since; новая вкладка — чистый старт.
+  useEffect(() => {
+    const saved = loadMain();
+    if (!saved) {
+      state.current = { slots: { mode: "pick" }, since: new Date(Date.now() - 2000).toISOString() };
+      persist();
+      setRestoring(false);
+      return;
+    }
+    state.current = saved;
+    if (saved.progress) setRestoring(true);
+    setModeState(saved.slots.mode === "address" ? "address" : "pick");
+    setProgress(saved.progress);
+    let alive = true;
+    api.chatHistory().then(
+      (h) => {
+        if (!alive) return;
+        const since = saved.since ?? "";
+        const restored: ChatMsg[] = h.messages
+          .filter((m) => m.createdAt > since && (m.role === "bot" || m.text.trim()))
+          .map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards, big: m.role === "bot" && m.cards.some((c) => c.type === "question") }));
+        setMessages(restored);
+        setRestoring(false);
+        requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+      },
+      () => alive && setRestoring(false),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [api, persist, setMessages]);
+
+  // Нет сети — тост (ответ при этом покажет «Повторить» у сообщения).
+  useEffect(() => {
+    const off = () => toast.show({ message: t("toast.offline") });
+    window.addEventListener("offline", off);
+    return () => window.removeEventListener("offline", off);
+  }, [toast, t]);
+
+  // S4: шаги «анализирую» — сразу, если ждём результат, или через паузу без карточки.
+  const last = messages[messages.length - 1];
+  const waitingCard = pending && last?.role === "bot" && last.cards.length === 0;
+  useEffect(() => {
+    if (!pending) {
+      setAnalyzing(false);
+      return;
+    }
+    if (predicted.current) {
+      setAnalyzing(true);
+      return;
+    }
+    if (state.current.progress?.phase === "analyze") return;
+    const id = setTimeout(() => setAnalyzing(true), ANALYZE_FALLBACK_MS);
+    return () => clearTimeout(id);
+  }, [pending]);
+
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    setPicked(null);
+    state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
+    persist();
+  };
+
+  const dispatch = useCallback(
+    (args: { message?: string; action?: CardAction; label?: string }) => {
+      const p = state.current.progress;
+      predicted.current =
+        args.action?.kind === "show_results" ||
+        (!!p && p.phase === "collect" && p.filled >= p.total - 1 && (args.action?.kind === "answer" || !!args.message));
+      send(args);
+      toBottom();
+    },
+    [send, toBottom],
+  );
+
+  const onAction = useCallback(
+    (a: CardAction, label?: string) => {
+      if (a.kind === "open_place" && a.payload.thread && typeof a.payload.placeId === "string") {
+        void openThread(a.payload.placeId);
+        return;
+      }
+      const href = actionHref(a);
+      if (href) router.push(href);
+      else dispatch({ action: a, label });
+    },
+    [dispatch, openThread, router],
+  );
+
+  const submit = (text: string) => {
+    if (pending) return;
+    if (picked && text === picked.text) {
+      state.current = { ...state.current, slots: { ...state.current.slots, mode: "address", address: text, point: { lat: picked.hit.lat, lon: picked.hit.lon } } };
+      persist();
+    }
+    setPicked(null);
+    setInput("");
+    dispatch({ message: text });
+  };
+
+  const slots: Slots = state.current.slots;
+  const started = messages.length > 0;
+  const wantsAddress = mode === "address" && !slots.point && !pending;
+  const geo = useGeocode(input, wantsAddress && !picked);
+  const suggesting = !!geo && input.trim().length >= 3;
+  const collecting = progress?.phase === "collect";
+  const lastQuestion = useMemo(() => [...messages].reverse().find((m) => m.role === "bot")?.cards.some((c) => c.type === "question"), [messages]);
+
+  const placeholder = !started
+    ? mode === "pick"
+      ? t("shell.composer.placeholderPick")
+      : t("shell.composer.placeholderAddress")
+    : collecting || lastQuestion
+      ? t("chat.composer.free")
+      : t("chat.composer.afterResult");
+
+  const pick = (h: GeocodeHit) => {
+    const text = [h.label, districtLabel(t, h.district)].filter(Boolean).join(", ");
+    setPicked({ hit: h, text });
+    setInput(text);
+    // поле остаётся в фокусе: «отправить» одним нажатием (и клавиатура не прячется)
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("[data-chat-dock] textarea")?.focus());
+  };
+
+  return (
+    <ChatActionsProvider value={{ onAction, busy: pending }}>
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
+        <Glow active={focused} />
+        <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
+          <Header onMenu={openMenu} onAvatar={() => setLocale(locale === "ru" ? "uz" : "ru")} />
+          <div className="px-[var(--screen-pad)]">
+            <ModeSwitch value={mode} onChange={setMode} />
+          </div>
+          {started && collecting && progress && (
+            <div className="px-[var(--screen-pad)] pt-1">
+              <ProgressBar filled={progress.filled} total={progress.total} />
+            </div>
+          )}
+        </div>
+
+        <main className="relative z-[1] flex flex-1 flex-col px-[var(--screen-pad)] pb-44">
+          {restoring ? (
+            <div className="pt-4">
+              <SkeletonCard height={240} />
+            </div>
+          ) : !started ? (
+            <AnimatePresence initial={false}>
+              {!suggesting && (
+                <motion.div
+                  key="hero"
+                  className="flex flex-1 flex-col items-center justify-center gap-6 pb-10 text-center"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
+                >
+                  <Pulse size={44} pulse={focused} className="drop-shadow-[0_0_24px_var(--color-glow-a)]" />
+                  <h1 className="max-w-[11em] text-balance text-[34px] font-bold leading-[1.15]">{t("shell.title")}</h1>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          ) : (
+            <div className="pt-4">
+              <ChatFeed ref={feedRef} messages={messages} analyzing={analyzing && waitingCard} collecting={collecting && (progress?.filled ?? 0) >= 2} onRetry={retry} onReveal={reveal} />
+            </div>
+          )}
+        </main>
+      </div>
+
+      <ChatDock
+        fade={started}
+        above={
+          suggesting && geo ? (
+            <AddressSuggest hits={geo.hits} onPick={pick} />
+          ) : !started && mode === "pick" ? (
+            <div role="group" aria-label={t("chat.examples.label")} className="nq-hscroll -mx-[var(--screen-pad)] flex gap-2 px-[var(--screen-pad)]">
+              {EXAMPLES.map((k) => (
+                <Chip key={k} label={t(k)} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]" onClick={() => submit(t(k))} />
+              ))}
+            </div>
+          ) : null
+        }
+      >
+        <Composer
+          dock={false}
+          value={input}
+          onChange={(v) => {
+            setInput(v);
+            if (picked && v !== picked.text) setPicked(null);
+          }}
+          onSubmit={submit}
+          placeholder={placeholder}
+          onFocusChange={setFocused}
+        />
+      </ChatDock>
+    </ChatActionsProvider>
+  );
+}
