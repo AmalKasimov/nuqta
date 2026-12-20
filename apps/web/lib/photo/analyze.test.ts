@@ -12,13 +12,13 @@ function fakeLlm(text: string, stop = "end_turn") {
 }
 
 describe("POST /api/photo", () => {
-  it("картинка уходит в Sonnet, текст возвращается", async () => {
+  it("картинка уходит в Haiku, текст возвращается", async () => {
     const { llm, calls } = fakeLlm("- Вход с улицы.");
     const res = await handlePhoto(req({ image: img, mediaType: "image/jpeg", format: "coffee" }), { llm });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ text: "- Вход с улицы." });
     const body = calls[0] as { model: string; messages: { content: { type: string }[] }[] };
-    expect(body.model).toBe("claude-sonnet-5-5");
+    expect(body.model).toBe("claude-haiku-5-5");
     expect(body.messages[0]!.content[0]!.type).toBe("image");
   });
   it("без ключа — 503 с понятным текстом, кривой запрос — 400", async () => {

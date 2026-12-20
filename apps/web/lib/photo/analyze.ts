@@ -1,7 +1,7 @@
 // Фото помещения → разбор словами (Claude Sonnet, vision). Цифр модель не даёт: числа у нас только из данных с источником.
 import { PhotoRequest, type Lang } from "@nuqta/contracts";
 import { clientIpKey, type RateLimiter } from "@/lib/rate-limit";
-import { replyParams, SONNET, type LlmClient } from "@/lib/chat/live";
+import { replyParams, HAIKU, type LlmClient } from "@/lib/chat/live";
 import { STRINGS } from "@/lib/chat/prompts/strings";
 
 /** Фото дороже текста: 10 разборов за 10 минут с одного IP. */
@@ -61,7 +61,7 @@ export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Respon
     const res = await deps.llm.messages
       .create(
         {
-          ...replyParams(SONNET, 700),
+          ...replyParams(HAIKU, 700),
           system: SYSTEM[lang],
           messages: [{ role: "user", content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: image } },

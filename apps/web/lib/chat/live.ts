@@ -79,7 +79,7 @@ export async function liveTurn(client: LlmClient, input: Input, deps: ToolDeps):
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.messages.create(
-      { ...replyParams(input.model ?? SONNET, 700), system: systemPrompt(lang, input.slots, input.context), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
+      { ...replyParams(input.model ?? HAIKU, 700), system: systemPrompt(lang, input.slots, input.context), tools: TOOL_DEFS as unknown as Anthropic.Tool[], messages },
       { signal },
     );
     const textParts = res.content.flatMap((b) => (b.type === "text" ? [b.text] : []));
@@ -164,7 +164,7 @@ export async function haikuSlots(client: LlmClient, text: string, slots: Slots, 
 /** Текст КП (amal-patch-02): Sonnet по профилю и тарифам; лишняя цифра — остаётся шаблон. */
 export async function modelSales(client: LlmClient, input: { profile: unknown; offer: unknown }, fallback: string, lang: Lang, signal?: AbortSignal): Promise<string | undefined> {
   const res = await client.messages.create(
-    { ...replyParams(SONNET, 400), system: salesPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ ...input, draft: fallback }) }] },
+    { ...replyParams(HAIKU, 400), system: salesPrompt(lang), messages: [{ role: "user", content: JSON.stringify({ ...input, draft: fallback }) }] },
     { signal },
   );
   const line = finishedText(res);

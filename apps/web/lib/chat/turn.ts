@@ -95,7 +95,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
     } : {}),
   };
   let result: FlowResult = await flowTurn(ctx, req.message, req.action, req.slots ?? {});
-  const model = req.deep ? HAIKU : SONNET; // свободный вопрос с инструментами; deep и короткие тексты — Haiku (Opus убран 20.12: дорого)
+  const model = req.deep ? SONNET : HAIKU; // свободный вопрос с инструментами: Haiku; deep — Sonnet (Opus убран 20.12)
 
   if (llm && result.sales) {
     const s = result.sales;
@@ -116,7 +116,7 @@ export async function* chatTurn(deps: ChatDeps, req: ChatRequest): AsyncGenerato
       result = { ...result, text: live.text, cards: live.cards.length ? live.cards : result.cards };
     }
   } else if (llm && result.analyzed !== undefined) {
-    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, HAIKU, signal));
+    const text = await withTimeout(deps.timeoutMs, (signal) => modelSay(llm, result.analyzed, result.text, lang, req.deep ? SONNET : HAIKU, signal));
     const place = result.cards.find((c) => c.type === "place");
     if (place?.type === "place" && result.analyzed && typeof result.analyzed === "object" && "components" in result.analyzed) {
       const v = await withTimeout(deps.timeoutMs, (signal) => modelVerdict(llm, result.analyzed as PlaceDetail, lang, signal));

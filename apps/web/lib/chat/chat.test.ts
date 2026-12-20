@@ -278,15 +278,15 @@ describe("с моделью (мок): Haiku собирает слоты, Sonnet 
     expect(r.text).not.toContain("12345");
   });
 
-  it("deep → Haiku, Opus не вызывается", async () => {
+  it("deep → Sonnet, Opus не вызывается", async () => {
     const llm = mockLlm();
     const deps = mkDeps({ llm });
     await readSse(await handleChat(new Request("http://x/api/chat", { method: "POST", body: JSON.stringify({ sessionId: "d", message: "кофейня на Чиланзаре, аренда до $700", deep: true }) }), deps));
-    expect(llm.calls).toContain("claude-haiku-5-5");
+    expect(llm.calls).toContain("claude-sonnet-5-5");
     expect(llm.calls).not.toContain("claude-opus-5-5");
   });
 
-  it("после результата свободный вопрос → Sonnet с инструментами", async () => {
+  it("после результата свободный вопрос → Haiku с инструментами", async () => {
     const llm = mockLlm();
     const c = client(mkDeps({ llm }), "ff");
     await c.send("кофейня на Чиланзаре, аренда до $700");
