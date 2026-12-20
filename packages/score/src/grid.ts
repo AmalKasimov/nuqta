@@ -8,7 +8,7 @@ const ASOF = "2026-12-16";
 /** Дата последнего пересчёта оценки (аудит 20.12: одна база процентилей, пятак по точкам, динамика = показанный рост). */
 export const SCORE_AS_OF = "2026-12-20";
 export const COMPONENT_SOURCES: Record<ComponentKey, SourceRef> = {
-  resident: { id: "overture-buildings", name: "Overture Maps, buildings (застроенная площадь в 1,5 км)", asOf: ASOF },
+  resident: { id: "nuqta-dasymetric", name: "Дасиметрия Nuqta: жители в 1,5 км (SIAT 246 × жилые здания Overture)", asOf: "2026-12-20" },
   daytime: { id: "overture-places", name: "Overture Maps, places (якоря спроса под формат: офисы, вузы, ТЦ, клиники, вокзалы — до 1 км с весом)", asOf: ASOF },
   pyatak: { id: "overture-places", name: "Overture Maps, places (общепит в 500 м)", asOf: ASOF },
   wealth: { id: "egov-msb-wage", name: "data.egov.uz, ФОТ МСБ по району (2-002-0055)", asOf: "2025" },
@@ -138,10 +138,12 @@ export const NEUTRAL_PERCENTILE = 50;
 
 /** Сырые значения компонентов из строки грида (формулы docs/03 §4). food — общепит в 500 м по точкам (foodCounts); без него — food_all ячейки из CSV.
  * momentum — ровно то число, что в карточке («Рост торговых субъектов за год», %): ранжируем то, что показываем (аудит 20.12, п. 11). */
-export function rawComponents(r: CsvRow, food?: number): Record<Exclude<ComponentKey, "competition">, number | null> {
+export function rawComponents(r: CsvRow, food?: number, residents?: number | null): Record<Exclude<ComponentKey, "competition">, number | null> {
   const missing = statsMissing(r);
   return {
-    resident: num(r.built_area_m2_1500m),
+    // Жители в 1,5 км — дасиметрия только по жилью (cell_population.csv), тот же источник, что факт «Жители в 500 м» (QA 20.12, п. 1).
+    // Без карты населения (чистые тесты пакета) — застроенная площадь из CSV.
+    resident: residents !== undefined ? residents : num(r.built_area_m2_1500m),
     daytime: n0(r.office_1500m) + 1.5 * n0(r.education_1500m) + n0(r.retail_anchor_1500m) + 0.5 * n0(r.health_1500m) + 0.5 * n0(r.hotel_1500m) + 2 * n0(r.transit_1500m),
     pyatak: food ?? num(r.food_all),
     wealth: missing ? null : num(r.avg_monthly_wage_msb_mln),
@@ -159,7 +161,7 @@ export function percentileRanksOrNeutral(values: readonly (number | null)[]): nu
 }
 
 const UNITS: Record<ComponentKey, string> = {
-  resident: "м² застройки в 1,5 км",
+  resident: "жителей в 1,5 км",
   daytime: "индекс дневного потока",
   pyatak: "точек общепита в 500 м",
   wealth: "млн сум/мес (зарплата МСБ района)",
@@ -174,19 +176,30 @@ const UNITS: Record<ComponentKey, string> = {
  * competition — по FORMAT_AGGLOMERATION из competitors (точки Overture в радиусе); без них — запасной счётчик ячейки из CSV.
  * foods — общепит в 500 м по точкам (тот же счёт, что факт карточки); без них — food_all ячейки.
  */
-export type GridOpts = { competitors?: CompetitorCounts; anchors?: AnchorIndex; foods?: FoodCounts };
+export type GridOpts = {
+  competitors?: CompetitorCounts; anchors?: AnchorIndex; foods?: FoodCounts;
+  /** Жители в 1,5 км по ячейке (null — население неизвестно). Нет карты — застроенная площадь из CSV. */
+  residents?: ReadonlyMap<string, number | null>;
+  /** Точек любых категорий в 500 м (poiCoverage) и доли форматов (formatShares): где покрытие тонкое, конкуренция неизвестна. */
+  coverage?: ReadonlyMap<string, number>;
+  shares?: Record<Format, number>;
+};
 export function cellsFromGridRows(rows: CsvRow[], opts: GridOpts = {}): Cell[] {
   const live = rows.filter((r) => r.score !== "" && r.s_resident !== "");
-  const raws = live.map((r) => rawComponents(r, opts.foods?.get(r.cell_id!)));
+  const raws = live.map((r) => rawComponents(r, opts.foods?.get(r.cell_id!), opts.residents ? (opts.residents.get(r.cell_id!) ?? null) : undefined));
+  const cov = live.map((r) => opts.coverage?.get(r.cell_id!));
   const computed = Object.fromEntries(
     (["resident", "daytime", "pyatak", "wealth", "momentum"] as const).map((k) => [k, percentileRanksOrNeutral(raws.map((x) => x[k]))]),
   ) as Record<string, number[]>;
   const competitors = Object.fromEntries(
     (Object.keys(COMPETITOR_COLUMN) as Format[]).map((f) => {
       const vals = live.map((r) => opts.competitors?.get(r.cell_id!)?.[f] ?? n0(r[COMPETITOR_COLUMN[f].col]));
-      return [f, { vals, pct: percentileRanks(vals) }];
+      const minCov = opts.shares ? minCoverage(opts.shares[f]) : 0;
+      const known = cov.map((c) => c === undefined || c >= minCov);
+      const knownSorted = vals.filter((_, i) => known[i]).sort((a, b) => a - b);
+      return [f, { vals, known, minCov, knownSorted }];
     }),
-  ) as Record<Format, { vals: number[]; pct: number[] }>;
+  ) as Record<Format, { vals: number[]; known: boolean[]; minCov: number; knownSorted: number[] }>;
   // Дневной поток под формат: якоря спроса (FORMAT_ANCHORS). Без точек Overture — общий индекс из CSV.
   const anchors = opts.anchors
     ? (Object.fromEntries((Object.keys(FORMAT_ANCHORS) as Format[]).map((f) => {
@@ -205,17 +218,24 @@ export function cellsFromGridRows(rows: CsvRow[], opts: GridOpts = {}): Cell[] {
     const byFormat = Object.fromEntries(
       (Object.keys(COMPETITOR_COLUMN) as Format[]).map((f) => {
         const a = FORMAT_AGGLOMERATION[f];
-        const c = competitors[f].vals[i]!;
-        const value = a.kind === "cluster" ? 100 * clusterValue(c, a.nSat) : 100 - competitors[f].pct[i]!;
+        const cf = competitors[f];
+        const c = cf.vals[i]!;
+        const known = cf.known[i]!;
+        // Конкуренты: мало точек вокруг — «конкурентов нет» ничего не значит, компонента нейтральна (QA 20.12, п. 2).
+        const value = !known ? NEUTRAL_PERCENTILE : a.kind === "cluster" ? 100 * clusterValue(c, a.nSat) : rivalValue(cf.knownSorted, c, 1);
         const unit = opts.competitors ? a.unit : COMPETITOR_COLUMN[f].unit;
-        const comp: ComponentValue = { percentile: Math.round(value * 1e6) / 1e6, raw: c, rawUnit: unit, source: COMPONENT_SOURCES.competition, kind: a.kind };
+        const comp: ComponentValue = { percentile: Math.round(value * 1e6) / 1e6, raw: c, rawUnit: unit, source: COMPONENT_SOURCES.competition, kind: a.kind, known, minCoverage: cf.minCov };
         const daytime: ComponentValue = anchors
           ? { percentile: anchors[f].pct[i]!, raw: anchors[f].vals[i]!, rawUnit: FORMAT_ANCHORS[f].unit, source: COMPONENT_SOURCES.daytime }
           : base.daytime;
         return [f, { ...base, daytime, competition: comp } as Record<ComponentKey, ComponentValue>];
       }),
     ) as Record<Format, Record<ComponentKey, ComponentValue>>;
-    return { id: r.cell_id!, district: r.district!, lat: Number(r.lat), lon: Number(r.lon), components: byFormat };
+    const coverage = cov[i];
+    return {
+      id: r.cell_id!, district: r.district!, lat: Number(r.lat), lon: Number(r.lon), components: byFormat,
+      ...(coverage !== undefined ? { poiCount500: coverage, ...(raws[i]!.resident === null && coverage === 0 ? { noData: true } : {}) } : {}),
+    };
   });
 }
 
@@ -255,6 +275,7 @@ export function pointCell(
   const anch = anchorIndex(center, pois).get("pt")!;
   const food = foodCounts(center, pois).get("pt")!;
   const others = cells.filter((x) => x.id !== base.id);
+  const coverage = countWithin(lat, lon, pois, COVERAGE_RADIUS_M);
   const anyFormat = Object.keys(base.components)[0] as Format;
   const pyatak = { ...base.components[anyFormat].pyatak, raw: food, percentile: percentileOf(others.map((x) => x.components[anyFormat].pyatak.raw ?? 0), food) };
   const components = Object.fromEntries(
@@ -262,17 +283,59 @@ export function pointCell(
       const b = base.components[f];
       const a = FORMAT_AGGLOMERATION[f];
       const c = comp[f];
-      const compPct = a.kind === "cluster"
-        ? 100 * clusterValue(c, a.nSat)
-        : 100 - percentileOf(others.map((x) => x.components[f].competition.raw ?? 0), c);
+      const known = coverage >= (b.competition.minCoverage ?? 0);
+      const knownOthers = others.filter((x) => x.components[f].competition.known !== false).map((x) => x.components[f].competition.raw ?? 0).sort((p, q) => p - q);
+      const compPct = !known ? NEUTRAL_PERCENTILE
+        : a.kind === "cluster" ? 100 * clusterValue(c, a.nSat)
+        : rivalValue(knownOthers, c, 0);
       const dayPct = percentileOf(others.map((x) => x.components[f].daytime.raw ?? 0), anch[f]);
       return [f, {
         ...b,
-        competition: { ...b.competition, raw: c, percentile: Math.round(compPct * 1e6) / 1e6 },
+        competition: { ...b.competition, raw: c, percentile: Math.round(compPct * 1e6) / 1e6, known },
         daytime: { ...b.daytime, raw: anch[f], percentile: dayPct },
         pyatak,
       }];
     }),
   ) as Cell["components"];
-  return { ...base, id: base.id, lat, lon, components };
+  const noData = base.components[anyFormat].resident.raw === null && coverage === 0;
+  const { noData: _n, ...rest } = base;
+  return { ...rest, id: base.id, lat, lon, components, poiCount500: coverage, ...(noData ? { noData: true } : {}) };
+}
+
+/** Радиус покрытия данными: точки любых категорий в 500 м — тот же круг, что факты карточки. */
+export const COVERAGE_RADIUS_M = 500;
+/** Покрытие достаточно, если при средней доле формата в Overture тут ожидается хотя бы столько точек формата. */
+export const MIN_EXPECTED_COMPETITORS = 1;
+
+/** Доля точек формата (FORMAT_AGGLOMERATION.cats) среди всех точек Overture. */
+export function formatShares(pois: readonly { cat: string }[]): Record<Format, number> {
+  const formats = Object.keys(FORMAT_AGGLOMERATION) as Format[];
+  return Object.fromEntries(formats.map((f) => {
+    const cats = new Set(FORMAT_AGGLOMERATION[f].cats);
+    return [f, pois.length ? pois.filter((p) => cats.has(p.cat)).length / pois.length : 0];
+  })) as Record<Format, number>;
+}
+
+/** Сколько точек любых категорий в 500 м нужно, чтобы ждать ≥ MIN_EXPECTED_COMPETITORS точек формата. */
+export function minCoverage(share: number): number {
+  return share > 0 ? Math.ceil(MIN_EXPECTED_COMPETITORS / share) : Number.POSITIVE_INFINITY;
+}
+
+export function poiCoverage(centers: readonly { id: string; lat: number; lon: number }[], pois: readonly { lat: number; lon: number }[]): Map<string, number> {
+  return new Map(centers.map((c) => [c.id, countWithin(c.lat, c.lon, pois, COVERAGE_RADIUS_M)]));
+}
+
+/** rival: 100 × доля других мест (с известной конкуренцией), где конкурентов не меньше. Нет конкурентов при хорошем покрытии — 100;
+ * равные значения не делят ранг пополам (QA 20.12, п. 2: 736 ячеек с нулём получали 77). sortedKnown — значения по возрастанию,
+ * selfIncluded = 1, если значение самого места в них есть. */
+export function rivalValue(sortedKnown: readonly number[], c: number, selfIncluded: 0 | 1): number {
+  const n = sortedKnown.length - selfIncluded;
+  if (n <= 0) return NEUTRAL_PERCENTILE;
+  let lo = 0, hi = sortedKnown.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (sortedKnown[m]! < c) lo = m + 1;
+    else hi = m;
+  }
+  return 100 * (1 - lo / n);
 }

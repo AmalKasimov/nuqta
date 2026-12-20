@@ -3,7 +3,13 @@ import type { ComponentKey, Format, SourceRef } from "@nuqta/contracts";
 export const COMPONENT_KEYS: readonly ComponentKey[] = ["resident", "daytime", "pyatak", "wealth", "momentum", "competition"];
 
 /** Компонента ячейки: процентиль по городу + сырое значение + источник (для UI). */
-export type ComponentValue = { percentile: number; raw: number | null; rawUnit: string; source: SourceRef; kind?: AgglomerationKind };
+export type ComponentValue = {
+  percentile: number; raw: number | null; rawUnit: string; source: SourceRef; kind?: AgglomerationKind;
+  /** Только у competition (QA 20.12, п. 2): false — точек Overture вокруг слишком мало, чтобы «конкурентов нет» что-то значило; компонента нейтральна. */
+  known?: boolean;
+  /** Только у competition: сколько точек любых категорий в 500 м нужно, чтобы ждать ≥ 1 точку формата (1 / доля формата в Overture). */
+  minCoverage?: number;
+};
 
 /** PATCH-01: cluster — соседи того же формата помогают до насыщения; rival — конкурент рядом делит спрос. */
 export type AgglomerationKind = "cluster" | "rival";
@@ -22,8 +28,14 @@ export type Cell = {
   lon: number;
   /** Компоненты на формат: «competition» зависит от формата, поэтому ключ — формат. */
   components: Record<Format, Record<ComponentKey, ComponentValue>>;
+  /** Точек Overture любых категорий в 500 м от центра (покрытие данными, QA 20.12, п. 2). */
+  poiCount500?: number;
+  /** Данных нет совсем: жители неизвестны и в 500 м ни одной точки (Yangi Toshkent, QA 20.12, п. 5) — в шорт-лист не берём. */
+  noData?: boolean;
   /** Медиана ставки аренды $/м²/мес в 1 км (OLX, очищенная, @nuqta/places rent.ts), если объявлений рядом хватает. */
   rentUsdM2?: number | null;
+  /** true — объявлений в 1 км мало, rentUsdM2 = медиана района (n ≥ 15), «оценка по району» (QA 20.12, п. 4). */
+  rentEstimated?: boolean;
 };
 
 export type FormatWeights = {
@@ -77,5 +89,7 @@ export type ShortlistEntry = ScoredCell & {
     tieBrokenBy?: "exact" | "daytime";
     pinned?: boolean;
     rentKnown: boolean;
+    /** Ставка — оценка по медиане района, а не объявления в 1 км. */
+    rentEstimated?: boolean;
   };
 };

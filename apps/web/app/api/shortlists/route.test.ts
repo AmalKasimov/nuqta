@@ -10,8 +10,9 @@ describe.each(modes)("POST /api/shortlists [%s]", (mode) => {
     const res = await route.POST(post("/api/shortlists", { format: "coffee", districts: ["Chilonzor"] }));
     expect(res.status).toBe(200);
     const body = ShortlistResponse.parse(await res.json());
-    expect(body.places.map((p) => p.score)).toEqual([76, 76, 75, 74]);
-    expect(body.places.map((p) => p.placeId)).toEqual(["cell-C01400", "cell-C01465", "cell-C01401", "cell-C01265"]);
+    // Изменено 20.12 (QA данных, docs/08 §3).
+    expect(body.places.map((p) => p.score)).toEqual([76, 75, 75, 74]);
+    expect(body.places.map((p) => p.placeId)).toEqual(["cell-C01465", "cell-C01464", "cell-C01400", "cell-C01399"]);
   });
 
   it("400 on invalid body, bad JSON and missing session", async () => {

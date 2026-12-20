@@ -27,7 +27,12 @@ export function compareScored(a: ScoredCell, b: ScoredCell): number {
 
 export function rankCells(cells: readonly Cell[], q: Omit<ShortlistQuery, "limit" | "pinned">, table: Record<Format, FormatWeights> = FORMAT_WEIGHTS): ScoredCell[] {
   const districts = q.districts?.map((d) => d.toLowerCase());
+  const rentOf = new Map(cells.map((c) => [c.id, c.rentUsdM2 != null]));
+  // С бюджетом: места, про которые известно, что они в бюджет влезают (объявления рядом или оценка по району), — выше мест без данных об аренде (QA 20.12, п. 4).
+  const rentRank = (s: ScoredCell) => (q.rentMaxUsd !== undefined && !rentOf.get(s.cellId) ? 1 : 0);
   return cells
+    // Данных нет совсем (жители неизвестны, в 500 м ни одной точки) — не рекомендуем (QA 20.12, п. 5).
+    .filter((c) => !c.noData)
     .filter((c) => !districts || districts.includes(c.district.toLowerCase()))
     // Нет данных об аренде — место остаётся, но в reasonInputs.rentKnown = false: UI подписывает «нет данных об аренде».
     .filter((c) => {
@@ -37,7 +42,7 @@ export function rankCells(cells: readonly Cell[], q: Omit<ShortlistQuery, "limit
     })
     .filter((c) => !q.near || distanceM(q.near.lat, q.near.lon, c.lat, c.lon) <= q.near.radiusM)
     .map((c) => scoreCell(c, q.format, table))
-    .sort(compareScored);
+    .sort((a, b) => rentRank(a) - rentRank(b) || compareScored(a, b));
 }
 
 /** Шорт-лист для API (`POST /api/shortlists`). Ячейки без процентилей (пустые) в выдачу не берём. */
@@ -52,7 +57,8 @@ export function shortlist(cells: readonly Cell[], q: ShortlistQuery, table: Reco
     const free = picked.filter((p) => !pinnedIds.has(p.cellId));
     picked = [...keep, ...free.slice(0, Math.max(0, limit - keep.length - missing.length)), ...missing].slice(0, limit).sort(compareScored);
   }
-  const rentKnown = new Map(cells.map((c) => [c.id, c.rentUsdM2 != null]));
+  const rentKnown = new Map(cells.map((c) => [c.id, c.rentUsdM2 != null && !c.rentEstimated]));
+  const rentEstimated = new Set(cells.filter((c) => c.rentUsdM2 != null && c.rentEstimated).map((c) => c.id));
   return picked.map((s, i) => {
     const byContribution = [...s.components].sort((a, b) => b.contribution - a.contribution);
     const prev = picked[i - 1];
@@ -70,6 +76,7 @@ export function shortlist(cells: readonly Cell[], q: ShortlistQuery, table: Reco
         ...(tied ? { tiedWith: tied, tieBrokenBy } : {}),
         ...(pinnedIds.has(s.cellId) && missing.some((m) => m.cellId === s.cellId) ? { pinned: true } : {}),
         rentKnown: rentKnown.get(s.cellId) ?? false,
+        ...(rentEstimated.has(s.cellId) ? { rentEstimated: true } : {}),
       },
     };
   });

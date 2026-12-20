@@ -1,7 +1,9 @@
 // «Мир» place-билдера: грид, районы, точки (POI, банкоматы, камеры, аренда) и население ячеек — в памяти, с пространственным индексом.
 import type { Format, SourceRef } from "@nuqta/contracts";
 import { nearRent, type RentMarket, type RentRow, type RentSnapshot, type RentSnapshotListing } from "./rent";
-import { SCORE_AS_OF, FOOD_CATS as SCORE_FOOD_CATS, FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, foodCounts, type Cell, type CsvRow } from "@nuqta/score";
+import { SCORE_AS_OF, FOOD_CATS as SCORE_FOOD_CATS, FORMAT_AGGLOMERATION, anchorIndex, cellsFromGridRows, competitorCounts, foodCounts, formatShares, poiCoverage, type Cell, type CsvRow } from "@nuqta/score";
+import { cleanPois, type CleanStats } from "./poiclean";
+import { RENT_DISTRICT_MIN_N } from "./rent";
 
 /** Формат data/raw/derived/points.json (scripts/ingest/derive.ts). */
 export type DerivedPoints = {
@@ -80,6 +82,10 @@ export type World = {
   cellPopulation: Map<string, CellPopulation>;
   /** Медиана ставки $/м² в 1 км от центра ячейки (≥ RENT_NEAR_MIN_N объявлений), иначе null. */
   cellRent: Map<string, { medianUsdM2: number; n: number } | null>;
+  /** Жители в 1,5 км от центра ячейки (компонента «Жители рядом»), null — население вокруг неизвестно. */
+  cellResidents: Map<string, number | null>;
+  /** Сколько точек сняла чистка (poiclean.ts). */
+  poiClean: CleanStats;
   /** Снапшот $/м² по OLX (data/rent_snapshot_*.json, scripts/rent-snapshot.ts) — единственный источник аренды; нет файла — данных об аренде нет. */
   rentMarket?: RentMarket;
   sources: Record<"overture" | "buildings" | "atm" | "mvd" | "dasy" | "meta" | "siat246" | "siat2157" | "egovWage" | "rent" | "score", SourceRef>;
@@ -107,12 +113,22 @@ export function buildWorld(input: WorldInput): World {
   );
   const cellRent = new Map<string, { medianUsdM2: number; n: number } | null>();
   for (const g of grid.values()) cellRent.set(g.id, rentNear({ rent }, g.lat, g.lon));
-  const poiList = points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf }));
+  // Один очищенный набор точек на оценку, факты и ориентиры (QA 20.12, п. 7).
+  const { pois: poiList, stats: poiClean } = cleanPois(points.pois.map(([lat, lon, cat, name, conf]) => ({ lat, lon, cat, name, conf })));
   const centers = [...grid.values()];
   const competitors = competitorCounts(centers, poiList);
   const anchors = anchorIndex(centers, poiList);
   const foods = foodCounts(centers, poiList);
-  const cells = cellsFromGridRows(input.gridRows, { competitors, anchors, foods }).map((c) => ({ ...c, rentUsdM2: cellRent.get(c.id)?.medianUsdM2 ?? null }));
+  const coverage = poiCoverage(centers, poiList);
+  const cellResidents = residentsAround(centers, input.cellPopulation, RESIDENT_RADIUS_M);
+  const districtRent = input.rentSnapshot?.districts ?? {};
+  const cells = cellsFromGridRows(input.gridRows, { competitors, anchors, foods, coverage, shares: formatShares(poiList), residents: cellResidents }).map((c) => {
+    const near = cellRent.get(c.id);
+    if (near) return { ...c, rentUsdM2: near.medianUsdM2 };
+    // Объявлений в 1 км мало — медиана района (n ≥ 15), с пометкой «оценка по району» (QA 20.12, п. 4).
+    const d = districtRent[c.district];
+    return d && d.n >= RENT_DISTRICT_MIN_N ? { ...c, rentUsdM2: d.medianUsdM2, rentEstimated: true } : { ...c, rentUsdM2: null };
+  });
 
   const popByDistrict = new Map<string, { pop: number; n: number }>();
   for (const g of grid.values()) {
@@ -137,6 +153,8 @@ export function buildWorld(input: WorldInput): World {
     rent,
     cellPopulation: input.cellPopulation,
     cellRent,
+    cellResidents,
+    poiClean,
     ...(input.rentSnapshot ? { rentMarket: { snapshot: input.rentSnapshot, index: rent } } : {}),
     sources: {
       overture: { id: "overture-places", name: "", asOf: a.overture },
@@ -152,6 +170,26 @@ export function buildWorld(input: WorldInput): World {
       score: { id: "nuqta-score", name: "", asOf: SCORE_AS_OF },
     },
   };
+}
+
+/** Радиус компоненты «Жители рядом», м. */
+export const RESIDENT_RADIUS_M = 1500;
+
+/** Жители в радиусе от центра каждой ячейки: сумма населения ячеек, чьи центры в радиусе (дасиметрия только по жилью, cell_population.csv).
+ * Если население известно меньше чем у половины таких ячеек — null (нет данных). */
+export function residentsAround(centers: readonly GridRow[], pop: ReadonlyMap<string, CellPopulation>, radiusM: number): Map<string, number | null> {
+  const idx = new PointIndex(centers);
+  return new Map(centers.map((c) => {
+    let total = 0, known = 0, all = 0;
+    for (const { item } of idx.within(c.lat, c.lon, radiusM)) {
+      all += 1;
+      const p = pop.get(item.id);
+      if (!p) continue;
+      known += 1;
+      total += p.population;
+    }
+    return [c.id, all === 0 || known / all < 0.5 ? null : Math.round(total)];
+  }));
 }
 
 /** Ближайшая ячейка грида к точке (центр не дальше ~400 м). */
