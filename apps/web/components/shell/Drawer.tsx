@@ -7,6 +7,7 @@ import { CloseIcon } from "../icons";
 export interface DrawerProps {
   open: boolean;
   onClose: () => void;
+  /** Заголовок строкой в шапке. Без него шапки нет: крестик поверх, верх панели отдаётся контенту (сайдбар рисует свой логотип). */
   title?: string;
   children: ReactNode;
 }
@@ -63,10 +64,14 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
             transition={{ duration: dur, ease: ease.out }}
             className="absolute inset-y-0 left-0 flex w-[86%] max-w-[340px] flex-col bg-bg outline-none"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between px-[var(--screen-pad)]">
-              <h2 className="text-[20px] font-medium">{title ?? t("drawer.title")}</h2>
-              <IconButton icon={<CloseIcon />} label={t("drawer.close")} onClick={onClose} className="-mr-2.5" />
-            </div>
+            {title ? (
+              <div className="flex h-14 shrink-0 items-center justify-between px-[var(--screen-pad)]">
+                <h2 className="text-[20px] font-medium">{title}</h2>
+                <IconButton icon={<CloseIcon />} label={t("drawer.close")} onClick={onClose} className="-mr-2.5" />
+              </div>
+            ) : (
+              <IconButton icon={<CloseIcon />} label={t("drawer.close")} onClick={onClose} className="absolute right-[var(--screen-pad)] top-11 z-10 -mr-2.5" />
+            )}
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--screen-pad)] pb-6">{children}</div>
           </motion.div>
         </div>

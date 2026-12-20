@@ -70,19 +70,25 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   };
 
   return (
-    <div className="flex min-h-full flex-col gap-6 pt-1">
+    <div className="flex min-h-full flex-col">
+      {/* Логотип: текстовый знак токенами (точка-акцент + слово), шапка Drawer отдана сайдбару. */}
+      <div className="flex h-[118px] items-center gap-2.5 pt-7" aria-hidden="true">
+        <span className="size-[22px] shrink-0 rounded-full bg-accent" />
+        <span className="text-[32px] font-bold leading-none tracking-[-0.01em]">{t("measure.sidebar.brand")}</span>
+      </div>
       <motion.button
         type="button"
         data-block="sb-new"
         onClick={newCheck}
         {...press}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[17px] font-medium text-accent-ink"
+        className="flex h-[60px] w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[18px] font-bold text-accent-ink"
       >
         <PlusIcon />
         {t("measure.sidebar.new")}
       </motion.button>
 
-      <section data-block="sb-places" aria-label={t("measure.sidebar.places")}>
+      <h3 id="sb-places-title" className="mt-[34px] text-[22px] font-bold leading-[28px]">{t("measure.sidebar.places")}</h3>
+      <section data-block="sb-places" aria-labelledby="sb-places-title" className="mt-2">
         {data.state === "loading" && <RowsSkeleton />}
         {data.state === "error" && (
           <div className="flex flex-col items-start gap-3 py-2">
@@ -106,22 +112,22 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         )}
       </section>
 
-      <section data-block="sb-landlord" className="flex flex-col gap-3">
-        <h3 className="text-[20px] font-bold">{t("measure.sidebar.landlordTitle")}</h3>
+      <section data-block="sb-landlord" className="mb-8 mt-8 flex flex-col gap-5">
+        <h3 className="text-[22px] font-bold leading-[30px]">{t("measure.sidebar.landlordTitle")}</h3>
         <motion.button
           type="button"
           onClick={landlord}
           {...press}
-          className="flex min-h-[72px] items-center gap-4 rounded-row bg-accent-soft p-3 text-left"
+          className="flex min-h-[78px] items-center gap-4 rounded-card bg-accent-soft p-3 text-left"
         >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-row bg-surface text-accent">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-row bg-surface text-accent">
             <HouseIcon />
           </span>
-          <span className="text-[16px] font-medium leading-snug">{passportId ? t("measure.sidebar.landlordOpen") : t("measure.sidebar.landlordCta")}</span>
+          <span className="text-[17px] font-bold leading-snug">{passportId ? t("measure.sidebar.landlordOpen") : t("measure.sidebar.landlordCta")}</span>
         </motion.button>
       </section>
 
-      <div data-block="sb-lang" className="mt-auto flex items-center pt-2" role="group" aria-label={t("measure.sidebar.lang")}>
+      <div data-block="sb-lang" className="mt-auto flex items-center" role="group" aria-label={t("measure.sidebar.lang")}>
         {(["ru", "uz"] as const).map((l, i) => (
           <span key={l} className="flex items-center">
             {i > 0 && <span className="px-1 text-ink-3" aria-hidden="true">·</span>}
@@ -146,8 +152,8 @@ function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
   const meta = row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null;
   const camera = row.measurement ? cam(row.measurement) : null;
   return (
-    <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3.5 text-left">
-      <span className="text-[18px] font-bold leading-snug">{row.title}</span>
+    <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3 text-left">
+      <span className="text-[20px] font-bold leading-snug">{row.title}</span>
       {row.areaLine && <span className="text-[15px] text-ink-2">{row.areaLine}</span>}
       {meta && <span className="text-[15px] text-ink-2">{meta}</span>}
       {camera && (

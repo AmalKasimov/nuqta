@@ -21,13 +21,15 @@ export interface BarsProps {
   /** Отступ между столбиками в px. */
   gap?: number;
   tone?: "soft" | "bar";
+  /** Плотный вариант для экрана замера (S10): мельче подписи и подсказка, подписи часов все. */
+  compact?: boolean;
 }
 
 const CHART_S = 0.5;
 const SWITCH_S = 0.4;
 const STEP_S = 0.018;
 
-export function Bars({ values, max, highlight, highlightLabel, topLabels, labels, height, ariaLabel, gap = 4, tone = "soft" }: BarsProps) {
+export function Bars({ values, max, highlight, highlightLabel, topLabels, labels, height, ariaLabel, gap = 4, tone = "soft", compact = false }: BarsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   const reduced = useReducedMotion();
@@ -66,11 +68,15 @@ export function Bars({ values, max, highlight, highlightLabel, topLabels, labels
               {/* Подписи едут вместе с верхом столбика. */}
               <motion.div className="pointer-events-none absolute inset-0" initial={{ y: "100%" }} animate={{ y }} transition={transition(i)}>
                 {topLabels?.[i] && (
-                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-[14px] font-bold">{topLabels[i]}</span>
+                  <span className={cx("absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap font-bold", compact ? "text-[12px] leading-4" : "text-[14px]")}>{topLabels[i]}</span>
                 )}
                 {highlightLabel && (
                   <motion.span
-                    className={cx("absolute bottom-full mb-2 whitespace-nowrap rounded-pill bg-ink px-3 py-1 text-[13px] text-bg", tipAlign(i))}
+                    className={cx(
+                      "absolute bottom-full whitespace-nowrap rounded-pill bg-ink text-bg",
+                      compact ? "mb-1.5 px-2.5 py-0.5 text-[12px] leading-4" : "mb-2 px-3 py-1 text-[13px]",
+                      tipAlign(i),
+                    )}
                     initial={false}
                     animate={{ opacity: isHi && (entered || reduced) ? 1 : 0 }}
                     transition={{ duration: reduced ? 0 : 0.2 }}
@@ -85,10 +91,10 @@ export function Bars({ values, max, highlight, highlightLabel, topLabels, labels
         })}
       </div>
       {labels && (
-        <div className="mt-2 flex text-[12px] tabular-nums text-ink-2" style={{ gap }}>
+        <div className={cx("flex tabular-nums text-ink-2", compact ? "mt-1 text-[11px] leading-4" : "mt-2 text-[12px]")} style={{ gap }}>
           {labels.map((l, i) => (
             <span key={i} className="min-w-0 flex-1 whitespace-nowrap text-center [overflow-wrap:normal]">
-              {i % labelStep(labels.length) === 0 ? l : null}
+              {i % (compact ? 1 : labelStep(labels.length)) === 0 ? l : null}
             </span>
           ))}
         </div>
