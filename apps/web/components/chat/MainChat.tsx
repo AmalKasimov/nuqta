@@ -126,9 +126,17 @@ export function MainChat() {
   }, [pending]);
 
   const setMode = (m: Mode) => {
+    if (pending) return;
+    const switched = m !== mode;
     setModeState(m);
     setPicked(null);
-    state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
+    if (switched && messages.length > 0) {
+      // Смена режима посреди разговора — новый диалог: иначе сообщение уйдёт в старый («Подобрать место» с его результатом).
+      state.current = { slots: seedSlotsFromProfile({ mode: m }), since: new Date().toISOString() };
+      setMessages([]);
+      setProgress(undefined);
+      setInput("");
+    } else state.current = { ...state.current, slots: { ...state.current.slots, mode: m } };
     persist();
   };
 
