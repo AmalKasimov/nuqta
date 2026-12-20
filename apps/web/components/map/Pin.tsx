@@ -18,8 +18,8 @@ export function Pin({ score, selected = false, onClick }: PinProps) {
       aria-pressed={selected}
       data-block={selected ? "map-pin-selected" : undefined}
       className={cx(
-        "relative flex h-9 items-center whitespace-nowrap rounded-pill px-3 text-[14px] font-medium tabular-nums shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] transition-[transform,background-color,color] duration-200 ease-out",
-        selected ? "z-10 scale-110 bg-accent text-on-accent" : "bg-surface text-ink",
+        "relative flex h-7.5 items-center whitespace-nowrap rounded-pill px-3.5 text-[14px] font-semibold tabular-nums shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] transition-[transform,background-color,color] duration-200 ease-out",
+        selected ? "z-10 scale-105 bg-accent text-on-accent" : "bg-surface text-ink",
       )}
     >
       {t("map.pin", { n: score })}

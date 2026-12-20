@@ -77,3 +77,10 @@ export function startDateOptions(now = new Date()): { key: "tomorrow" | "dayAfte
     { key: "monday", date: toIsoDay(at(k)) },
   ];
 }
+
+/** Короткая подпись источника для плотных строк: имя до запятой/скобки и год. «SIAT, зарплата МСБ» + «2025» → «SIAT · 2025». */
+export function shortSource(name: string, asOf: string): string {
+  const head = name.split(/[,(]/)[0]!.trim() || name;
+  const year = /^(\d{4})/.exec(asOf)?.[1] ?? asOf;
+  return `${head} · ${year}`;
+}

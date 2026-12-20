@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NBSP, NNBSP } from "@nuqta/ui-kit/src/format";
-import { formatFactValue, formatPrice, startDateOptions, toIsoDay } from "./format";
+import { formatFactValue, formatPrice, shortSource, startDateOptions, toIsoDay } from "./format";
 
 const src = { id: "s", name: "S", asOf: "2026" };
 
@@ -19,5 +19,9 @@ describe("place format", () => {
     const o = startDateOptions(now);
     expect(o.map((x) => x.date)).toEqual(["2026-12-21", "2026-12-22", "2026-12-28"]);
     expect(toIsoDay(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+  it("короткий источник: имя до запятой/скобки и год", () => {
+    expect(shortSource("SIAT, зарплата МСБ", "2025")).toBe("SIAT · 2025");
+    expect(shortSource("Дасиметрия Nuqta (SIAT 246 × здания Overture)", "2026-12-20")).toBe("Дасиметрия Nuqta · 2026");
   });
 });
