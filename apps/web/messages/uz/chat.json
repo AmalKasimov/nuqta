@@ -22,8 +22,7 @@
       "title": "Tuman ma'lumotlarini ko'ryapman…",
       "step1": "Aholi va uylar",
       "step2": "Yaqindagi kafelar va raqobatchilar",
-      "step3": "Tumandagi pul va ijara",
-      "step4": "Joylar bahosini hisoblayapman",
+      "step3": "Joylar bahosini hisoblayapman",
       "done": "tayyor"
     },
     "score": "Baho: 100 dan {n}",
@@ -77,7 +76,9 @@
       "fits": "Eng mos keladi",
       "ask": "Shu joy haqida so'rash",
       "sources": "Manbalar",
-      "mapLabel": "Joy xaritada"
+      "mapLabel": "Joy xaritada",
+      "moreFacts": "Yana faktlar: {n}",
+      "lessFacts": "Yig'ish"
     },
     "action": {
       "offer_measure": "Oqimni kamera bilan tekshirish",

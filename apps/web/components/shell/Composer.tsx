@@ -27,7 +27,7 @@ const MORPH = 0.15; // морф микрофон ↔ стрелка, 150 мс
 
 /**
  * Одно поле ввода на всё приложение. «+», авто-рост до 4 строк, микрофон морфом в коралловую стрелку,
- * кольцо при фокусе. Высота одной строки везде 56.
+ * кольцо при фокусе. Высота одной строки везде 60.
  */
 export function Composer({ placeholder, value: controlled, onChange, onSubmit, onAdd, onMic, onFocusChange, disabled, dock = true, className }: ComposerProps) {
   const t = useT();
@@ -76,7 +76,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
     <div
       data-block="composer"
       className={cx(
-        "relative flex items-end gap-1 rounded-card bg-surface p-2 transition-shadow duration-200",
+        "relative flex items-end gap-1 rounded-card bg-surface p-2.5 transition-shadow duration-200",
         focused ? "shadow-[0_0_0_1.5px_var(--color-accent)]" : "shadow-[0_0_0_1px_var(--color-line)]",
         className,
       )}

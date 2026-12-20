@@ -10,6 +10,8 @@ import { CardShell } from "./Shell";
 import { FactList, Sources } from "./FactList";
 
 type P = Extract<Card, { type: "place" }>;
+/** Сколько фактов видно сразу (как на рефе S5); остальные — за раскрытием. */
+const MAIN_FACTS = 3;
 
 /** S5 карточка места: вывод одной строкой, мини-карта, адрес, факты с метками, «Лучше всего подходит», действия из API. */
 export function PlaceCard({ card }: { card: P }) {
@@ -19,6 +21,7 @@ export function PlaceCard({ card }: { card: P }) {
   const p = card.place;
   const [detail, setDetail] = useState<PlaceDetail | null>(null);
   const [failed, setFailed] = useState(false);
+  const [moreFacts, setMoreFacts] = useState(false);
   useEffect(() => {
     let alive = true;
     api.place(p.placeId).then(
@@ -35,9 +38,12 @@ export function PlaceCard({ card }: { card: P }) {
   const label = (a: CardAction) => t(`chat.action.${a.kind}`);
   const top = detail?.formats.slice(0, 3) ?? [];
 
+  const facts = moreFacts ? p.facts : p.facts.slice(0, MAIN_FACTS);
+  const hidden = p.facts.length - MAIN_FACTS;
+
   return (
-    <CardShell label={p.title} className="flex flex-col gap-4">
-      <h3 data-block="verdict" className="text-[26px] font-bold leading-[1.15] text-accent">{p.verdict}</h3>
+    <CardShell label={p.title} pad="p-4" className="flex flex-col gap-3">
+      <h3 data-block="verdict" className="text-[26px] font-bold leading-[1.12] text-accent">{p.verdict}</h3>
       {detail ? (
         <MapView
           center={[detail.lon, detail.lat]}
@@ -45,39 +51,52 @@ export function PlaceCard({ card }: { card: P }) {
           pins={[{ id: p.placeId, lng: detail.lon, lat: detail.lat, score: p.score }]}
           selectedId={p.placeId}
           interactive={false}
-          className="h-40 rounded-row"
+          className="h-[118px] rounded-row"
         />
       ) : (
-        !failed && <Skeleton shape="block" height={160} />
+        !failed && <Skeleton shape="block" height={118} />
       )}
-      <div className="flex flex-col gap-0.5">
-        <p data-block="place-title" className="text-[22px] font-bold leading-tight">{p.title}</p>
-        <div className="flex min-h-6 flex-wrap items-baseline gap-x-2 text-[15px] text-ink-2">
-          {detail ? <span>{detail.areaLine}</span> : !failed && <Skeleton width="60%" />}
-        </div>
-        <p className="text-[15px] font-medium text-accent-ink tabular-nums">{t("chat.score", { n: p.score })}</p>
+      <div className="flex flex-col">
+        <p data-block="place-title" className="text-[22px] font-bold leading-[1.2]">{p.title}</p>
+        <p className="flex min-h-6 flex-wrap items-baseline gap-x-2 text-[15px] leading-6 text-ink-2">
+          {detail ? <span>{detail.areaLine}</span> : !failed && <Skeleton width="50%" />}
+          <span className="font-medium text-accent-ink tabular-nums">{t("chat.score", { n: p.score })}</span>
+        </p>
       </div>
-      <FactList facts={p.facts} />
+      <div className="flex flex-col">
+        <FactList facts={facts} compact />
+        {hidden > 0 && (
+          <button
+            type="button"
+            aria-expanded={moreFacts}
+            onClick={() => setMoreFacts((v) => !v)}
+            className="self-start py-1.5 text-[14px] font-medium text-ink-2 underline underline-offset-4 hover:text-ink"
+          >
+            {moreFacts ? t("chat.place.lessFacts") : t("chat.place.moreFacts", { n: hidden })}
+          </button>
+        )}
+      </div>
       {(detail ? top.length > 0 : !failed) && (
-        <div data-block="fits" className="flex flex-col gap-3">
-          <p className="text-[20px] font-bold">{t("chat.place.fits")}</p>
+        <div data-block="fits" className="flex flex-col gap-1.5">
+          <p className="text-[19px] font-bold leading-6">{t("chat.place.fits")}</p>
           {detail ? top.map((f, i) => <FitBar key={f.format} label={t(`chat.format.${f.format}`)} score={f.score} index={i} scoreLabel={t("chat.score", { n: f.score })} />) : <Skeleton lines={3} />}
         </div>
       )}
-      <div data-block="actions" className="flex flex-col gap-2 pt-1">
+      <div data-block="actions" className="flex flex-col gap-1 pt-1">
         {primary && (
-          <Button size="lg" fullWidth disabled={busy} onClick={() => onAction(primary, label(primary))}>
+          <Button size="md" fullWidth disabled={busy} onClick={() => onAction(primary, label(primary))}>
             {label(primary)}
           </Button>
         )}
-        {!inThread && (
-          <Button variant="secondary" size="lg" fullWidth onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true } })}>
-            {t("chat.place.ask")}
-          </Button>
-        )}
-        <div className="flex flex-wrap justify-center gap-x-2">
+        {/* Вторичные действия — ссылками в строку (на рефе под кнопкой только «Подробнее»). */}
+        <div className="flex flex-wrap justify-center gap-x-1">
+          {!inThread && (
+            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: "open_place", payload: { placeId: p.placeId, thread: true } })} className="underline underline-offset-4">
+              {t("chat.place.ask")}
+            </Button>
+          )}
           {rest.map((a, i) => (
-            <Button key={`${a.kind}-${i}`} variant="ghost" size="md" disabled={busy && a.kind !== "open_map"} onClick={() => onAction(a, label(a))} className="underline underline-offset-4">
+            <Button key={`${a.kind}-${i}`} variant="ghost" size="sm" disabled={busy && a.kind !== "open_map"} onClick={() => onAction(a, label(a))} className="underline underline-offset-4">
               {label(a)}
             </Button>
           ))}
@@ -94,9 +113,9 @@ function FitBar({ label, score, scoreLabel, index }: { label: string; score: num
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const reduced = useReducedMotion();
   return (
-    <div ref={ref} className="flex flex-col gap-1.5">
+    <div ref={ref} className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[16px] font-medium">{label}</span>
+        <span className="text-[16px] font-medium leading-6">{label}</span>
         <span className="text-[14px] text-ink-2 tabular-nums">{scoreLabel}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-pill bg-sunken">

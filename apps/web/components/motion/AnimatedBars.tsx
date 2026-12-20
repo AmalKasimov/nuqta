@@ -12,10 +12,14 @@ export interface AnimatedBarsProps {
   peakLabel?: string;
   height?: number;
   ariaLabel: string;
+  /** Подпись под каждым столбиком (компактный график чата места, часы 7–23). По умолчанию прореживаются. */
+  everyLabel?: boolean;
+  /** Цвет обычных столбиков: серый (по умолчанию) или мягкий коралл, как на рефе S8. */
+  tone?: "neutral" | "accent";
 }
 
 /** Столбики растут снизу один раз при появлении: 500 мс, ease-out quart, шаг 18 мс; подсказка пика после графика. */
-export function AnimatedBars({ values, labels, peak, peakLabel, height = 140, ariaLabel }: AnimatedBarsProps) {
+export function AnimatedBars({ values, labels, peak, peakLabel, height = 140, ariaLabel, everyLabel = false, tone = "neutral" }: AnimatedBarsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const reduced = useReducedMotion();
@@ -43,7 +47,7 @@ export function AnimatedBars({ values, labels, peak, peakLabel, height = 140, ar
                 </motion.span>
               )}
               <motion.div
-                className={`w-full origin-bottom rounded-t-[6px] ${isPeak ? "bg-accent" : "bg-bar"}`}
+                className={`w-full origin-bottom rounded-t-[6px] ${isPeak ? "bg-accent" : tone === "accent" ? "bg-accent-soft" : "bg-bar"}`}
                 style={{ height: `${Math.max(2, (v / max) * 100)}%` }}
                 initial={{ scaleY: reduced ? 1 : 0, opacity: reduced ? 0 : 1 }}
                 animate={inView ? { scaleY: 1, opacity: 1 } : undefined}
@@ -54,10 +58,10 @@ export function AnimatedBars({ values, labels, peak, peakLabel, height = 140, ar
         })}
       </div>
       {labels && (
-        <div className="mt-2 flex gap-1 text-[12px] text-ink-2">
+        <div className={`mt-1.5 flex gap-1 text-ink-2 tabular-nums ${everyLabel ? "text-[11px]" : "text-[12px]"}`}>
           {labels.map((l, i) => (
             <span key={i} className="min-w-0 flex-1 text-center">
-              {i % labelStep(labels.length) === 0 ? l : null}
+              {everyLabel || i % labelStep(labels.length) === 0 ? l : null}
             </span>
           ))}
         </div>

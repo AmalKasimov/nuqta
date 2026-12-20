@@ -15,7 +15,7 @@ export function ProgressBar({ filled, total }: { filled: number; total: number }
       className="flex gap-2"
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="relative h-1.5 flex-1 overflow-hidden rounded-pill bg-sunken">
+        <span key={i} className="relative h-[7px] flex-1 overflow-hidden rounded-pill bg-sunken">
           <span
             className="absolute inset-0 origin-left rounded-pill bg-accent transition-transform duration-300 ease-out"
             style={{ transform: `scaleX(${i < filled ? 1 : 0})`}}
