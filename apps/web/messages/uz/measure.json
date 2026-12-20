@@ -1,1 +1,97 @@
-{}
+{
+  "measure": {
+    "sidebar": {
+      "new": "Yangi tekshiruv",
+      "places": "Mening joylarim",
+      "empty": "Hozircha joylar yo'q. Yangi tekshiruvdan boshlang.",
+      "error": "Joylarni yuklab bo'lmadi",
+      "score": "Baho: 100 dan {n}",
+      "camera": {
+        "scheduled": "Kamera · {date} dan",
+        "running": "Kamera · {days} kundan {day}-kun",
+        "done": "O'lchov tayyor",
+        "offline": "Kamera aloqada emas"
+      },
+      "landlordTitle": "Joyni ijaraga beraman",
+      "landlordCta": "Joy pasportini yaratish",
+      "landlordOpen": "Joy pasportini ochish",
+      "lang": "Til"
+    },
+    "format": {
+      "coffee": "Qahvaxona",
+      "lavash": "Fastfud",
+      "pharmacy": "Dorixona",
+      "minimarket": "Minimarket"
+    },
+    "days": { "one": "{n} kun", "few": "{n} kun", "many": "{n} kun" },
+    "status": {
+      "scheduled": "rejalashtirilgan",
+      "running": "davom etmoqda",
+      "done": "tayyor",
+      "offline": "kamera aloqada emas"
+    },
+    "back": "Orqaga",
+    "demo": "demo",
+    "subtitle": "O'lchov {days} · {status}",
+    "summary": "Eng gavjum soat {peak}, ish kunlari {weekday}",
+    "summaryWeekendOnly": "Eng gavjum soat {peak}",
+    "segment": { "label": "Hafta kunlari", "weekday": "Ish kunlari", "weekend": "Dam olish" },
+    "perHour": "soatiga {n} · {h}",
+    "hourlyAria": "Soatlar bo'yicha odamlar, {segment}",
+    "noData": "Ma'lumot yo'q",
+    "women": "{n}% ayollar",
+    "womenShort": "ayollar",
+    "menShort": "erkaklar",
+    "carsAria": "Mashina modellari",
+    "age": "Yosh",
+    "ageBand": "{band} yosh",
+    "ageLine": "{band} yosh — {n}%",
+    "toAnalytics": "Batafsil tahlil",
+    "ask": "O'lchov haqida so'rash",
+    "privacy": "Yuzlar va raqamlar saqlanmaydi",
+    "calibration": "Qo'lda sanash bilan solishtirish: xatolik {n}%",
+    "pending": {
+      "scheduled": "Kamera {date} kuni o'rnatiladi. Natija {days}dan keyin chiqadi.",
+      "running": "Kamera oqimni sanamoqda: {days} kundan {day}-kun.",
+      "offline": "Kamera aloqada emas. U qaytgach ma'lumotlar paydo bo'ladi.",
+      "simulate": "Natijagacha o'tkazish (demo)",
+      "simulateError": "O'tkazib bo'lmadi"
+    },
+    "error": "O'lchovni yuklab bo'lmadi",
+    "notFound": "O'lchov topilmadi",
+    "analytics": {
+      "title": "Tahlil",
+      "subtitle": "{place} · o'lchov {days}",
+      "tabsLabel": "Tahlil bo'limlari",
+      "tabs": { "flow": "Oqim", "people": "Odamlar", "cars": "Mashinalar", "time": "Vaqt" },
+      "flow": {
+        "weekdayStronger": "Ish kunlari dam olish kunlaridan {n}% kuchliroq",
+        "weekendStronger": "Dam olish kunlari ish kunlaridan {n}% kuchliroq",
+        "equal": "Ish va dam olish kunlari deyarli teng",
+        "chart": "Soatiga odamlar",
+        "quiet": "Eng tinch soat"
+      },
+      "people": {
+        "headline": "{n}% ayollar, ko'pchilik {band} yosh",
+        "headlineNoGender": "Ko'pchilik {band} yosh",
+        "chart": "O'tuvchilar yoshi",
+        "women": "Ayollar",
+        "men": "Erkaklar",
+        "topAge": "Asosiy guruh"
+      },
+      "cars": {
+        "headline": "Kuniga {cars} mashina, ko'pincha {model}",
+        "chart": "Mashina modellari",
+        "topModel": "Eng ko'p",
+        "top3": "Uchta asosiy model"
+      },
+      "time": {
+        "headline": "Eng gavjum {peak}, eng tinch {quiet}",
+        "chart": "Soatiga odamlar, ish kunlari",
+        "noDataHours": "Ma'lumotsiz soatlar",
+        "cameraOk": "Kamera ishladi"
+      },
+      "noData": "Bu bo'lim bo'yicha hozircha ma'lumot yo'q"
+    }
+  }
+}

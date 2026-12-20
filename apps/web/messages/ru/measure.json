@@ -1,1 +1,97 @@
-{}
+{
+  "measure": {
+    "sidebar": {
+      "new": "Новая проверка",
+      "places": "Мои места",
+      "empty": "Пока нет мест. Начните с новой проверки.",
+      "error": "Не удалось загрузить места",
+      "score": "Оценка {n} из 100",
+      "camera": {
+        "scheduled": "Камера · с {date}",
+        "running": "Камера · день {day} из {days}",
+        "done": "Замер готов",
+        "offline": "Камера не на связи"
+      },
+      "landlordTitle": "Сдаю помещение",
+      "landlordCta": "Создать паспорт помещения",
+      "landlordOpen": "Открыть паспорт помещения",
+      "lang": "Язык"
+    },
+    "format": {
+      "coffee": "Кофейня",
+      "lavash": "Фастфуд",
+      "pharmacy": "Аптека",
+      "minimarket": "Минимаркет"
+    },
+    "days": { "one": "{n} день", "few": "{n} дня", "many": "{n} дней" },
+    "status": {
+      "scheduled": "запланирован",
+      "running": "идёт",
+      "done": "готов",
+      "offline": "камера не на связи"
+    },
+    "back": "Назад",
+    "demo": "демо",
+    "subtitle": "Замер {days} · {status}",
+    "summary": "Пик {peak}, в будни {weekday}",
+    "summaryWeekendOnly": "Пик {peak}",
+    "segment": { "label": "Дни недели", "weekday": "Будни", "weekend": "Выходные" },
+    "perHour": "{n} в час · {h}",
+    "hourlyAria": "Людей по часам, {segment}",
+    "noData": "Нет данных",
+    "women": "{n}% женщин",
+    "womenShort": "женщины",
+    "menShort": "мужчины",
+    "carsAria": "Модели машин",
+    "age": "Возраст",
+    "ageBand": "{band} лет",
+    "ageLine": "{band} лет — {n}%",
+    "toAnalytics": "Подробная аналитика",
+    "ask": "Спросить про замер",
+    "privacy": "Лица и номера не сохраняются",
+    "calibration": "Сверка с ручным подсчётом: погрешность {n}%",
+    "pending": {
+      "scheduled": "Камера встанет {date}. Результат появится после {days}.",
+      "running": "Камера считает поток: день {day} из {days}.",
+      "offline": "Камера не на связи. Данные появятся, когда она вернётся.",
+      "simulate": "Перемотать до результата (демо)",
+      "simulateError": "Не получилось перемотать"
+    },
+    "error": "Не удалось загрузить замер",
+    "notFound": "Замер не найден",
+    "analytics": {
+      "title": "Аналитика",
+      "subtitle": "{place} · замер {days}",
+      "tabsLabel": "Разделы аналитики",
+      "tabs": { "flow": "Поток", "people": "Люди", "cars": "Машины", "time": "Время" },
+      "flow": {
+        "weekdayStronger": "Будни на {n}% сильнее выходных",
+        "weekendStronger": "Выходные на {n}% сильнее будней",
+        "equal": "Будни и выходные почти равны",
+        "chart": "Людей в час",
+        "quiet": "Тихий час"
+      },
+      "people": {
+        "headline": "{n}% женщин, чаще всего {band} лет",
+        "headlineNoGender": "Чаще всего {band} лет",
+        "chart": "Возраст прохожих",
+        "women": "Женщины",
+        "men": "Мужчины",
+        "topAge": "Главная группа"
+      },
+      "cars": {
+        "headline": "{cars} машин в день, чаще всего {model}",
+        "chart": "Модели машин",
+        "topModel": "Чаще всего",
+        "top3": "Три главные модели"
+      },
+      "time": {
+        "headline": "Пик {peak}, тише всего {quiet}",
+        "chart": "Людей в час, будни",
+        "noDataHours": "Часов без данных",
+        "cameraOk": "Камера работала"
+      },
+      "noData": "По этому разделу данных пока нет"
+    }
+  }
+}
