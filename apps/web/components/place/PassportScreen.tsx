@@ -20,10 +20,15 @@ import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 const HOURLY_START = 7;
 const LABEL_EVERY = 4;
 
+/**
+ * «Поделиться»: системное меню (navigator.share), иначе буфер обмена. Буфер закрыт (iframe Telegram, http, политика
+ * браузера) — ссылка остаётся на экране в поле, которое выделяется целиком: скопировать руками (QA 20.12).
+ */
 function useShare() {
   const t = useT();
   const toast = useToast();
-  return async (p: { title: string; shareUrl: string }) => {
+  const [manual, setManual] = useState<string | null>(null);
+  const share = async (p: { title: string; shareUrl: string }) => {
     const url = new URL(p.shareUrl, window.location.origin).href;
     if (typeof navigator.share === "function") {
       try {
@@ -34,19 +39,41 @@ function useShare() {
       }
     }
     try {
+      if (!navigator.clipboard) throw new Error("no clipboard");
       await navigator.clipboard.writeText(url);
+      setManual(null);
       toast.show({ message: t("place.passport.copied") });
     } catch {
+      setManual(url);
       toast.show({ message: t("place.passport.copyFailed") });
     }
   };
+  return { share, manual };
+}
+
+/** Ссылка паспорта, когда буфер обмена недоступен: поле только для чтения, фокус выделяет всю ссылку. */
+function ManualLink({ url }: { url: string }) {
+  const t = useT();
+  return (
+    <label data-block="pp-link" className="mt-2 flex flex-col gap-1">
+      <span className="text-[13px] leading-[18px] text-ink-2">{t("place.passport.copyManual")}</span>
+      <input
+        readOnly
+        value={url}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onClick={(e) => e.currentTarget.select()}
+        className="h-11 w-full rounded-row bg-surface px-3 text-[15px] text-ink shadow-[0_0_0_1px_var(--color-line)] outline-none focus:shadow-[0_0_0_1.5px_var(--color-accent)]"
+      />
+    </label>
+  );
 }
 
 /** S12: свой паспорт помещения. */
 export function PassportScreen({ id }: { id: string }) {
   const t = useT();
   const api = useApi();
-  const share = useShare();
+  const { share, manual } = useShare();
   const s = useLoad(() => api.passport(id), [api, id]);
   const data = s.status === "ok" ? s.data : null;
   return (
@@ -70,7 +97,7 @@ export function PassportScreen({ id }: { id: string }) {
     >
       {s.status === "loading" && <PassportSkeleton />}
       {s.status === "error" && <ScreenError kind={s.kind} message={s.message} onRetry={s.retry} />}
-      {data && <PassportView passport={data} onShare={() => share(data)} />}
+      {data && <PassportView passport={data} onShare={() => share(data)} manualUrl={manual} />}
     </Frame>
   );
 }
@@ -79,14 +106,14 @@ export function PassportScreen({ id }: { id: string }) {
 export function PublicPassportScreen({ token }: { token: string }) {
   const t = useT();
   const api = useApi();
-  const share = useShare();
+  const { share, manual } = useShare();
   const s = useLoad(() => api.publicPassport(token), [api, token]);
   const data = s.status === "ok" ? s.data : null;
   return (
     <Frame header={<p className="px-[var(--screen-pad)] pt-6 text-[14px] font-medium text-ink-2">{t("place.passport.public")}</p>}>
       {s.status === "loading" && <PassportSkeleton />}
       {s.status === "error" && <ScreenError kind={s.kind} message={s.message} onRetry={s.retry} />}
-      {data && <PassportView passport={data} onShare={() => share(data)} />}
+      {data && <PassportView passport={data} onShare={() => share(data)} manualUrl={manual} />}
     </Frame>
   );
 }
@@ -118,7 +145,7 @@ function isPrivate(p: PassportDetail | PublicPassport): p is PassportDetail {
   return "requests" in p;
 }
 
-function PassportView({ passport: p, onShare }: { passport: PassportDetail | PublicPassport; onShare: () => void }) {
+function PassportView({ passport: p, onShare, manualUrl }: { passport: PassportDetail | PublicPassport; onShare: () => void; manualUrl?: string | null }) {
   const t = useT();
   const L = usePlaceLabels();
   const locale = useLocale();
@@ -212,6 +239,7 @@ function PassportView({ passport: p, onShare }: { passport: PassportDetail | Pub
         <Button data-block="pp-share" size="lg" fullWidth iconLeft={<ShareIcon />} onClick={onShare}>
           {t("place.passport.shareFull")}
         </Button>
+        {manualUrl && <ManualLink url={manualUrl} />}
       </div>
     </div>
   );
