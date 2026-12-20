@@ -176,7 +176,7 @@ export function MainChat() {
     ? mode === "pick"
       ? t("shell.composer.placeholderPick")
       : t("shell.composer.placeholderAddress")
-    : collecting || lastQuestion
+    : !progress || collecting || lastQuestion
       ? t("chat.composer.free")
       : t("chat.composer.afterResult");
 
