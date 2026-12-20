@@ -167,7 +167,9 @@ export function MainChat() {
     for (const c of last.cards) {
       if (c.type !== "place") continue;
       const f = Format.safeParse(s.format).data;
-      saveCheck({ placeId: c.place.placeId, title: s.address ?? c.place.title, at: new Date().toISOString(), ...(f ? { format: f } : {}) });
+      // район подписан второй строкой строки сайдбара — из подписи адреса его убираем
+      const title = (s.address ?? c.place.title).replace(/,\s*[^,]+(?:р-н|tumani)$/u, "") || c.place.title;
+      saveCheck({ placeId: c.place.placeId, title, at: new Date().toISOString(), ...(f ? { format: f } : {}) });
     }
   }, [last]);
   const waitingCard = pending && last?.role === "bot" && last.cards.length === 0;
