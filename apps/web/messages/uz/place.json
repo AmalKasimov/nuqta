@@ -35,7 +35,9 @@
       "checkFlow": "Oqimni kamera bilan tekshirish",
       "more": "Batafsil",
       "list": "Yaqinida",
-      "yandex": "Yandex Xaritalar ↗"
+      "yandex": "Yandex Xaritalar ↗",
+      "zone": "Bu ~{d} m lik hudud, aniq bino emas. Belgi yaqinidagi ko‘chalar bo‘ylab bo‘sh birinchi qavatlarni qidiring",
+      "zoneShort": "~{d} m lik hudud, aniq bino emas"
     },
     "order": {
       "title": "Kamera bilan o‘lchov",

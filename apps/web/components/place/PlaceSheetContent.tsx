@@ -74,6 +74,12 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
     <div className="flex flex-col gap-6">
       <CardEnter>
         <p data-block="sheet-verdict" className="text-[20px] font-bold leading-[1.25] text-accent">{place.verdict}</p>
+        {place.searchZoneM && (
+          <p data-block="sheet-zone" className="mt-3 flex gap-2.5 rounded-row bg-sunken px-3.5 py-3 text-[14px] leading-snug text-ink-2">
+            <ZoneIcon />
+            <span>{t("place.sheet.zone", { d: formatNumber(place.searchZoneM * 2, locale) })}</span>
+          </p>
+        )}
         <div data-block="sheet-facts" className="mt-3 border-t border-line pt-1">
           {top.map((k, i) => (
             <CardEnter key={k.fact.label} index={i + 1}>
@@ -123,3 +129,11 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
     </div>
   );
 }
+
+/** Пунктирный круг — как зона поиска на карте. */
+export const ZoneIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden="true" className="mt-px shrink-0 text-accent">
+    <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth={1.5} strokeDasharray="2.5 2.5" />
+    <circle cx="9" cy="9" r="2" fill="currentColor" />
+  </svg>
+);

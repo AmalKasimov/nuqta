@@ -1,5 +1,5 @@
 // S7: единый список мест. Склейка трёх ответов API по placeId (docs/08): треды мест, сохранённые места, замеры.
-import type { ChatThread, MeasurementStatus, MeasurementsListResponse, PlaceDetail, PlaceTeaser } from "@nuqta/contracts";
+import type { ChatThread, Format, MeasurementStatus, MeasurementsListResponse, PlaceDetail, PlaceTeaser } from "@nuqta/contracts";
 
 type MeasurementItem = MeasurementsListResponse["items"][number];
 
@@ -12,6 +12,8 @@ export type PlaceRow = {
   areaLine?: string;
   score?: number;
   threadId?: string;
+  /** Формат, под который смотрели место в треде (ChatThread.format). */
+  format?: Format;
   measurement?: { id: string; status: MeasurementStatus | string; from?: string; days?: number };
 };
 
@@ -41,6 +43,7 @@ export function buildRows(input: {
       areaLine: detail?.areaLine ?? teaser?.areaLine,
       score: teaser?.score ?? detail?.score,
       threadId: thread?.threadId,
+      format: thread?.format,
       measurement: item
         ? { id: item.measurementId, status: item.status, from: item.day, days: item.days }
         : fromDetail

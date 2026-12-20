@@ -17,6 +17,8 @@ export interface MapViewProps {
   /** Радиус зоны в метрах вокруг radiusCenter (или center). */
   radiusM?: number;
   radiusCenter?: [number, number];
+  /** Зона поиска вокруг точки (место из подбора = квадрат сетки, а не дверь): мягкий круг, появляется fade. */
+  zone?: { lng: number; lat: number; radiusM: number } | null;
   interactive?: boolean;
   className?: string;
   /** Отступы видимой области в px (шторка, верхняя панель): центр камеры считается внутри неё. */

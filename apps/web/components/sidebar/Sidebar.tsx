@@ -65,7 +65,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     restart();
   };
   const open = (r: PlaceRow) => {
-    if (r.placeId) go(routes.thread(r.threadId ?? crypto.randomUUID(), { placeId: r.placeId, measurementId: r.measurement?.id }));
+    if (r.placeId) go(routes.thread(r.threadId ?? crypto.randomUUID(), { placeId: r.placeId, measurementId: r.measurement?.id, format: r.format }));
     else if (r.measurement) go(routes.measurement(r.measurement.id));
   };
 
@@ -149,7 +149,8 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
   const t = useT();
   const cam = useMeasurementLabel();
-  const meta = row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null;
+  // Формат треда — в ту же строку, что и оценка: плотность строки как на рефе S7.
+  const meta = [row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null, row.format ? t(`place.format.${row.format}`) : null].filter(Boolean).join(" · ") || null;
   const camera = row.measurement ? cam(row.measurement) : null;
   return (
     <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3 text-left">
