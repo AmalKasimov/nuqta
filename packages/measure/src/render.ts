@@ -2,7 +2,7 @@ import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, Sour
 import { DICT } from "./i18n";
 import { HOURS, type MeasurementData } from "./types";
 
-export const TARIFF_USD = { 1: 49, 3: 129, 7: 249, 30: 690 } as const;
+export const TARIFF_USD = { 1: 69, 3: 99, 7: 158, 30: 429 } as const;
 export const TARIFF_AS_OF = "2026-12-20";
 const ZONES = ["line-sidewalk", "zone-entrance", "zone-food", "zone-stop"] as const;
 const ZONE_KIND = { "line-sidewalk": "line", "zone-entrance": "zone", "zone-food": "zone", "zone-stop": "zone" } as const;

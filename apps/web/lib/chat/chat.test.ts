@@ -140,7 +140,7 @@ describe("интервью без модели (фолбэк = демо)", () =>
     r = await c.send("хочу замерить поток");
     const offer = r.cards[0]!;
     if (offer.type !== "measure_offer") throw new Error(offer.type);
-    expect(offer.options.map((o) => o.price.value)).toEqual([49, 129, 249, 690]);
+    expect(offer.options.map((o) => o.price.value)).toEqual([69, 99, 158, 429]);
     r = await c.send("", { kind: "order_measure", payload: { placeId: fx.EVOS_PLACE_ID, days: 7 } });
     expect(r.cards[0]!.type === "question" && r.cards[0]!.slot).toBe("startDate");
     r = await c.answer(r.cards[0]);

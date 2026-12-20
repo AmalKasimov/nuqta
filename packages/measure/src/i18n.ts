@@ -30,8 +30,8 @@ export const DICT: Record<Lang, Dict> = {
     income: (l) => ({ low: "Машины в основном эконом-класса: делайте ставку на доступные цены", mid: "Машины среднего класса: средний чек на уровне города", high: "Машины дороже среднего по городу: можно держать чек выше" })[l],
     zones: { "line-sidewalk": "Тротуар мимо двери", "zone-entrance": "Наш вход", "zone-food": "Кластер общепита", "zone-stop": "Остановка" },
     options: {
-      1: { label: "1 день", gives: "Суточный профиль потока по часам" },
-      3: { label: "3 дня", gives: "Профиль и устойчивость по дням" },
+      1: { label: "1 день", gives: "Экспресс-проверка: поток по часам за один будний день" },
+      3: { label: "3 дня", gives: "Профиль и устойчивость по дням, с одним выходным" },
       7: { label: "Неделя", gives: "Будни и выходные отдельно, пик, машины по моделям" },
       30: { label: "Месяц", gives: "Тренд, поправка на погоду и праздники" },
     },
@@ -54,8 +54,8 @@ export const DICT: Record<Lang, Dict> = {
     income: (l) => ({ low: "Asosan ekonom-klass mashinalar: arzon narxlarga tayaning", mid: "O'rta klass mashinalar: o'rtacha chek shahar darajasida", high: "Mashinalar shahar o'rtachasidan qimmat: chekni yuqoriroq qo'yish mumkin" })[l],
     zones: { "line-sidewalk": "Eshik yonidagi trotuar", "zone-entrance": "Bizning kirish", "zone-food": "Ovqatlanish joylari", "zone-stop": "Bekat" },
     options: {
-      1: { label: "1 kun", gives: "Soatlar bo'yicha kunlik oqim" },
-      3: { label: "3 kun", gives: "Kunlar bo'yicha oqim va barqarorlik" },
+      1: { label: "1 kun", gives: "Tezkor tekshiruv: bitta ish kunidagi soatlik oqim" },
+      3: { label: "3 kun", gives: "Kunlar bo'yicha oqim va barqarorlik, bitta dam olish kuni bilan" },
       7: { label: "Bir hafta", gives: "Ish va dam olish kunlari alohida, eng gavjum soat, mashina modellari" },
       30: { label: "Bir oy", gives: "Trend, ob-havo va bayramlarga tuzatish" },
     },

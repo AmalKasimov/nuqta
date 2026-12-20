@@ -46,7 +46,7 @@ type Format = "coffee" | "lavash" | "pharmacy" | "minimarket";
 type MiniMap = { bbox: [number, number, number, number]; pins: { placeId: string; n: number; lat: number; lon: number }[]; cells?: { id: string; score: number }[] };
 type PlaceTeaser = { placeId: string; n: number; title: string; score: number; reason: string; lat: number; lon: number };
 type PlaceSummary = { placeId: string; title: string; score: number; verdict: string; facts: Fact[] /* 3–4 */; actions: CardAction[] };
-type MeasureOption = { days: 1 | 3 | 7 | 30; label: string; gives: string; price: Fact /* USD, тариф Nuqta: 49 / 129 / 249 / 690 */ };
+type MeasureOption = { days: 1 | 3 | 7 | 30; label: string; gives: string; price: Fact /* USD, тариф Nuqta: 69 / 99 / 158 / 429 */ };
 type MeasureSummary = { passersWeekday: Fact; passersWeekend?: Fact; peak: Fact; foodClusterShare: Fact; sparkline: number[] /* 7..23 ч */; demo: boolean };
 type PassportSummary = { passportId: string; title: string; areaM2: number; freeFrom: string; facts: Fact[]; shareUrl: string };
 type CardAction = { kind: "open_place" | "compare" | "open_map" | "offer_measure" | "order_measure" | "open_measurement" | "share_passport" | "edit_field" | "answer" | "simulate_measure" /* демо: перемотать заказ до готового */ | "show_results" /* «Хватит, покажи» */; payload: Record<string, unknown> };
@@ -111,6 +111,6 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 - `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"], rentMaxUsd: 700 }` (запрос демо, после PATCH-01) → C01530 / C01265 / C01266 / C01401, все 70 (точные 70,45 / 70,10 / 69,95 / 69,75): C01400 отсеян медианой аренды OLX в 1 км > $700. Заголовки — ориентиры («Чиланзар, у ТЦ Integro»), никогда не id ячейки.
 - `POST /api/shortlists { format: "coffee", districts: ["Chilonzor"] }` (после PATCH-01) → 4 лучших: C01400 (73), C01530 (70), C01465 (70), C01265 (70); точные 73,45 / 70,45 / 70,20 / 70,10. Веса «кофейня» из kb/product.md, компонента «кластер» — по `FORMAT_AGGLOMERATION` (кафе и кофейни Overture в 500 м от центра ячейки, `n_sat` = 8). Порядок — по точному скору, при равенстве — по `daytime`. EVOS (C01395) — 68: в 500 м одна кофейня, кластер слабый (было 72).
 - `GET /api/places/<EVOS>` → скор кофейни 68, вердикт «Нормальное место…», метка у «Похожие места (кофейня) в 500 м» = 0 — «соседей нет, кластера нет»; жители 500 м в тысячах (≈9 547, дасиметрия по ячейкам, `approx: true`), общепит в радиусе 500 м = 12, банкоматов 32, камер МВД 8; `formats` — все 4 по убыванию.
-- `GET /api/places/:id/measure-options` → цены 49 / 129 / 249 / 690 $.
+- `GET /api/places/:id/measure-options` → цены 69 / 99 / 158 / 429 $.
 - `POST /api/measurements/:id/simulate` своей сессии → `status: "done"`, `demo: true`; чужой сессии → 404.
 - `GET /api/measurements/<демо>` → `demo: true`, сумма `hourly.weekday` ≈ 9 840.

@@ -48,7 +48,7 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     const sim = MeasurementDetail.parse(await ds.simulateMeasurement(sid, ordered.measurementId, "uz"));
     expect(sim).toMatchObject({ status: "done", demo: true });
     await expect(ds.simulateMeasurement("other-session", ordered.measurementId)).rejects.toThrow();
-    expect(MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID)).options.map((o) => o.price.value)).toEqual([49, 129, 249, 690]);
+    expect(MeasureOptionsResponse.parse(await ds.getMeasureOptions(EVOS_PLACE_ID)).options.map((o) => o.price.value)).toEqual([69, 99, 158, 429]);
     const demo = MeasurementDetail.parse(await ds.getMeasurement(measurementDemoEvos.measurementId));
     expect(demo.demo).toBe(true);
     expect(demo.hourly.weekday.reduce<number>((a, b) => a + (b ?? 0), 0)).toBe(9840);

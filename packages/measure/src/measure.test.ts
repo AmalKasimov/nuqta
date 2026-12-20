@@ -38,9 +38,9 @@ describe("measure", () => {
     expect(s.kpis[0]!.source.id).toBe("nuqta-measurement-pending");
   });
 
-  it("options carry prices 49/129/249/690", () => {
+  it("options carry prices 69/99/158/429", () => {
     const o = measureOptions("uz").map((x) => MeasureOption.parse(x));
-    expect(o.map((x) => x.price.value)).toEqual([49, 129, 249, 690]);
+    expect(o.map((x) => x.price.value)).toEqual([69, 99, 158, 429]);
   });
 });
 

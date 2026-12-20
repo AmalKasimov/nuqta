@@ -94,7 +94,7 @@ export type PlaceSummary = z.infer<typeof PlaceSummary>;
 
 export const MeasureDays = z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)]);
 export type MeasureDays = z.infer<typeof MeasureDays>;
-/** price — Fact в USD (тариф Nuqta, решение 20.12): $49 / $129 / $249 / $690 за 1 / 3 / 7 / 30 дней. */
+/** price — Fact в USD (тариф Nuqta, решение 20.12): $69 / $99 / $158 / $429 за 1 / 3 / 7 / 30 дней, установка $39 включена. */
 export const MeasureOption = z.object({ days: MeasureDays, label: z.string().min(1), gives: z.string().min(1), price: Fact });
 export type MeasureOption = z.infer<typeof MeasureOption>;
 

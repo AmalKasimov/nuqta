@@ -5,7 +5,7 @@
 | Каркас монорепо | ✅ | — | оркестратор | lint, typecheck, test (86 vitest + 18 pytest), build зелёные |
 | packages/contracts | ✅ | — | оркестратор | zod по docs/08 + docs/09 (слоты, `slots`-событие, вопрос с чипсами, `Fact.tag`) |
 | packages/places (place-билдер) | ✅ | грид, районы, Overture places, банкоматы, камеры МВД, OLX аренда, население ячеек — из data/ | оркестратор | любой формат / район / адрес-точка, ru/uz, ориентиры в заголовках, факты 500 м, конкуренты 300/500 м, медиана аренды 1 км, метки фактов |
-| packages/measure | ✅ | замер — синтетика (`demo: true`) | оркестратор | данные без языка → ru/uz; цены 49/129/249/690; «перемотать» заказ |
+| packages/measure | ✅ | замер — синтетика (`demo: true`) | оркестратор | данные без языка → ru/uz; цены 69/99/158/429 (решение 20.12, вечер); «перемотать» заказ |
 | packages/fixtures | ✅ | = живой расчёт places + measure | оркестратор | контроль docs/08 §3 в тесте |
 | lib/data (fixtures) | ✅ | data/ | оркестратор | сессии в памяти процесса |
 | lib/data (supabase) + REST | ✅ fixtures / ✅ локальный Postgres+PostgREST / ✅ Supabase cloud | места из data/, состояние в БД | оркестратор, be-db | миграция 9 (данные замера, точка паспорта, chat_messages); `scripts/local-supabase/up.sh` — 112 тестов в обоих режимах и e2e чата на prod-сборке; облако: проект `nuqta` (eu-central-1), 127/127 тестов против него, e2e на Vercel-превью (DATA_SOURCE=supabase): шорт-лист, заказ, перемотка, история в chat_messages |
