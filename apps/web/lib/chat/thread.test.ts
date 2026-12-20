@@ -36,6 +36,9 @@ describe("чат места", () => {
     ev = await send(d, { sessionId: "s1", message: "что по выходным?", threadId: "th-1" }); // контекст сервер помнит
     const m = cardsOf(ev)[0]!;
     expect(m.type).toBe("measure_result");
+    // ответ про выходные — вывод замера (разница будни/выходные), а не будний трафик
+    const text = ev.filter((e) => e.event === "text").map((e) => (e.data as { delta: string }).delta).join("");
+    expect(text).toMatch(/в выходные людей на 28% меньше/);
   });
 
   it("история треда отдельно от главного чата; чужая сессия не видит тред", async () => {

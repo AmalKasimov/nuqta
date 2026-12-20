@@ -224,7 +224,9 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
   if (mId && (INTENT.measure.test(message) || INTENT.flow.test(message))) {
     const m = await data.getMeasurement(mId, lang);
     const out = [cards.measureResultCard(newId(), m)];
-    return { ...base, cards: out, text: narrate(out, lang), analyzed: m };
+    // Про выходные и пик отвечает вывод замера (пик и разница будни/выходные из данных), а не будний трафик.
+    const text = m.verdict && INTENT.weekendOrPeak.test(message) ? `${m.verdict}.` : narrate(out, lang);
+    return { ...base, cards: out, text, analyzed: m };
   }
   if (INTENT.passport.test(message)) {
     const pp = lastOf(ctx.history, "passport");
