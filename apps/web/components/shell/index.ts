@@ -4,3 +4,5 @@ export { Composer, type ComposerProps } from "./Composer";
 export { Glow } from "./Glow";
 export { BottomSheet, type Snap, type BottomSheetProps } from "./BottomSheet";
 export { Drawer, type DrawerProps } from "./Drawer";
+export { HeroOrb } from "./HeroOrb";
+export { HeroTitle } from "./HeroTitle";

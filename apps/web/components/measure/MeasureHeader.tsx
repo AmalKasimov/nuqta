@@ -4,17 +4,14 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { IconButton, useT } from "@nuqta/ui-kit";
 import { BackIcon } from "@/components/icons";
-import { routes } from "@/lib/app/routes";
+import { useBack } from "@/lib/app/back";
 
 export function MeasureHeader({ title, lines, back, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; back?: string; align?: "center" | "left"; badge?: ReactNode }) {
   const t = useT();
   const center = align === "center";
   const router = useRouter();
-  const goBack = () => {
-    if (back) router.push(back);
-    else if (window.history.length > 1) router.back();
-    else router.push(routes.home());
-  };
+  const stepBack = useBack();
+  const goBack = () => (back ? router.push(back) : stepBack());
   return (
     <header data-block="measure-header" className="relative flex items-start gap-2">
       <IconButton icon={<BackIcon />} label={t("measure.back")} onClick={goBack} className="-ml-2.5 shrink-0" />

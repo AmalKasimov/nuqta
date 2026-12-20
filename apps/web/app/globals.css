@@ -106,6 +106,58 @@
   @keyframes nq-ring { 0% { transform: scale(1); opacity: 0.45; } 100% { transform: scale(2.4); opacity: 0; } }
   .nq-ring { animation: nq-ring 1.8s var(--ease-out) infinite; }
 
+  /* S1: «солнышко» над заголовком. Живёт спокойно: ореол дышит (scale+opacity, 6 с), ядро чуть дрейфует (translate, 9 с),
+     блик медленно вращается (rotate, 14 с). Только transform/opacity, всё на композиторе; при фокусе ореол ярче. */
+  .nq-orb { position: relative; display: inline-flex; }
+  .nq-orb-halo {
+    position: absolute;
+    inset: -110%;
+    border-radius: 999px;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-glow-a) 34%, transparent) 0%, color-mix(in srgb, var(--color-glow-b) 18%, transparent) 38%, transparent 68%);
+    opacity: 0.75;
+    animation: nq-orb-breathe 6s ease-in-out infinite;
+    transition: opacity 400ms var(--ease-out);
+    will-change: transform, opacity;
+  }
+  .nq-orb[data-active="true"] .nq-orb-halo { opacity: 1; }
+  .nq-orb-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    animation: nq-orb-drift 9s ease-in-out infinite;
+    will-change: transform;
+  }
+  .nq-orb-core {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: radial-gradient(circle at 34% 30%, var(--color-accent-on-dark) 0%, var(--color-accent) 58%, var(--color-accent-press) 100%);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--color-glow-a) 45%, transparent);
+  }
+  .nq-orb-sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--color-glow-b) 55%, transparent) 70deg, transparent 150deg, transparent 360deg);
+    opacity: 0.4;
+    animation: nq-orb-spin 14s linear infinite;
+    will-change: transform;
+  }
+  @keyframes nq-orb-breathe {
+    0%, 100% { transform: scale(0.9); opacity: 0.6; }
+    50% { transform: scale(1.06); opacity: 0.95; }
+  }
+  @keyframes nq-orb-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    25% { transform: translate3d(2px, -3px, 0) scale(1.02); }
+    50% { transform: translate3d(0, -5px, 0) scale(1.035); }
+    75% { transform: translate3d(-2px, -2px, 0) scale(1.015); }
+  }
+  @keyframes nq-orb-spin { to { transform: rotate(360deg); } }
+  /* S1: слова заголовка поднимаются по очереди (задержка в --nq-delay). */
+  @keyframes nq-rise { from { opacity: 0; transform: translate3d(0, 0.45em, 0); } to { opacity: 1; transform: none; } }
+  .nq-rise { animation: nq-rise 650ms var(--ease-out) var(--nq-delay, 0ms) both; }
+
   /* Карта */
   .maplibregl-ctrl-attrib { font-size: 10px; }
 
@@ -121,4 +173,5 @@
   }
   .nq-skeleton, .nq-caret, .nq-spin { animation: none !important; }
   .nq-ring { display: none; }
+  .nq-orb-halo, .nq-orb-body, .nq-orb-sheen, .nq-rise { animation: none !important; }
 }
