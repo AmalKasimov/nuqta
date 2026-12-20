@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MeasurementDetail, OrderMeasurementResponse } from "@nuqta/contracts";
 import { EVOS_PLACE_ID } from "@nuqta/fixtures";
-import { ctx, loadRoute, modes } from "../../../_lib/test-utils";
+import { ctx, loadRoute, modes, sid } from "../../../_lib/test-utils";
 
-const post = (body: unknown, sid = "sim-s") =>
-  new Request("http://x/api", { method: "POST", headers: { "content-type": "application/json", "x-session-id": sid }, body: JSON.stringify(body) });
+const post = (body: unknown, s = sid("sim-s")) =>
+  new Request("http://x/api", { method: "POST", headers: { "content-type": "application/json", "x-session-id": s }, body: JSON.stringify(body) });
 
 describe.each(modes)("POST /api/measurements/:id/simulate [%s]", (mode) => {
   let order: typeof import("../../route");
@@ -20,7 +20,7 @@ describe.each(modes)("POST /api/measurements/:id/simulate [%s]", (mode) => {
     expect(res.status).toBe(200);
     const m = MeasurementDetail.parse(await res.json());
     expect(m).toMatchObject({ status: "done", demo: true, days: 3 });
-    expect((await sim.POST(post({}, "someone-else"), ctx({ id: o.measurementId }))).status).toBe(404);
+    expect((await sim.POST(post({}, sid("someone-else")), ctx({ id: o.measurementId }))).status).toBe(404);
     expect((await sim.POST(post({ lang: "en" }), ctx({ id: o.measurementId }))).status).toBe(400);
   });
 });

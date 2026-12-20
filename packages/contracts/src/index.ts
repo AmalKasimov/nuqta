@@ -370,8 +370,19 @@ export const MeasurementDetail = z.object({
 });
 export type MeasurementDetail = z.infer<typeof MeasurementDetail>;
 
+/** Управляющие символы и bidi-override (U+202A–202E, U+2066–2069, LRM/RLM/ALM) — подмена текста адреса в паспорте и ссылке. */
+const CONTROL_RE = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+/** Текст от человека: без управляющих и bidi-символов, обрезан по краям, длина в пределах. */
+const cleanText = (max: number) => z.string().transform((v) => v.replace(CONTROL_RE, "").trim()).pipe(z.string().min(1).max(max));
+export const PASSPORT_ADDRESS_MAX = 200;
+export const PASSPORT_AREA_MAX_M2 = 10_000;
+export const PASSPORT_FREE_FROM_MAX = 40;
+
 export const StartPassportRequest = z.object({
-  address: z.string().min(1), areaM2: z.number().positive(), freeFrom: z.string().min(1),
+  /** Границы 20.12 (аудит M6): адрес ≤ 200, площадь 1..10 000 м², «свободно с» — дата YYYY-MM-DD или текст ≤ 40. */
+  address: cleanText(PASSPORT_ADDRESS_MAX),
+  areaM2: z.number().finite().min(1).max(PASSPORT_AREA_MAX_M2),
+  freeFrom: cleanText(PASSPORT_FREE_FROM_MAX),
   /** Точка адреса (геокодер). Без неё в паспорте только данные арендодателя, без фактов вокруг и скоров. */
   lat: Lat.optional(), lon: Lon.optional(),
 });

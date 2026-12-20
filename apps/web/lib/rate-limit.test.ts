@@ -3,16 +3,19 @@ import { describe, expect, it } from "vitest";
 import { handleChat, meteredLlm } from "@/lib/chat/handler";
 import type { LlmClient } from "@/lib/chat/live";
 import { defaultDeps } from "@/lib/chat/turn";
-import { CHAT_LIMITS, TURN_TOKEN_RESERVE, clientIpKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget, createSupabaseLimiter, sessionFromCookie, SESSION_COOKIE } from "./rate-limit";
+import {
+  CHAT_LIMITS, TURN_TOKEN_RESERVE, clientIpKey, cookieKey, createMemoryBudget, createMemoryLimiter, createSupabaseBudget, createSupabaseLimiter,
+  sessionCookie, sessionFromCookie, signedSid, verifySignedSid, SESSION_COOKIE,
+} from "./rate-limit";
 
 const SID_A = "11111111-1111-4111-8111-111111111111";
 const SID_B = "22222222-2222-4222-8222-222222222222";
-const post = (body: unknown, opts: { ip?: string; sid?: string } = {}) =>
+const post = (body: unknown, opts: { ip?: string; sid?: string; raw?: string } = {}) =>
   new Request("http://x/api/chat", {
     method: "POST",
     headers: {
       "content-type": "application/json", "x-forwarded-for": `${opts.ip ?? "1.2.3.4"}, 10.0.0.1`,
-      ...(opts.sid ? { cookie: `foo=1; ${SESSION_COOKIE}=${opts.sid}` } : {}),
+      ...(opts.sid || opts.raw ? { cookie: `foo=1; ${SESSION_COOKIE}=${opts.raw ?? signedSid(opts.sid!)}` } : {}),
     },
     body: JSON.stringify(body),
   });
@@ -31,11 +34,39 @@ describe("chat limits", () => {
     expect((await l.hit("a", 2, 600)).allowed).toBe(true);
   });
 
-  it("session cookie: valid uuid kept, missing or forged → new one", () => {
+  it("session cookie: signed uuid kept, missing or forged → new one", () => {
     expect(sessionFromCookie(post({}, { sid: SID_A }))).toEqual({ sid: SID_A, isNew: false });
-    const fresh = sessionFromCookie(post({}, { sid: "x'; drop" }));
+    const fresh = sessionFromCookie(post({}, { raw: "x'; drop" }));
     expect(fresh.isNew).toBe(true);
     expect(fresh.sid).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("QA M3: an unsigned (legacy) or re-signed uuid cookie is treated as cookieless and gets a signed one", async () => {
+    // Голый uuid — так выглядели cookie до подписи; любой мог подставить свой.
+    expect(sessionFromCookie(post({}, { raw: SID_A })).isNew).toBe(true);
+    // Чужая подпись (другой ключ) и подмена uuid при старой подписи.
+    const other = signedSid(SID_A, Buffer.alloc(32, 7));
+    expect(sessionFromCookie(post({}, { raw: other })).isNew).toBe(true);
+    const swapped = `${SID_B}.${signedSid(SID_A).split(".")[1]}`;
+    expect(sessionFromCookie(post({}, { raw: swapped })).isNew).toBe(true);
+    expect(verifySignedSid(signedSid(SID_B))).toBe(SID_B);
+    // Чат с неподписанной cookie: корзина «без cookie» и новая подписанная cookie в ответе.
+    const r = await handleChat(post(body, { raw: SID_A }), { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) });
+    const set = r.headers.get("set-cookie") ?? "";
+    const value = /^nuqta_sid=([^;]+)/.exec(set)![1]!;
+    expect(verifySignedSid(value)).not.toBeNull();
+    expect(value.startsWith(SID_A)).toBe(false);
+    expect(sessionCookie(SID_A)).toContain(`${SESSION_COOKIE}=${SID_A}.`);
+  });
+
+  it("cookie key: NUQTA_COOKIE_SECRET, else derived from SUPABASE_SERVICE_ROLE_KEY; different secrets → different keys", () => {
+    const a = cookieKey({ NUQTA_COOKIE_SECRET: "s1" }), b = cookieKey({ NUQTA_COOKIE_SECRET: "s2" });
+    expect(a.equals(b)).toBe(false);
+    expect(cookieKey({ NUQTA_COOKIE_SECRET: "s1" }).equals(a)).toBe(true);
+    const d = cookieKey({ SUPABASE_SERVICE_ROLE_KEY: "srk" });
+    expect(d.equals(cookieKey({ SUPABASE_SERVICE_ROLE_KEY: "srk" }))).toBe(true);
+    expect(d.equals(cookieKey({ NUQTA_COOKIE_SECRET: "srk" }))).toBe(false);
+    expect(verifySignedSid(signedSid(SID_A, a), b)).toBeNull();
   });
 
   it("ip key: first x-forwarded-for address, hashed", () => {
@@ -77,7 +108,7 @@ describe("chat limits", () => {
 
   it("new visitor gets an HttpOnly session cookie", async () => {
     const r = await handleChat(post(body), { ...defaultDeps({}), llm: null, limiter: createMemoryLimiter(() => 0) });
-    expect(r.headers.get("set-cookie")).toMatch(new RegExp(`^${SESSION_COOKIE}=[0-9a-f-]{36};.*HttpOnly`));
+    expect(r.headers.get("set-cookie")).toMatch(new RegExp(`^${SESSION_COOKIE}=[0-9a-f-]{36}\\.[A-Za-z0-9_-]{32};.*HttpOnly`));
     const known = await handleChat(post(body, { sid: SID_A }), { ...defaultDeps({}), llm: null });
     expect(known.headers.get("set-cookie")).toBeNull();
   });

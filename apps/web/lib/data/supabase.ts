@@ -32,6 +32,8 @@ export function createSupabaseClient(env: Record<string, string | undefined> = p
 const SESSION_RE = /^[A-Za-z0-9_-]{1,128}$/;
 function session(id: string): string {
   if (!SESSION_RE.test(id)) throw new DataError("bad_request", "x-session-id must match [A-Za-z0-9_-]{1,128}");
+  // Демо-сессия зарезервирована: её данные только на чтение для всех (аудит M2).
+  if (id === DEMO_SESSION) throw new DataError("bad_request", "reserved session id");
   return id;
 }
 
@@ -84,7 +86,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
   async function loadPassport(column: "id" | "token", value: string, lang: Lang, sessionId?: string) {
     const p = check<Row>(await db.from("passports").select("*, tenant_requests(*)").eq(column, value).maybeSingle());
-    if (!p || (sessionId !== undefined && p.session_id !== sessionId)) throw new DataError("not_found", `passport ${value} not found`);
+    if (!p || (sessionId !== undefined && (p.session_id !== sessionId || sessionId === DEMO_SESSION))) throw new DataError("not_found", `passport ${value} not found`);
     const record: fx.PassportRecord = fx.PassportRecord.parse({
       passportId: p.id, title: p.title, areaM2: Number(p.area_m2), freeFrom: p.free_from,
       lat: p.lat ?? null, lon: p.lon ?? null, shareToken: p.token, ownerId: p.owner_id ?? "landlord", sessionId: p.session_id, placeId: p.address_id,
@@ -152,7 +154,7 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const m = await measurementRow(id);
-      if (m.session_id !== session(sessionId)) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      if (m.session_id !== session(sessionId) || m.session_id === DEMO_SESSION) throw new DataError("not_found", `measurement ${id} not found for this session`);
       const data = weekdaysOnly(syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on }));
       check(await db.from("measurements").update({ data, status: "done", demo: true, calibration: data.calibration }).eq("id", id));
       return MeasurementDetail.parse(renderMeasurement({ ...data, placeId: m.address_id }, lang));

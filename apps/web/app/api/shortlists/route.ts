@@ -1,6 +1,6 @@
 import { ShortlistRequest } from "@nuqta/contracts";
 import { getData } from "@/lib/data";
-import { errorResponse, langOf, sessionIdFrom } from "@/lib/http";
+import { errorResponse, langOf, privateJson, sessionIdFrom } from "@/lib/http";
 import { enforceLimit } from "@/lib/rate-limit";
 import { langBody, readJson } from "../_lib/handlers";
 
@@ -14,7 +14,7 @@ export async function POST(req: Request): Promise<Response> {
     raw = await readJson(req);
     const body = ShortlistRequest.parse(raw);
     await enforceLimit(req, "shortlists", sessionId);
-    return Response.json(await getData().findShortlist(sessionId, body, langBody(raw)));
+    return privateJson(await getData().findShortlist(sessionId, body, langBody(raw)));
   } catch (e) {
     return errorResponse(e, langOf(req, raw));
   }

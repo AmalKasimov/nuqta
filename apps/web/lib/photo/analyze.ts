@@ -1,6 +1,9 @@
 // Фото помещения → разбор словами (Claude Sonnet, vision). Цифр модель не даёт: числа у нас только из данных с источником.
 import { PhotoRequest, type Lang } from "@nuqta/contracts";
-import { clientIpKey, sessionFromCookie, WRITE_LIMITS, type RateLimiter } from "@/lib/rate-limit";
+import { apiError } from "@/lib/http";
+import {
+  clientIpKey, PHOTO_TOKEN_RESERVE, sessionCookie, sessionFromCookie, WRITE_LIMITS, type RateLimiter, type TokenBudget,
+} from "@/lib/rate-limit";
 import { replyParams, HAIKU, type LlmClient } from "@/lib/chat/live";
 import { STRINGS } from "@/lib/chat/prompts/strings";
 
@@ -23,44 +26,50 @@ Hech qanday raqam, narx, daromad prognozi va ball yo'q. Manzilni taxmin qilmang.
 Oxirida bitta jumla: bitta suratdan odamlar oqimini baholab bo'lmaydi, buning uchun — kamera bilan o'lchov.`,
 };
 
-const ERR: Record<Lang, { noModel: string; failed: string; rate: string; bad: string }> = {
-  ru: {
-    noModel: "Разбор фото работает с подключённым Claude. Сейчас демо-режим — пришлите адрес, и я посчитаю место по данным.",
-    failed: "Не получилось разобрать фото. Попробуйте ещё раз или другой снимок.",
-    rate: "Слишком много фото подряд. Попробуйте через {min} мин.",
-    bad: "Не смог прочитать фото. Подойдут JPG, PNG или WebP до 4 МБ.",
-  },
-  uz: {
-    noModel: "Suratni tahlil qilish Claude ulanganda ishlaydi. Hozir demo rejim — manzilni yuboring, joyni ma'lumotlar bo'yicha hisoblayman.",
-    failed: "Suratni tahlil qilib bo'lmadi. Yana urinib ko'ring yoki boshqa surat yuboring.",
-    rate: "Juda ko'p surat. {min} daqiqadan keyin urinib ko'ring.",
-    bad: "Suratni o'qib bo'lmadi. JPG, PNG yoki WebP, 4 MB gacha.",
-  },
+export type PhotoDeps = { llm: LlmClient | null; limiter?: RateLimiter; budget?: TokenBudget; timeoutMs?: number };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+/** Первые байты файла по типу: base64 должен декодироваться и быть картинкой заявленного типа, иначе 400 до вызова модели. */
+const MAGIC: Record<PhotoRequest["mediaType"], (b: Buffer) => boolean> = {
+  "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  "image/png": (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  "image/webp": (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
 };
-
-export type PhotoDeps = { llm: LlmClient | null; limiter?: RateLimiter; timeoutMs?: number };
-
-const err = (code: string, message: string, status: number, headers: Record<string, string> = {}) =>
-  Response.json({ error: { code, message } }, { status, headers });
+export function validImage(image: string, mediaType: PhotoRequest["mediaType"]): boolean {
+  if (image.length % 4 !== 0 || !B64_RE.test(image)) return false;
+  return MAGIC[mediaType](Buffer.from(image.slice(0, 64), "base64"));
+}
 
 export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Response> {
   const raw: unknown = await req.json().catch(() => null);
   const lang: Lang = (raw as { lang?: unknown } | null)?.lang === "uz" ? "uz" : "ru";
   const parsed = PhotoRequest.safeParse(raw);
-  if (!parsed.success) return err("bad_request", ERR[lang].bad, 400);
-  if (!deps.llm) return err("no_model", ERR[lang].noModel, 503);
+  if (!parsed.success || !validImage(parsed.data.image, parsed.data.mediaType)) return apiError("bad_image", lang);
+  if (!deps.llm) return apiError("no_model", lang);
+  const cookie = sessionFromCookie(req);
+  // Нет подписанной cookie — ставим её; такие запросы ещё и считаются вместе по IP (x-session-id можно менять каждый раз).
+  const extra: Record<string, string> = cookie.isNew ? { "set-cookie": sessionCookie(cookie.sid) } : {};
   if (deps.limiter) {
     const open = { allowed: true, retryAfterS: 0 };
-    const cookie = sessionFromCookie(req);
-    // Сессия: cookie nuqta_sid, иначе x-session-id; без обеих — все такие запросы с IP считаются одной сессией.
-    const sid = !cookie.isNew ? cookie.sid : req.headers.get("x-session-id") ?? `nosid:${clientIpKey(req)}`;
-    const ip = WRITE_LIMITS.photo.ip;
+    const ip = clientIpKey(req);
+    const header = req.headers.get("x-session-id");
+    const sid = !cookie.isNew ? cookie.sid : header && UUID_RE.test(header) ? header : `nosid:${ip}`;
+    const hit = (key: string, l: { limit: number; windowS: number }) => deps.limiter!.hit(key, l.limit, l.windowS).catch(() => open);
     const rs = await Promise.all([
-      deps.limiter.hit(`photo:sid:${sid}`, PHOTO_LIMIT.limit, PHOTO_LIMIT.windowS).catch(() => open),
-      deps.limiter.hit(`photo:${clientIpKey(req)}`, ip.limit, ip.windowS).catch(() => open),
+      hit(`photo:sid:${sid}`, PHOTO_LIMIT),
+      hit(`photo:${ip}`, WRITE_LIMITS.photo.ip),
+      ...(cookie.isNew ? [hit(`photo:nosid:${ip}`, WRITE_LIMITS.photoCookieless.ip)] : []),
     ]);
-    const r = rs.find((x) => !x.allowed) ?? open;
-    if (!r.allowed) return err("rate_limited", ERR[lang].rate.replace("{min}", String(Math.ceil(r.retryAfterS / 60))), 429, { "retry-after": String(r.retryAfterS) });
+    const r = rs.find((x) => !x.allowed);
+    if (r) return apiError("rate_limited", lang, { min: Math.ceil(r.retryAfterS / 60) }, { "retry-after": String(r.retryAfterS), ...extra });
+  }
+  // Дневной бюджет токенов, как у чата: резерв до вызова, после — снимается (фактический расход считает meteredLlm).
+  let reserved = 0;
+  if (deps.budget) {
+    const ok = await deps.budget.reserve(PHOTO_TOKEN_RESERVE).catch((e: unknown) => (console.error("token budget unavailable", e), true));
+    if (!ok) return apiError("no_model", lang, {}, extra);
+    reserved = PHOTO_TOKEN_RESERVE;
   }
   const { image, mediaType, format } = parsed.data;
   const ask = format ? `${lang === "uz" ? "Biznes" : "Бизнес"}: ${STRINGS[lang].formats[format]}.` : "";
@@ -81,10 +90,12 @@ export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Respon
       )
       .finally(() => clearTimeout(timer));
     const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
-    if (res.stop_reason === "refusal" || !text) return err("photo_failed", ERR[lang].failed, 502);
-    return Response.json({ text });
+    if (res.stop_reason === "refusal" || !text) return apiError("photo_failed", lang, {}, extra);
+    return Response.json({ text }, { headers: { "cache-control": "private, no-store", ...extra } });
   } catch (e) {
     console.error("photo analyze failed", e);
-    return err("photo_failed", ERR[lang].failed, 502);
+    return apiError("photo_failed", lang, {}, extra);
+  } finally {
+    if (reserved && deps.budget) void deps.budget.add(-reserved).catch((e: unknown) => console.error("token budget release failed", e));
   }
 }
