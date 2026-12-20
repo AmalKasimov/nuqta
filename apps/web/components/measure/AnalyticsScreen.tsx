@@ -48,7 +48,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
           <>
             <MeasureHeader
               align="left"
-              back={routes.measurement(id)}
+              parent={routes.measurement(id)}
               title={t("measure.analytics.title")}
               lines={
                 res.state === "ready"
