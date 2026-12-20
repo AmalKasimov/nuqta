@@ -9,7 +9,6 @@ import {
   type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
-import { salesBotOn } from "../flags";
 import { now } from "../clock";
 import { DataError } from "./errors";
 import type { DataSource } from "./types";
