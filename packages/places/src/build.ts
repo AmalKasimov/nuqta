@@ -181,7 +181,7 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
   const sections: PlaceDetail["sections"] = [
     { key: "people", title: d.sections.people, facts: people },
     { key: "nearby", title: d.sections.nearby, facts: nearby, ...(s.competitorList.length ? { list: s.competitorList } : {}) },
-    { key: "money", title: d.sections.money, facts: [fact(d.f.wage, n(r.avg_monthly_wage_msb_mln), src(world, "siat3377", lang), { unit: d.units.wage })] },
+    { key: "money", title: d.sections.money, facts: [fact(d.f.wage, n(r.avg_monthly_wage_msb_mln), src(world, "egovWage", lang), { unit: d.units.wage })] },
   ];
   if (dist) {
     sections.push({ key: "district", title: d.sections.district, facts: [
@@ -216,7 +216,7 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
 }
 
 function sourceKeyFor(k: ComponentKey): keyof World["sources"] {
-  return ({ resident: "buildings", daytime: "overture", pyatak: "overture", wealth: "siat3377", momentum: "siat2157", competition: "overture" } as const)[k];
+  return ({ resident: "buildings", daytime: "overture", pyatak: "overture", wealth: "egovWage", momentum: "siat2157", competition: "overture" } as const)[k];
 }
 
 // ---------- Шорт-лист ----------

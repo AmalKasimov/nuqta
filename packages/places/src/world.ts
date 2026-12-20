@@ -77,7 +77,7 @@ export type World = {
   cellPopulation: Map<string, CellPopulation>;
   /** Медиана аренды в 1 км от центра ячейки (≥ RENT_MIN_LISTINGS объявлений), иначе null. */
   cellRent: Map<string, { medianUsd: number; listings: number } | null>;
-  sources: Record<"overture" | "buildings" | "atm" | "mvd" | "dasy" | "meta" | "siat246" | "siat2157" | "siat3377" | "rent" | "score", SourceRef>;
+  sources: Record<"overture" | "buildings" | "atm" | "mvd" | "dasy" | "meta" | "siat246" | "siat2157" | "egovWage" | "rent" | "score", SourceRef>;
 };
 
 export const CELL_AREA_M2 = 500 * 500;
@@ -140,7 +140,7 @@ export function buildWorld(input: WorldInput): World {
       meta: { id: "meta-hrsl", name: "", asOf: "2019" },
       siat246: { id: "siat-246", name: "", asOf: "2025" },
       siat2157: { id: "siat-2157", name: "", asOf: "2026" },
-      siat3377: { id: "siat-3377", name: "", asOf: "2025" },
+      egovWage: { id: "egov-msb-wage", name: "", asOf: "2025" },
       rent: { id: "olx-rent", name: "", asOf: a.rent },
       score: { id: "nuqta-score", name: "", asOf: "2026-12-16" },
     },

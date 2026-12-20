@@ -86,7 +86,7 @@ const RU: Dict = {
   sourceName: {
     "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, банкоматы ЦБ",
     "egov-mvd-cameras": "data.egov.uz, камеры МВД", "nuqta-dasymetric": "Дасиметрия Nuqta (SIAT 246 × здания Overture)", "meta-hrsl": "Meta HRSL, доли",
-    "siat-246": "SIAT, население районов", "siat-2157": "SIAT, субъекты торговли", "siat-3377": "SIAT, зарплата МСБ", "olx-rent": "OLX.uz, аренда коммерческой недвижимости",
+    "siat-246": "SIAT, население районов", "siat-2157": "SIAT, субъекты торговли", "egov-msb-wage": "data.egov.uz, ФОТ МСБ 2-002-0055", "olx-rent": "OLX.uz, аренда коммерческой недвижимости",
     "nuqta-score": "Скоринг Nuqta по гриду 500 м",
   },
   scoreLabel: "Оценка",
@@ -130,7 +130,7 @@ const UZ: Dict = {
   sourceName: {
     "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, MB bankomatlari",
     "egov-mvd-cameras": "data.egov.uz, IIV kameralari", "nuqta-dasymetric": "Nuqta dasimetriyasi (SIAT 246 × Overture binolari)", "meta-hrsl": "Meta HRSL, ulushlar",
-    "siat-246": "SIAT, tumanlar aholisi", "siat-2157": "SIAT, savdo subyektlari", "siat-3377": "SIAT, KOB ish haqi", "olx-rent": "OLX.uz, tijorat ko'chmas mulk ijarasi",
+    "siat-246": "SIAT, tumanlar aholisi", "siat-2157": "SIAT, savdo subyektlari", "egov-msb-wage": "data.egov.uz, KOB ish haqi fondi 2-002-0055", "olx-rent": "OLX.uz, tijorat ko'chmas mulk ijarasi",
     "nuqta-score": "Nuqta 500 m to'r bo'yicha skoringi",
   },
   scoreLabel: "Baho",

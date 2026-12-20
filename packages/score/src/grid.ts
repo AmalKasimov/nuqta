@@ -8,7 +8,7 @@ export const COMPONENT_SOURCES: Record<ComponentKey, SourceRef> = {
   resident: { id: "overture-buildings", name: "Overture Maps, buildings (застроенная площадь в 1,5 км)", asOf: ASOF },
   daytime: { id: "overture-places", name: "Overture Maps, places (офисы, вузы, ТЦ, транспорт в 1,5 км)", asOf: ASOF },
   pyatak: { id: "overture-places", name: "Overture Maps, places (общепит в ячейке)", asOf: ASOF },
-  wealth: { id: "siat-3377", name: "SIAT, зарплата МСБ по району", asOf: "2025" },
+  wealth: { id: "egov-msb-wage", name: "data.egov.uz, ФОТ МСБ по району (2-002-0055)", asOf: "2025" },
   momentum: { id: "siat-2157", name: "SIAT, субъекты торговли и новые МСБ", asOf: "2026" },
   competition: { id: "overture-places", name: "Overture Maps, places (тот же формат: кластер в 500 м или конкуренты в 300 м)", asOf: ASOF },
 };
