@@ -43,6 +43,10 @@ export function resolvePlace(world: World, placeId: string): PlaceRef | null {
   return null;
 }
 
+/** Объявления об аренде рядом: в радиусе 1 км; дешевле $50/мес — посуточные и ошибки цены. */
+const LISTINGS_RADIUS_M = 1000;
+const MIN_LISTING_USD = 50;
+
 export const pointPlaceId = (lat: number, lon: number) => `pt-${lat.toFixed(5)}_${lon.toFixed(5)}`;
 export const placeIdForCell = (cellId: string) => PINNED_BY_CELL.get(cellId) ?? `cell-${cellId}`;
 
@@ -238,12 +242,24 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
       fact(d.f.newMsb, n(dist.new_small_biz_per_1000), src(world, "siat2157", lang)),
     ] });
   }
+  // Помещения, которые сдаются рядом (OLX): ссылка на объявление, цена и площадь. Координаты OLX примерные.
+  const listings = world.rent.within(ref.lat, ref.lon, LISTINGS_RADIUS_M)
+    .filter((x) => x.item.url && x.item.priceUsd >= MIN_LISTING_USD)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 5)
+    .map((x) => ({
+      name: x.item.title || d.f.rentListing,
+      distanceM: Math.round(x.d / 10) * 10,
+      category: [`${roundHalfDown(x.item.priceUsd)} ${d.units.usdMonth}`, x.item.areaM2 ? `${x.item.areaM2} ${d.units.m2}` : ""].filter(Boolean).join(" · "),
+      url: x.item.url!,
+    }));
   sections.push({ key: "rent", title: d.sections.rent, facts: s.rent
     ? [
       fact(d.f.rentMedian, s.rent.medianUsd, src(world, "rent", lang), { unit: d.units.usdMonth, approx: true, tag: { text: d.tags.approxCoords, tone: "neutral" } }),
       fact(d.f.rentListings, s.rent.listings, src(world, "rent", lang)),
     ]
-    : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))] });
+    : [fact(d.f.rentUnknown, "—", src(world, "rent", lang))],
+  ...(listings.length ? { list: listings } : {}) });
 
   return {
     placeId: ref.placeId,

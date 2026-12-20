@@ -254,7 +254,7 @@ export const PlaceDetail = z.object({
     key: SectionKey,
     title: z.string().min(1),
     facts: z.array(Fact),
-    list: z.array(z.object({ name: z.string(), distanceM: z.number().nonnegative(), category: z.string() })).optional(),
+    list: z.array(z.object({ name: z.string(), distanceM: z.number().nonnegative(), category: z.string(), url: z.string().url().optional() })).optional(),
   })),
   formats: z.array(z.object({ format: Format, score: Score })),
   measurement: z.object({ measurementId: z.string(), status: z.string() }).optional(),

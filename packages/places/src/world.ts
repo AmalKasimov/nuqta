@@ -8,13 +8,13 @@ export type DerivedPoints = {
   pois: [number, number, string, string, number][];
   atms: [number, number][];
   cameras: [number, number][];
-  rent: [number, number, number, number | null][];
+  rent: [number, number, number, number | null, string?, string?][];
 };
 export type CellPopulation = { population: number; women: number | null; youth: number | null };
 export type WorldInput = { gridRows: CsvRow[]; districtRows: CsvRow[]; points: DerivedPoints; cellPopulation: Map<string, CellPopulation> };
 
 export type Poi = { lat: number; lon: number; cat: string; name: string; conf: number };
-export type RentPoint = { lat: number; lon: number; priceUsd: number; areaM2: number | null };
+export type RentPoint = { lat: number; lon: number; priceUsd: number; areaM2: number | null; url?: string; title?: string };
 
 const M_PER_DEG_LAT = 111_320;
 export function distanceM(aLat: number, aLon: number, bLat: number, bLon: number): number {
@@ -98,7 +98,7 @@ export function rentNear(world: Pick<World, "rent">, lat: number, lon: number): 
 
 export function buildWorld(input: WorldInput): World {
   const { points } = input;
-  const rent = new PointIndex(points.rent.map(([lat, lon, priceUsd, areaM2]) => ({ lat, lon, priceUsd, areaM2 })));
+  const rent = new PointIndex(points.rent.map(([lat, lon, priceUsd, areaM2, url, title]) => ({ lat, lon, priceUsd, areaM2, ...(url ? { url } : {}), ...(title ? { title } : {}) })));
   const grid = new Map<string, GridRow>(
     input.gridRows.map((r) => [r.cell_id!, { id: r.cell_id!, district: r.district!, lat: Number(r.lat), lon: Number(r.lon), row: r }]),
   );

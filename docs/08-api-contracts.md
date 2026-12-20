@@ -117,3 +117,5 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 - `GET /api/places/:id/measure-options` → цены 69 / 99 / 158 / 429 $.
 - `POST /api/measurements/:id/simulate` своей сессии → `status: "done"`, `demo: true`; чужой сессии → 404.
 - `GET /api/measurements/<демо>` → `demo: true`, сумма `hourly.weekday` ≈ 9 840.
+
+**Добавлено 20.12 (день, оркестратор).** `PlaceSection.list[].url?: string` — ссылка на объявление. В секции `rent` теперь до 5 ближайших объявлений OLX об аренде коммерческих помещений в 1 км: `name` — заголовок объявления, `category` — «цена $/мес · площадь м²», `distanceM` — до точки (координаты OLX примерные). Объявления дешевле $50/мес отброшены. Для адреса (`pt-…`) оценка теперь считается от самой точки: конкуренты и якоря спроса — от неё, остальные компоненты — от квадрата 500 м.

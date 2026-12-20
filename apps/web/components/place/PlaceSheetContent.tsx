@@ -115,12 +115,23 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
             </div>
             {s.list && s.list.length > 0 && (
               <ul className="mt-2 flex flex-col gap-1 rounded-row bg-sunken p-4">
-                {s.list.map((it) => (
-                  <li key={`${it.name}-${it.distanceM}`} className="flex items-baseline justify-between gap-3 text-[15px]">
-                    <span className="min-w-0 truncate">{it.name}</span>
-                    <span className="shrink-0 tabular-nums text-ink-2">{t("place.meters", { n: formatNumber(it.distanceM, locale) })}</span>
-                  </li>
-                ))}
+                {s.list.map((it) =>
+                  it.url ? (
+                    // Объявление: заголовок ссылкой на OLX, под ним цена и площадь.
+                    <li key={it.url} className="text-[15px]">
+                      <a href={it.url} target="_blank" rel="noopener noreferrer" className="flex items-baseline justify-between gap-3 py-0.5 active:opacity-70">
+                        <span className="min-w-0 truncate text-accent-ink underline decoration-accent/40 underline-offset-2">{it.name}</span>
+                        <span className="shrink-0 tabular-nums text-ink-2">{t("place.meters", { n: formatNumber(it.distanceM, locale) })}</span>
+                      </a>
+                      <span className="block text-[13px] tabular-nums text-ink-3">{it.category}</span>
+                    </li>
+                  ) : (
+                    <li key={`${it.name}-${it.distanceM}`} className="flex items-baseline justify-between gap-3 text-[15px]">
+                      <span className="min-w-0 truncate">{it.name}</span>
+                      <span className="shrink-0 tabular-nums text-ink-2">{t("place.meters", { n: formatNumber(it.distanceM, locale) })}</span>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
           </section>

@@ -14,7 +14,8 @@ export type DerivedPoints = {
   atms: [number, number][];
   cameras: [number, number][];
   /** [lat, lon, priceUsd, areaM2|null] — координаты OLX приблизительные */
-  rent: [number, number, number, number | null][];
+  /** lat, lon, цена $/мес, площадь м², ссылка на объявление, заголовок. */
+  rent: [number, number, number, number | null, string, string][];
 };
 
 function snapshotDate(path: string): string {
@@ -36,7 +37,7 @@ export function derive(): DerivedPoints {
     pois: pois.filter((p) => p.name).map((p) => [r5(p.lat), r5(p.lon), p.cat, p.name, Math.round((p.conf ?? 0) * 100) / 100]),
     atms: atms.map((a) => [r5(a.lat), r5(a.lon)]),
     cameras: cams.map((c) => [r5(c.lat), r5(c.lon)]),
-    rent: rent.filter((r) => r.lat !== null && r.lon !== null).map((r) => [r5(r.lat!), r5(r.lon!), r.priceUsd, r.areaM2]),
+    rent: rent.filter((r) => r.lat !== null && r.lon !== null).map((r) => [r5(r.lat!), r5(r.lon!), r.priceUsd, r.areaM2, r.url, r.title.slice(0, 90)]),
   };
 }
 

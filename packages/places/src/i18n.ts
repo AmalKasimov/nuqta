@@ -43,7 +43,7 @@ type Dict = {
     residents: string; women: string; youth: string; buildings: string; apartments: string;
     food: string; competitors300: (f: Format) => string; competitors500: (f: Format) => string; cluster500: (f: Format) => string; atms: string; cameras: string;
     wage: string; districtPop: string; tradeGrowth: string; newMsb: string;
-    rentMedian: string; rentListings: string; rentUnknown: string; areaM2: string;
+    rentMedian: string; rentListings: string; rentUnknown: string; rentListing: string; areaM2: string;
     competitorsRing: (f: Format, m: number) => string; anchorsTotal: string; anchorGroup: Record<AnchorGroup, string>;
   };
   /** Подпись элемента списка якорей: «офис», «вуз», «клиника». */
@@ -77,7 +77,7 @@ const RU: Dict = {
     competitors300: (f) => `Конкуренты (${RU.formatNoun[f]}) в 300 м`, competitors500: (f) => `Конкуренты (${RU.formatNoun[f]}) в 500 м`, cluster500: (f) => `Похожие места (${RU.formatNoun[f]}) в 500 м`,
     atms: "Банкоматы в 500 м", cameras: "Камеры МВД в 500 м",
     wage: "Средняя зарплата МСБ в районе", districtPop: "Население района", tradeGrowth: "Рост торговых субъектов за год", newMsb: "Новые МСБ на 1000 жителей",
-    rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Аренда рядом неизвестна", areaM2: "Площадь",
+    rentMedian: "Медиана аренды в 1 км", rentListings: "Объявлений аренды в 1 км", rentUnknown: "Аренда рядом неизвестна", rentListing: "Помещение в аренду", areaM2: "Площадь",
     competitorsRing: (f, m) => `Конкуренты (${RU.formatNoun[f]}) до ${m} м, с соседними кварталами`,
     anchorsTotal: "Мест, которые приводят клиентов, в 1 км",
     anchorGroup: { office: "Офисы и учреждения в 1 км", study: "Вузы, колледжи и школы в 1 км", medical: "Больницы и клиники в 1 км", transit: "Вокзалы и транспорт в 1 км", mall: "Торговые центры в 1 км", market: "Рынки в 1 км", other: "Банки, гостиницы, спорт в 1 км" },
@@ -126,7 +126,7 @@ const UZ: Dict = {
     competitors300: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 300 m ichida`, competitors500: (f) => `Raqobatchilar (${UZ.formatNoun[f]}) 500 m ichida`, cluster500: (f) => `O'xshash joylar (${UZ.formatNoun[f]}) 500 m ichida`,
     atms: "500 m ichida bankomatlar", cameras: "500 m ichida IIV kameralari",
     wage: "Tumanda KOB o'rtacha ish haqi", districtPop: "Tuman aholisi", tradeGrowth: "Savdo subyektlari yillik o'sishi", newMsb: "1000 aholiga yangi KOB",
-    rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "Yaqin atrofda ijara noma'lum", areaM2: "Maydon",
+    rentMedian: "1 km ichida ijara medianasi", rentListings: "1 km ichida ijara e'lonlari", rentUnknown: "Yaqin atrofda ijara noma'lum", rentListing: "Ijaraga joy", areaM2: "Maydon",
     competitorsRing: (f, m) => `Raqobatchilar (${UZ.formatNoun[f]}) ${m} m gacha, qo'shni kvartallar bilan`,
     anchorsTotal: "1 km ichida mijoz olib keladigan joylar",
     anchorGroup: { office: "1 km ichida ofislar va muassasalar", study: "1 km ichida OTM, kollej va maktablar", medical: "1 km ichida shifoxona va klinikalar", transit: "1 km ichida vokzal va transport", mall: "1 km ichida savdo markazlari", market: "1 km ichida bozorlar", other: "1 km ichida bank, mehmonxona, sport" },
