@@ -154,7 +154,7 @@ describe("chat limits", () => {
       add: async (t: number) => { used += t; },
       reserve: async (t: number) => { used += t; seen.push(used); return true; },
     };
-    const r = await handleChat(post(body, { sid: SID_A }), { ...defaultDeps({}), llm, budget });
+    const r = await handleChat(post({ ...body, sessionId: "rl-reserve" }, { sid: SID_A }), { ...defaultDeps({}), llm, budget });
     await r.text();
     await new Promise((res) => setTimeout(res, 0));
     expect(seen[0]).toBe(TURN_TOKEN_RESERVE.normal);
