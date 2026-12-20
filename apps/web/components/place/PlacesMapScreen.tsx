@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Format, type PlaceDetail } from "@nuqta/contracts";
 import { Button, IconButton, cx, press, useT, useToast } from "@nuqta/ui-kit";
-import { MapView, type GridGeoJSON, type MapPin } from "@/components/map";
-import { BottomSheet, type Snap } from "@/components/shell";
+import { MapView, placeZone, type GridGeoJSON, type MapPin } from "@/components/map";
+import { BottomSheet, SIDE_SHEET_W, type Snap } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
@@ -31,6 +31,8 @@ const TILE = 512;
 const CITY: [number, number] = [69.2797, 41.3111];
 const CITY_ZOOM = 11.5;
 const EARTH = 40_075_016.686;
+/** С этой ширины шторка и кнопки под ней — колонкой слева. */
+const WIDE = 1024;
 
 /** Зум, при котором от любого выбранного пина видны остальные в области над шторкой (half). */
 function fitZoom(places: PlaceDetail[], w: number, h: number): number {
@@ -147,9 +149,10 @@ export function PlacesMapScreen() {
     () =>
       visibleIds.flatMap((id) => {
         const p = curMap?.get(id) ?? baseMap?.get(id);
-        return p ? [{ id, lat: p.lat, lng: p.lon, score: p.score }] : [];
+        // номер — место в списке (как в шорт-листе в чате), чтобы и свёрнутый пин было видно, какой он
+        return p ? [{ id, lat: p.lat, lng: p.lon, score: p.score, n: ids.indexOf(id) + 1 }] : [];
       }),
-    [visibleIds, curMap, baseMap],
+    [visibleIds, curMap, baseMap, ids],
   );
 
   const zoom = useMemo(() => (baseMap ? fitZoom([...baseMap.values()], vp.w, vp.h) : 14), [baseMap, vp.w, vp.h]);
@@ -159,10 +162,15 @@ export function PlacesMapScreen() {
   const lastSnap = useRef<Exclude<Snap, "full">>("half");
   if (snap !== "full") lastSnap.current = snap;
   const sheetVisible = lastSnap.current === "peek" ? PEEK_H : Math.round(vp.h * 0.5);
-  const padding = useMemo(() => ({ top: TOPBAR_H, bottom: sheetVisible }), [sheetVisible]);
+  // Десктоп: шторка колонкой слева (QA 20.12: по центру она закрывала середину карты), центр карты — правее неё.
+  const wide = vp.w >= WIDE;
+  const padding = useMemo(
+    () => (wide ? { top: TOPBAR_H, bottom: 0, left: SIDE_SHEET_W + 16 } : { top: TOPBAR_H, bottom: sheetVisible }),
+    [sheetVisible, wide],
+  );
   const center = useMemo<[number, number] | null>(() => (sel ? [sel.lon, sel.lat] : null), [sel?.lat, sel?.lon]);
   // Место из подбора — квадрат сетки, а не дверь: круг зоны поиска вокруг выбранного пина.
-  const zone = useMemo(() => (sel?.searchZoneM ? { lng: sel.lon, lat: sel.lat, radiusM: sel.searchZoneM } : null), [sel?.lat, sel?.lon, sel?.searchZoneM]);
+  const zone = useMemo(() => placeZone(sel), [sel?.lat, sel?.lon, sel?.searchZoneM]);
 
   // Слой сетки 500 м по формату (api.mapGrid); ошибка — просто без слоя, пины важнее.
   const [gridOn, setGridOn] = useState(true);
@@ -180,7 +188,15 @@ export function PlacesMapScreen() {
   }, [api, gridOn, fmtKey]);
   const grid = gridOn ? (grids[fmtKey] ?? null) : null;
 
+  // Первый кадр — все пины в рамке (над шторкой), а не весь Ташкент; после выбора пина камера идёт за выбранным.
+  const [picked, setPicked] = useState(false);
+  const fit = useMemo<[number, number][] | undefined>(
+    () => (!picked && pins.length > 1 ? pins.map((p) => [p.lng, p.lat] as [number, number]) : undefined),
+    [picked, pins],
+  );
+
   const select = (id: string) => {
+    setPicked(true);
     setSelected(id);
     if (snap === "peek") setSnap("half");
   };
@@ -205,7 +221,7 @@ export function PlacesMapScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
-        <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
+        <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} fit={fit} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
       </div>
 
       {/* верх: фильтры-пилюли от левого края (горизонтальный скролл без полосы), под ними «назад» — ряд не сдвигается */}
@@ -259,7 +275,7 @@ export function PlacesMapScreen() {
         </div>
       ) : (
         <>
-          <BottomSheet snap={snap} onSnapChange={setSnap} peekHeight={PEEK_H} topGap={BACK_TOP + 52} header={<PlaceSheetHeader key={shown?.placeId ?? "sk"} place={loadingSheet ? null : shown} formatLabel={formatLabel} />}>
+          <BottomSheet snap={snap} onSnapChange={setSnap} peekHeight={PEEK_H} topGap={BACK_TOP + 44 + 12} side={wide} header={<PlaceSheetHeader key={shown?.placeId ?? "sk"} place={loadingSheet ? null : shown} formatLabel={formatLabel} />}>
             {errored ? (
               <ScreenError kind={errored.kind} message={errored.message} onRetry={retry} />
             ) : shown && !loadingSheet ? (
@@ -270,7 +286,10 @@ export function PlacesMapScreen() {
             <div aria-hidden="true" style={{ height: FOOTER_H }} />
           </BottomSheet>
           {sel && (
-            <div className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[560px] flex-col items-center gap-1 bg-surface px-[var(--screen-pad)] pb-[max(8px,env(safe-area-inset-bottom))] pt-3" style={{ minHeight: FOOTER_H }}>
+            <div
+              className={cx("fixed bottom-0 z-50 flex flex-col items-center gap-1 bg-surface px-[var(--screen-pad)] pb-[max(8px,env(safe-area-inset-bottom))] pt-3", wide ? "left-[var(--screen-pad)]" : "inset-x-0 mx-auto w-full max-w-[560px]")}
+              style={{ minHeight: FOOTER_H, ...(wide ? { width: SIDE_SHEET_W } : {}) }}
+            >
               <Button data-block="sheet-cta" variant="primary" size="lg" fullWidth className="text-[17px]" onClick={() => router.push(routes.order(sel.placeId))}>
                 {t("place.sheet.checkFlow")}
               </Button>

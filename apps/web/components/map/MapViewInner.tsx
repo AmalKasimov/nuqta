@@ -44,6 +44,7 @@ const baseLabel = (locale: string) =>
 
 /** Коробка пина для раскладки (px): «73 из 100» и кружок-номер; точка — низ пина. */
 const PIN_BOX = { w: 96, h: 34 };
+const PIN_BOX_N = { w: 120, h: 34 };
 const RANK_BOX = { w: 32, h: 32 };
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -146,7 +147,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
     }
   }, [ready, grid]);
 
-  // Ориентиры: точка + подпись, ниже пинов (пины — DOM поверх канвы) и выше сетки; метро — кружок с «M».
+  // Ориентиры: приглушённая точка + подпись с зума 13 (мелкие — с 15), ниже пинов и выше сетки; метро — серый кружок с «M».
   useEffect(() => {
     const m = map.current;
     if (!ready || !m) return;
@@ -163,7 +164,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       };
       const src = m.getSource("landmarks") as import("maplibre-gl").GeoJSONSource | undefined;
       if (src) return src.setData(data);
-      const ink = cssVar("--color-ink"), ink2 = cssVar("--color-ink-2"), surface = cssVar("--color-surface"), accent = cssVar("--color-accent");
+      const ink2 = cssVar("--color-ink-2"), ink3 = cssVar("--color-ink-3"), surface = cssVar("--color-surface");
       const font = ["Noto Sans Regular"];
       m.addSource("landmarks", { type: "geojson", data });
       // все слои ориентиров — под невидимыми коробками пинов: подписи уступают место пинам
@@ -172,21 +173,22 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       const minor = ["==", ["get", "major"], 0] as const;
       const metro = ["==", ["get", "kind"], "metro"] as const;
       m.addLayer({ id: "lm-dot-minor", type: "circle", source: "landmarks", minzoom: 14, filter: minor as never,
-        paint: { "circle-radius": 3.5, "circle-color": surface, "circle-stroke-color": ink2, "circle-stroke-width": 1.5 } }, before);
-      m.addLayer({ id: "lm-dot", type: "circle", source: "landmarks", minzoom: 10.5, filter: ["all", major, ["!", metro]] as never,
-        paint: { "circle-radius": 4.5, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } }, before);
+        paint: { "circle-radius": 2.5, "circle-color": ink3, "circle-opacity": 0.6, "circle-stroke-color": surface, "circle-stroke-width": 1 } }, before);
+      // Ориентиры — фон, не места: маленькая приглушённая точка без акцента, чтобы не путать с пинами (QA 20.12).
+      m.addLayer({ id: "lm-dot", type: "circle", source: "landmarks", minzoom: 11.5, filter: ["all", major, ["!", metro]] as never,
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 2, 15, 3.5], "circle-color": ink3, "circle-opacity": 0.7, "circle-stroke-color": surface, "circle-stroke-width": 1 } }, before);
       m.addLayer({ id: "lm-metro", type: "circle", source: "landmarks", minzoom: 10.5, filter: metro as never,
-        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8], "circle-color": ink, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } }, before);
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 7], "circle-color": ink2, "circle-stroke-color": surface, "circle-stroke-width": 1 } }, before);
       m.addLayer({ id: "lm-metro-m", type: "symbol", source: "landmarks", minzoom: 12.5, filter: metro as never,
         layout: { "text-field": "M", "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 8, 15, 11], "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": surface } }, before);
-      m.addLayer({ id: "lm-label", type: "symbol", source: "landmarks", minzoom: 12, filter: ["any", major, [">=", ["zoom"], 14]] as never,
+      m.addLayer({ id: "lm-label", type: "symbol", source: "landmarks", minzoom: 13, filter: ["any", major, [">=", ["zoom"], 15]] as never,
         layout: {
-          "text-field": ["get", "name"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10.5, 16, 12.5],
+          "text-field": ["get", "name"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
           "text-anchor": "left", "text-offset": [0.9, 0], "text-max-width": 9, "text-optional": true,
           "symbol-sort-key": ["case", metro, 0, major, 1, 2] as never,
         },
-        paint: { "text-color": ink2, "text-halo-color": surface, "text-halo-width": 1.5 } }, before);
+        paint: { "text-color": ink3, "text-halo-color": surface, "text-halo-width": 1.5 } }, before);
     });
     return () => {
       alive = false;
@@ -237,7 +239,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       order.forEach((p, i) => {
         const el = markers.current.get(p.id)?.getElement();
         if (el) el.style.zIndex = String(order.length - i + (p.id === selectedId ? 10 : 0));
-        const box = p.rank !== undefined ? RANK_BOX : PIN_BOX;
+        const box = p.rank !== undefined ? RANK_BOX : p.n !== undefined ? PIN_BOX_N : PIN_BOX;
         const pt = m.project([p.lng, p.lat]);
         const hit = placed.some((q) => Math.abs(q.x - pt.x) < (q.w + box.w) / 2 && Math.abs(q.y - pt.y) < (q.h + box.h) / 2);
         if (hit && p.id !== selectedId && p.rank === undefined) hide.add(p.id);
@@ -334,7 +336,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       {failed && <div className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-2">{t("map.unavailable")}</div>}
       {pins.map((p) => {
         const el = els.get(p.id);
-        return el ? createPortal(<Pin score={p.score} rank={p.rank} selected={p.id === selectedId} compact={collapsed.has(p.id)} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
+        return el ? createPortal(<Pin score={p.score} rank={p.rank} n={p.n} selected={p.id === selectedId} compact={collapsed.has(p.id)} onClick={() => onSelect?.(p.id)} />, el, p.id) : null;
       })}
     </div>
   );

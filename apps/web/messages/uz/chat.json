@@ -75,7 +75,8 @@
       "band": {
         "strong": "Kuchli joy",
         "ok": "Oʻlchov bilan tekshirish kerak",
-        "weak": "Zaif joy"
+        "weak": "Zaif joy",
+        "risky": "Xavfli: raqobatchilar koʻp"
       },
       "of100": "100 dan",
       "best": "Eng yaxshi",
@@ -84,7 +85,8 @@
       "bandLower": {
         "strong": "kuchli joy",
         "ok": "oʻlchov bilan tekshirish kerak",
-        "weak": "zaif joy"
+        "weak": "zaif joy",
+        "risky": "xavfli, raqobatchilar koʻp"
       }
     },
     "place": {

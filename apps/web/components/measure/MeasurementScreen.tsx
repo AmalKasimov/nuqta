@@ -297,16 +297,23 @@ export function DemoBadge() {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const t = useT();
+  const router = useRouter();
   return (
     <>
       <MeasureHeader title="" lines={[]} />
       <Card className="mt-6 flex flex-col items-center gap-4 text-center">
         <p className="text-[17px]">{message}</p>
-        {onRetry && (
-          <Button variant="dark" onClick={onRetry}>
-            {t("ui.retry")}
+        <div className="flex flex-wrap justify-center gap-2">
+          {onRetry && (
+            <Button variant="dark" onClick={onRetry}>
+              {t("ui.retry")}
+            </Button>
+          )}
+          {/* битая ссылка или чужой id: всегда есть выход на главный чат (QA 20.12) */}
+          <Button variant={onRetry ? "ghost" : "dark"} onClick={() => router.push(routes.home())}>
+            {t("place.state.home")}
           </Button>
-        )}
+        </div>
       </Card>
     </>
   );

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import { Button, Skeleton, ease, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
 import type { Card, CardAction, PlaceDetail } from "@nuqta/contracts";
-import { MapView } from "@/components/map";
+import { FACT_RADIUS_M, MapView, placeZone } from "@/components/map";
 import { formatNumber } from "@/components/place/format";
 import { ZoneIcon } from "@/components/place/PlaceSheetContent";
 import { BandLabel, ScoreMark } from "@/components/place/ScoreMark";
@@ -57,23 +57,23 @@ export function PlaceCard({ card }: { card: P }) {
           pins={[{ id: p.placeId, lng: detail.lon, lat: detail.lat, score: p.score }]}
           selectedId={p.placeId}
           interactive={false}
-          zone={detail.searchZoneM ? { lng: detail.lon, lat: detail.lat, radiusM: detail.searchZoneM } : null}
+          zone={placeZone(detail)}
           className="h-[118px] rounded-row"
         />
       ) : (
         !failed && <Skeleton shape="block" height={118} />
       )}
       {detail?.searchZoneM && (
-        <p data-block="place-zone" className="-mt-1.5 flex items-center gap-1.5 text-[13px] leading-[18px] text-ink-3" title={t("place.sheet.zone", { d: formatNumber(detail.searchZoneM * 2, locale) })}>
+        <p data-block="place-zone" className="-mt-1.5 flex items-center gap-1.5 text-[13px] leading-[18px] text-ink-3" title={t("place.sheet.zone", { d: formatNumber(FACT_RADIUS_M, locale) })}>
           <ZoneIcon size={14} />
-          <span className="min-w-0 truncate">{t("place.sheet.zoneShort", { d: formatNumber(detail.searchZoneM * 2, locale) })}</span>
+          <span className="min-w-0 truncate">{t("place.sheet.zoneShort", { d: formatNumber(FACT_RADIUS_M, locale) })}</span>
         </p>
       )}
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <p data-block="place-title" className="text-[18px] font-semibold leading-[1.25]">{L.title(p.title)}</p>
           <p className="min-h-5 text-[14px] leading-5 text-ink-3">{detail ? L.area(detail.areaLine) : !failed && <Skeleton width="60%" />}</p>
-          <BandLabel score={p.score} className="mt-1.5" />
+          <BandLabel score={p.score} verdict={p.verdict} className="mt-1.5" />
         </div>
         <ScoreMark score={p.score} size="lg" className="pt-0.5" />
       </div>

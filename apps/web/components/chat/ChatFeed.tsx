@@ -98,7 +98,7 @@ function BotMessage({ m, last, analyzing, collecting, onRetry, demoLabel, onReve
       )}
       {cardFirst ? cards : text}
       {cardFirst ? text : cards}
-      {analyzing && m.streaming && !hasResult && <AnalyzeSteps />}
+      {analyzing && m.streaming && !hasResult && <AnalyzeSteps onShow={live ? onReveal : undefined} className={revealClass} />}
       {m.error && <ErrorRow error={m.error} onRetry={onRetry} />}
       {last && m.scripted && !m.streaming && (
         <Badge variant="neutral" className="self-start">

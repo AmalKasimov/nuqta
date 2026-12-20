@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
-import { ease, press, useLocale, useReducedMotion, useT, cx } from "@nuqta/ui-kit";
+import { ease, press, useLocale, useReducedMotion, useT, useToast, cx } from "@nuqta/ui-kit";
 import { ArrowUpIcon, MicIcon, PlusIcon } from "../icons";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { useDictation } from "./useDictation";
@@ -39,7 +39,12 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
   const dockRef = useKeyboardInset<HTMLDivElement>();
   const hasText = value.trim().length > 0;
   const locale = useLocale();
-  const dictation = useDictation(locale === "uz" ? "uz-UZ" : "ru-RU", (text) => set(value.trim() ? `${value.trim()} ${text}` : text));
+  const toast = useToast();
+  const dictation = useDictation(
+    locale === "uz" ? "uz-UZ" : "ru-RU",
+    (text) => set(value.trim() ? `${value.trim()} ${text}` : text),
+    (e) => toast.show({ message: t(e === "denied" ? "shell.composer.micDenied" : "shell.composer.micFailed") }),
+  );
   // Микрофон: свой обработчик или голосовой ввод браузера; нет ни того ни другого — только стрелка отправки.
   const micAvailable = Boolean(onMic) || dictation.supported;
   const showMic = !hasText && micAvailable;

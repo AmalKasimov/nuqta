@@ -16,7 +16,7 @@ export function ScoreBar({ label, value, index = 0, strong = false, dense = fals
   return (
     <div ref={ref} className={cx("flex flex-col", dense ? "gap-1.5 py-1.5" : "gap-2 py-2")}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={cx("min-w-0", dense ? "text-[15px]" : "text-[16px]", strong ? "font-medium" : "text-ink")}>{label}</span>
+        <span className={cx("min-w-0 [hyphens:auto] [overflow-wrap:break-word]", dense ? "text-[15px]" : "text-[16px]", strong ? "font-medium" : "text-ink")}>{label}</span>
         <span className="shrink-0 text-[14px] tabular-nums text-ink-2">{t("place.scoreShort", { n: Math.round(value) })}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-pill bg-sunken">

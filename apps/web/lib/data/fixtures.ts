@@ -2,7 +2,7 @@ import { salesBotOn, weekdaysOnly } from "@/lib/flags";
 // Адаптер DATA_SOURCE=fixtures: места и шорт-листы считает @nuqta/places из data/ (любой формат, район, адрес),
 // замеры — @nuqta/measure; состояние сессий (сохранённые места, заказы, паспорта) — в памяти процесса.
 import { randomUUID } from "node:crypto";
-import type { MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
+import type { Format, MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
 import {
   DEMO_MEASUREMENTS, addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
@@ -27,7 +27,8 @@ export function shortlistIds(req: { format: string; districts?: string[]; rentMa
 
 export function createFixturesSource(): DataSource {
   const world = fx.world;
-  const savedPlaces = new Map<string, Map<string, PlaceTeaser>>();
+  /** Места шорт-листов сессии и формат запроса: оценку при выдаче считаем заново (buildPlace), а не берём сохранённую. */
+  const savedPlaces = new Map<string, Map<string, { teaser: PlaceTeaser; format: Format }>>();
   const ordered = new Map<string, Ordered>(); // measurementId → заказ сессии
   const demoById = new Map(DEMO_MEASUREMENTS.map((m) => [m.measurementId, m]));
   const measurementData = (id: string, sessionId?: string): MeasurementData => {
@@ -53,8 +54,8 @@ export function createFixturesSource(): DataSource {
     async findShortlist(sessionId, req, lang = "ru") {
       const built = buildShortlist(world, req, lang);
       if (!built) throw new DataError("not_found", "fewer than 3 scored places match this request");
-      const saved = savedPlaces.get(sessionId) ?? new Map<string, PlaceTeaser>();
-      for (const t of built.places) saved.set(t.placeId, t);
+      const saved = savedPlaces.get(sessionId) ?? new Map<string, { teaser: PlaceTeaser; format: Format }>();
+      for (const t of built.places) saved.set(t.placeId, { teaser: t, format: req.format });
       savedPlaces.set(sessionId, saved);
       return { ...shortlistIds(req), places: built.places, map: built.map, ...(built.relaxed ? { relaxed: built.relaxed } : {}) };
     },
@@ -111,8 +112,11 @@ export function createFixturesSource(): DataSource {
       };
     },
 
-    async listPlaces(sessionId) {
-      return [...(savedPlaces.get(sessionId)?.values() ?? [])];
+    async listPlaces(sessionId, lang = "ru") {
+      return [...(savedPlaces.get(sessionId)?.values() ?? [])].flatMap(({ teaser, format }) => {
+        const p = buildPlace(world, teaser.placeId, format, lang);
+        return p ? [{ ...teaser, title: p.title, score: p.score, areaLine: p.areaLine, lat: p.lat, lon: p.lon }] : [];
+      });
     },
 
     async startPassport(sessionId, req) {

@@ -7,6 +7,7 @@ import { FormatIcon, MapPinIcon, PeopleIcon } from "./icons";
 import { ScoreBar } from "./ScoreBar";
 import { placeAddress } from "./address";
 import { formatNumber } from "./format";
+import { FACT_RADIUS_M } from "@/components/map/zone";
 import { cleanListingTitle } from "./labels";
 import { usePlaceLabels } from "./usePlaceLabels";
 import { yandexMapsUrl } from "@/lib/app/routes";
@@ -81,7 +82,7 @@ export function PlaceSheetBody({ place, format }: { place: PlaceDetail; format?:
         {place.searchZoneM && (
           <p data-block="sheet-zone" className="mt-3 flex gap-2.5 rounded-row bg-sunken px-3.5 py-3 text-[14px] leading-snug text-ink-2">
             <ZoneIcon />
-            <span>{t("place.sheet.zone", { d: formatNumber(place.searchZoneM * 2, locale) })}</span>
+            <span>{t("place.sheet.zone", { d: formatNumber(FACT_RADIUS_M, locale) })}</span>
           </p>
         )}
         <div data-block="sheet-facts" className="mt-3 border-t border-line pt-1">

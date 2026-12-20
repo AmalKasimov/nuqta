@@ -6,6 +6,19 @@ import { NBSP, formatInt } from "@nuqta/ui-kit/src/format";
 
 const intlLocale = (l: Locale) => (l === "uz" ? "uz-Latn" : "ru-RU");
 
+// В ICU браузеров и Node у uz нет названий месяцев: Intl даёт «2026 M12 20» (QA 20.12). Узбекские даты собираем сами.
+const UZ_MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"] as const;
+const RU_MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"] as const;
+
+/** «20 декабря» / «20-dekabr» (без года). Даты из API — календарные, без часового пояса. */
+export function formatDayMonth(iso: string, locale: Locale): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const day = Number(m[3]), mon = Number(m[2]) - 1;
+  if (mon < 0 || mon > 11) return iso;
+  return locale === "uz" ? `${day}-${UZ_MONTHS[mon]}` : `${day}${NBSP}${RU_MONTHS_GEN[mon]}`;
+}
+
 /** Число факта: целые — с разделителем тысяч, дробные — с запятой (до 2 знаков). */
 export function formatNumber(n: number, locale: Locale): string {
   if (Number.isInteger(n)) return formatInt(n, locale);
@@ -30,14 +43,16 @@ export function formatAsOf(asOf: string, locale: Locale): string {
   const d = parseIsoDate(asOf);
   if (d) return formatLongDate(asOf, locale);
   const ym = /^(\d{4})-(\d{2})$/.exec(asOf);
+  if (ym && locale === "uz") return `${UZ_MONTHS[Number(ym[2]) - 1] ?? ym[2]} ${ym[1]}`;
   if (ym) return new Intl.DateTimeFormat(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(Number(ym[1]), Number(ym[2]) - 1, 1)));
   return asOf;
 }
 
-/** «2027-01-01» → «1 января 2027». */
+/** «2027-01-01» → «1 января 2027 г.» / «1-yanvar 2027-yil». */
 export function formatLongDate(iso: string, locale: Locale): string {
   const d = parseIsoDate(iso);
   if (!d) return iso;
+  if (locale === "uz") return `${formatDayMonth(iso, locale)} ${d.getUTCFullYear()}-yil`;
   return new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
 }
 

@@ -40,6 +40,11 @@ describe.each(modes)("contracts: DATA_SOURCE=%s", (kind) => {
     ]));
     CompareResponse.parse(await ds.compare(sl.places.slice(0, 3).map((p) => p.placeId), "coffee"));
     PlacesListResponse.parse(await ds.listPlaces(sid));
+    // сохранённые места — свежая оценка текущего построителя под формат запроса и заголовок на языке запроса
+    const saved = await ds.listPlaces(sid, "uz");
+    const first = saved.find((p) => p.placeId === sl.places[0]!.placeId)!;
+    const fresh = await ds.getPlace(first.placeId, "coffee", "uz");
+    expect([first.score, first.title, first.areaLine]).toEqual([fresh.score, fresh.title, fresh.areaLine]);
   });
 
   it("measurements", async () => {

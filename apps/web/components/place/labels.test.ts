@@ -15,6 +15,8 @@ describe("place labels", () => {
     expect(fixNear("Чиланзар, у ТЦ Integro")).toBe("Чиланзар, у ТЦ Integro");
     expect(fixNear("Чиланзар, у Meram Shopping Centre")).toBe("Чиланзар, у Meram Shopping Centre");
     expect(placeTitle("Чиланзар, центр квартала", "ru")).toBe("Чиланзар, центр квартала");
+    // перенос не рвёт имя на «Yunus- / obod»
+    expect(placeTitle("Atlas Yunus-obod", "uz")).toBe("Atlas Yunus\u2060-\u2060obod");
   });
   it("район одним написанием (словарь), «р-н» не рвётся", () => {
     expect(plain(areaText("р-н Чиланзар, Ташкент", tRu, "ru"))).toBe("Чиланзарский р-н, Ташкент");

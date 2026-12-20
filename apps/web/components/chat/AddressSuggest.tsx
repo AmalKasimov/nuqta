@@ -9,7 +9,9 @@ import { fullAddress } from "./format";
 import { PinIcon } from "./icons";
 
 const DEBOUNCE_MS = 400;
+
 const MIN_Q = 3;
+export { withHouse } from "./address";
 
 /** Подсказки адреса (S2): GET /api/geocode после паузы ввода ~400 мс, прошлый запрос отменяется. */
 export function useGeocode(q: string, enabled: boolean) {
@@ -46,7 +48,7 @@ export function AddressSuggest({ hits, onPick }: { hits: GeocodeHit[]; onPick: (
           <li className={i ? "border-t border-line" : undefined}>
             <motion.button
               type="button"
-              // фокус остаётся в поле: клавиатура не прячется, Enter отправляет
+              // фокус остаётся в поле: клавиатура не прячется до отправки
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onPick(h)}
               className="flex min-h-[76px] w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-150 hover:bg-accent-soft"

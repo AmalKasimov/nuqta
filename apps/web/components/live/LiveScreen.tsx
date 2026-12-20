@@ -101,7 +101,7 @@ export function LiveScreen({ placeId, measurementId }: { placeId: string; measur
     <div className="relative mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-12">
       <Glow />
       <div className="relative z-10 flex flex-col gap-2.5">
-        <MeasureHeader title={t("measure.live.title")} lines={lines} fallback={backTo} badge={demo ? <DemoBadge /> : undefined} />
+        <MeasureHeader title={t("measure.live.title")} lines={lines} parent={backTo} badge={demo ? <DemoBadge /> : undefined} />
 
         {res.state === "loading" && (
           <div aria-busy="true" className="flex flex-col gap-2.5">

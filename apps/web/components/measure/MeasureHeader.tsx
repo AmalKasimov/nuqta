@@ -1,18 +1,18 @@
 "use client";
 // Шапка вложенного экрана замера: стрелка «назад», заголовок, подзаголовки.
 import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { IconButton, useT } from "@nuqta/ui-kit";
 import { BackIcon } from "@/components/icons";
 import { useBack } from "@/lib/app/back";
 
-/** back — всегда этот экран; fallback — куда, если истории внутри приложения нет (вход по ссылке, перезагрузка). */
-export function MeasureHeader({ title, lines, back, fallback, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; back?: string; fallback?: string; align?: "center" | "left"; badge?: ReactNode }) {
+/**
+ * parent — родительский экран: туда (заменой записи), если истории внутри приложения нет (вход по ссылке, перезагрузка).
+ * Есть история — обычный шаг назад. Никогда не push: иначе аналитика → замер → «назад» → снова аналитика (QA 20.12).
+ */
+export function MeasureHeader({ title, lines, parent, align = "center", badge }: { title: ReactNode; lines: ReactNode[]; parent?: string; align?: "center" | "left"; badge?: ReactNode }) {
   const t = useT();
   const center = align === "center";
-  const router = useRouter();
-  const stepBack = useBack(fallback);
-  const goBack = () => (back ? router.push(back) : stepBack());
+  const goBack = useBack(parent);
   return (
     <header data-block="measure-header" className="relative flex items-start gap-2">
       <IconButton icon={<BackIcon />} label={t("measure.back")} onClick={goBack} className="-ml-2.5 shrink-0" />
