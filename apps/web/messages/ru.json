@@ -40,7 +40,8 @@
   "map": {
     "pin": "{n} из 100",
     "pinLabel": "Оценка {n} из 100",
-    "unavailable": "Карта недоступна"
+    "unavailable": "Карта недоступна",
+    "pinRank": "№{r}, оценка {n} из 100"
   },
   "toast": {
     "offline": "Нет связи"

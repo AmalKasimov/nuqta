@@ -70,7 +70,14 @@
       "title": "Eng yaxshi joylar",
       "map": "Xaritada ko'rsatish",
       "mapLabel": "Tanlangan joylar xaritasi",
-      "open": "{title} ni ochish"
+      "open": "{title} ni ochish",
+      "band": {
+        "strong": "Kuchli joy",
+        "ok": "O'lchov bilan tekshirish kerak",
+        "weak": "Zaif joy"
+      },
+      "of100": "100 dan",
+      "best": "Eng yaxshi"
     },
     "place": {
       "fits": "Eng mos keladi",

@@ -60,8 +60,8 @@ function BotMessage({ m, last, analyzing, collecting, onRetry, demoLabel, onReve
   const text = (
     <>
       {m.text && (
-        <div data-block={m.big ? "question" : "bot-text"} className={cx("flex items-start gap-3", m.big ? "text-[28px] font-bold leading-[1.15]" : "max-w-[89%] text-[17px] leading-[1.45]")}>
-          {m.big && <Pulse size={14} pulse={!!m.streaming} className="mt-[0.4em] shrink-0" />}
+        <div data-block={m.big ? "question" : "bot-text"} className={cx("flex items-start gap-3", !m.big ? "max-w-[89%] text-[17px] leading-[1.45]" : last ? "text-[24px] font-semibold leading-[1.2] tracking-[-0.015em]" : "text-[17px] font-medium leading-[1.4] text-ink-2")}>
+          {m.big && <Pulse size={last ? 12 : 8} pulse={!!m.streaming} className={cx("shrink-0", last ? "mt-[0.45em]" : "mt-[0.55em] opacity-50")} />}
           <StreamText mode="stream" text={m.text} streaming={!!m.streaming && m.cards.length === 0} className="min-w-0 flex-1" />
         </div>
       )}

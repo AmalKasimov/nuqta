@@ -40,7 +40,8 @@
   "map": {
     "pin": "100 dan {n}",
     "pinLabel": "Baho: 100 dan {n}",
-    "unavailable": "Xarita mavjud emas"
+    "unavailable": "Xarita mavjud emas",
+    "pinRank": "№{r}, baho: 100 dan {n}"
   },
   "toast": {
     "offline": "Aloqa yoʻq"

@@ -3,13 +3,38 @@ import { cx, useT } from "@nuqta/ui-kit";
 
 export interface PinProps {
   score: number;
+  /** Номер места в шорт-листе: круглый пин 28 px с номером, оценка остаётся в aria-label. */
+  rank?: number;
   selected?: boolean;
   onClick?: () => void;
 }
 
-/** Пин «N из 100». Выбранный: коралл и крупнее; остальные белые. Оценка всегда с подписью «из 100». */
-export function Pin({ score, selected = false, onClick }: PinProps) {
+const SHADOW = "shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_18%,transparent)]";
+
+/** Пин «N из 100». Выбранный: коралл и крупнее; остальные белые. Оценка всегда с подписью «из 100».
+ *  С rank — кружок с номером, как в списке рядом: короткая метка не налезает на соседние пины. */
+export function Pin({ score, rank, selected = false, onClick }: PinProps) {
   const t = useT();
+  const tone = selected ? "bg-accent text-on-accent" : "bg-surface text-ink";
+  if (rank !== undefined) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={t("map.pinRank", { r: rank, n: score })}
+        aria-pressed={selected}
+        data-block={selected ? "map-pin-selected" : undefined}
+        className={cx(
+          "relative flex size-7 items-center justify-center rounded-pill text-[14px] font-bold tabular-nums ring-2 ring-surface transition-[transform,background-color,color] duration-200 ease-out",
+          SHADOW,
+          tone,
+          selected && "z-10 scale-[1.15]",
+        )}
+      >
+        {rank}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -18,8 +43,10 @@ export function Pin({ score, selected = false, onClick }: PinProps) {
       aria-pressed={selected}
       data-block={selected ? "map-pin-selected" : undefined}
       className={cx(
-        "relative flex h-7.5 items-center whitespace-nowrap rounded-pill px-3.5 text-[14px] font-semibold tabular-nums shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] transition-[transform,background-color,color] duration-200 ease-out",
-        selected ? "z-10 scale-105 bg-accent text-on-accent" : "bg-surface text-ink",
+        "relative flex h-7.5 items-center whitespace-nowrap rounded-pill px-3.5 text-[14px] font-semibold tabular-nums transition-[transform,background-color,color] duration-200 ease-out",
+        SHADOW,
+        selected ? "z-10 scale-105" : undefined,
+        tone,
       )}
     >
       {t("map.pin", { n: score })}

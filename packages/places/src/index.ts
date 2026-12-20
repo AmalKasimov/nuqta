@@ -3,3 +3,4 @@ export * from "./world";
 export * from "./build";
 export * from "./rent";
 export { PLACE_DICT, DISTRICT_NAMES, districtName } from "./i18n";
+export { SCORE_BANDS, scoreBand, parseReason, type ScoreBand, type ParsedReason } from "./band";
