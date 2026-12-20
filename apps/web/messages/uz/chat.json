@@ -128,7 +128,14 @@
         "done": "O'lchov tayyor",
         "offline": "Kamera aloqada emas"
       },
-      "notFound": "Suhbat topilmadi"
+      "notFound": "Suhbat topilmadi",
+      "summary": {
+        "label": "Joy bo‘yicha xulosa",
+        "openMeasure": "O‘lchov natijasi",
+        "order": "Oqimni kamera bilan tekshirish",
+        "of100": "100 dan {n}"
+      },
+      "day": "{days} kundan {day}-kun"
     },
     "suggest": {
       "label": "Manzil takliflari",

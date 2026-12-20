@@ -3,23 +3,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Chip, IconButton, Skeleton, cx, useT, useToast } from "@nuqta/ui-kit";
-import type { CardAction, ChatContext, Format } from "@nuqta/contracts";
+import type { CardAction, ChatContext, Format, MeasurementDetail, PlaceDetail } from "@nuqta/contracts";
 import { Composer, Glow } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { NuqtaApiError } from "@/lib/api";
 import { useApi } from "@/lib/app/ApiProvider";
-import { routes } from "@/lib/app/routes";
+import { useBack } from "@/lib/app/back";
 import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
 import { ErrorRow } from "./ErrorRow";
+import { PlaceSummary } from "./PlaceSummary";
+import { measurementDay } from "@/components/measure/stats";
 import { actionHref } from "./navigate";
 import { useAutoScroll } from "./useAutoScroll";
 import { useChat } from "./useChat";
 import type { ChatError } from "./types";
 
 const QUESTIONS = ["chat.thread.q1", "chat.thread.q2", "chat.thread.q3", "chat.thread.q4"] as const;
-type Head = { title: string; sub?: string; status?: string };
+type Head = { title: string; sub?: string; status?: string; from?: string; days?: number };
 
 export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure, format: qFormat }: { threadId: string; placeId?: string; measurementId?: string; format?: Format }) {
   const t = useT();
@@ -31,6 +33,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
   const [load, setLoad] = useState<"loading" | "ready" | "missing" | ChatError>("loading");
   const [focused, setFocused] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [summary, setSummary] = useState<{ place: PlaceDetail; measurement: MeasurementDetail | null; format?: Format } | null>(null);
 
   const chat = useChat({ threadId, getContext: () => ctx });
   const { messages, setMessages, pending, send, retry } = chat;
@@ -61,13 +64,18 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
         setMessages(hist.messages.filter((m) => m.role === "bot" || m.text.trim()).map((m) => ({ id: m.id, role: m.role, text: m.text, cards: m.cards })));
         setLoad("ready");
         requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
-        const [place, meas] = await Promise.all([api.place(placeId).catch(() => null), measurementId ? api.measurement(measurementId).catch(() => null) : null]);
+        // формат треда — тот, под который смотрели место: оценка и вывод в сводке считаются под него
+        const format = th?.format ?? qFormat;
+        const [place, meas] = await Promise.all([api.place(placeId, format).catch(() => null), measurementId ? api.measurement(measurementId).catch(() => null) : null]);
         if (!alive) return;
         setHead({
           title: th?.title ?? place?.title ?? "",
           sub: place ? place.areaLine : undefined,
           status: meas?.status,
+          from: meas?.from,
+          days: meas?.days,
         });
+        setSummary(place ? { place, measurement: meas, format } : null);
       } catch (e) {
         if (!alive) return;
         setLoad(e instanceof NuqtaApiError ? { code: e.code, message: e.message, retryAfterS: e.retryAfterS } : { code: "offline", message: "", offline: true });
@@ -100,7 +108,7 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
     },
     [ask, router],
   );
-  const back = () => (window.history.length > 1 ? router.back() : router.push(routes.home()));
+  const back = useBack();
   const ready = load === "ready";
   const statusOk = head?.status === "running" || head?.status === "done";
 
@@ -116,7 +124,10 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
                 <h1 data-block="thread-title" className="w-full truncate text-[20px] font-bold leading-[26px]">{head.title}</h1>
                 <p data-block="thread-status" className="flex w-full items-center justify-center gap-1.5 truncate text-[14px] leading-5 text-ink-2">
                   {head.status && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", statusOk ? "bg-success" : "bg-ink-3")} />}
-                  <span className="truncate">{head.status ? t(`chat.thread.status.${head.status}`) : head.sub}</span>
+                  <span className="truncate">
+                    {head.status ? t(`chat.thread.status.${head.status}`) : head.sub}
+                    {head.status === "running" && head.from && head.days ? ` · ${t("chat.thread.day", { day: measurementDay(head.from, head.days), days: head.days })}` : null}
+                  </span>
                 </p>
               </>
             ) : load === "missing" ? null : (
@@ -139,6 +150,11 @@ export function ThreadChat({ threadId, placeId: qPlace, measurementId: qMeasure,
           {load === "missing" && <p className="pt-10 text-center text-[17px] text-ink-2">{t("chat.thread.notFound")}</p>}
           {typeof load === "object" && <ErrorRow error={load} onRetry={() => setAttempt((n) => n + 1)} />}
           {ready && head?.sub && head.status && <p className="pb-3 text-center text-[13px] text-ink-3">{head.sub}</p>}
+          {ready && summary && (
+            <div data-block="thread-summary" className="pb-4">
+              <PlaceSummary place={summary.place} measurement={summary.measurement} format={summary.format} />
+            </div>
+          )}
           {ready && messages.length === 0 && <p className="pt-6 text-[17px] leading-[1.45] text-ink-2">{t("chat.thread.empty")}</p>}
           {ready && <ChatFeed ref={feedRef} messages={messages} onRetry={retry} onReveal={reveal} revealOffsetClass="scroll-mt-20" cardsFirst />}
         </main>

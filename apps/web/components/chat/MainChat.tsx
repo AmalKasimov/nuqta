@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Chip, ease, useReducedMotion, useT, useToast } from "@nuqta/ui-kit";
 import { Format, type CardAction, type ChatSlotsEvent, type GeocodeHit, type Slots } from "@nuqta/contracts";
-import { Composer, Glow, Header, ModeSwitch, type Mode } from "@/components/shell";
-import { Pulse, SkeletonCard } from "@/components/motion";
+import { Composer, Glow, Header, HeroOrb, HeroTitle, ModeSwitch, type Mode } from "@/components/shell";
+import { SkeletonCard } from "@/components/motion";
 import { useApi } from "@/lib/app/ApiProvider";
 import { useShell } from "@/app/(app)/AppShell";
 import { ChatActionsProvider } from "./ChatActions";
@@ -230,8 +230,8 @@ export function MainChat() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.2, ease: ease.out }}
                 >
-                  <Pulse size={48} pulse={focused} className="drop-shadow-[0_0_24px_var(--color-glow-a)]" />
-                  <h1 data-block="title" className="max-w-[8.5em] text-balance text-[38px] font-medium leading-[1.18]">{t("shell.title")}</h1>
+                  <HeroOrb size={48} active={focused} />
+                  <HeroTitle text={t("shell.title")} className="max-w-[8.5em] text-balance text-[38px] font-medium leading-[1.18]" />
                 </motion.div>
               )}
             </AnimatePresence>

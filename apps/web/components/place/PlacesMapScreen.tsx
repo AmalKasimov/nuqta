@@ -9,6 +9,7 @@ import { BottomSheet, type Snap } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
+import { useBack } from "@/lib/app/back";
 import { PlaceSheetBody, PlaceSheetHeader, SHEET_HEADER_H } from "./PlaceSheetContent";
 import { EmptyState, ScreenError } from "./ScreenState";
 import { errorKind } from "./useLoad";
@@ -187,7 +188,8 @@ export function PlacesMapScreen() {
     });
     setNonce((x) => x + 1);
   };
-  const back = () => (window.history.length > 1 ? router.back() : router.push(routes.home()));
+  const back = useBack();
+  const home = () => router.push(routes.home());
 
   // Бейдж формата — только когда оценка посчитана под известный формат (из URL или фильтра).
   const formatLabel = activeFormat ? t(`place.format.${activeFormat}`) : undefined;
@@ -227,8 +229,19 @@ export function PlacesMapScreen() {
           </div>
         </div>
       )}
-      <div className="absolute left-[var(--screen-pad)] z-20" style={{ top: BACK_TOP }}>
+      {/* «назад» по истории + всегда видимый выход на главный чат (экран могли открыть по ссылке, истории нет) */}
+      <div data-block="map-nav" className="absolute left-[var(--screen-pad)] z-20 flex items-center gap-2" style={{ top: BACK_TOP }}>
         <IconButton icon={<BackIcon />} label={t("place.back")} onClick={back} variant="secondary" className="shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" />
+        <motion.button
+          type="button"
+          data-block="map-home"
+          onClick={home}
+          {...press}
+          className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-pill bg-surface pl-3.5 pr-4 text-[15px] font-medium text-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]"
+        >
+          <ChatIcon width={18} height={18} className="text-accent" />
+          {t("place.map.home")}
+        </motion.button>
       </div>
 
       {ids.length === 0 ? (
