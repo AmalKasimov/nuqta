@@ -485,7 +485,11 @@ function hourWindowText(m: MeasurementDetail, w: (typeof HOUR_WINDOWS)[number], 
 /** Тарифы замера одной строкой: «3 дня — 490 000 сум, неделя — 790 000 сум». Цены — из getMeasureOptions. */
 function priceListText(r: MeasureOptionsResponse, lang: Lang): string {
   const cur = lang === "uz" ? "so'm" : "сум";
-  const list = r.options.filter((o) => typeof o.priceUzs === "number").map((o) => `${o.label} — ${fmtNum(o.priceUzs!)} ${cur}`).join(", ");
+  // С SALES_BOT цены в сумах (priceUzs), без него — Fact price в $ (тариф из БД): показываем то, что есть.
+  const list = r.options
+    .map((o) => typeof o.priceUzs === "number" ? `${o.label} — ${fmtNum(o.priceUzs)} ${cur}`
+      : o.price.unit === "$" ? `${o.label} — $${fmtNum(Number(o.price.value))}` : `${o.label} — ${fmtNum(Number(o.price.value))} ${o.price.unit ?? ""}`.trim())
+    .join(", ");
   return t(lang, "priceList", { list, min: MIN_DAYS });
 }
 
@@ -496,7 +500,8 @@ async function followUp(ctx: FlowCtx, message: string, slots: Slots): Promise<Fl
   const placeId = placeInFocus(ctx, message);
   const base: FlowResult = { text: "", cards: [], slots: ev, freeform: true };
   // Точный ответ из данных — модели не отдаём: она отвечала дневным итогом и шаблонами (QA 20.12, M6, M7, мелочи).
-  const exact = (text: string, out: Card[] = [], analyzed?: unknown): FlowResult => ({ ...base, text, cards: out, freeform: false, analyzed });
+  // analyzed не передаём: иначе turn.ts отдаёт точный ответ в modelSay, и модель пересказывает его дневным итогом.
+  const exact = (text: string, out: Card[] = [], _analyzed?: unknown): FlowResult => ({ ...base, text, cards: out, freeform: false });
   const mId = ctx.context?.measurementId;
   const measured = !!mId || cardsOf(ctx.history).some((c) => c.type === "measure_result");
 

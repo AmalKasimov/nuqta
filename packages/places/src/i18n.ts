@@ -185,7 +185,7 @@ const RU: Dict = {
   },
   reason: {
     top: (a, av, b, bv) => `${a} ${av} из 100, ${b.toLowerCase()} ${bv} из 100.`,
-    tie: (n, a, b) => `Оценка как у №${n}, но без округления чуть ниже (${a} против ${b}).`,
+    tie: (n) => `Оценка как у №${n}, но по точному расчёту чуть ниже — поэтому место ниже в списке.`,
     tieDaytime: (n) => `Оценка как у №${n}, у №${n} выше дневной поток.`,
     rentUnknown: "Нет данных об аренде.",
     rentEstimated: "Аренда — оценка по району.",
@@ -250,7 +250,7 @@ const UZ: Dict = {
   },
   reason: {
     top: (a, av, b, bv) => `${a} 100 dan ${av}, ${b.toLowerCase()} 100 dan ${bv}.`,
-    tie: (n, a, b) => `Baho №${n} bilan teng, lekin yaxlitlanmagan baho pastroq (${a} va ${b}).`,
+    tie: (n) => `Baho №${n} bilan teng, lekin aniq hisobda biroz past — shuning uchun roʻyxatda pastroq.`,
     tieDaytime: (n) => `Baho №${n} bilan teng, №${n} da kunduzgi oqim yuqoriroq.`,
     rentUnknown: "Ijara bo'yicha ma'lumot yo'q.",
     rentEstimated: "Ijara — tuman bo'yicha baho.",
