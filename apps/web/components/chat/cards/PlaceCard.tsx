@@ -73,7 +73,7 @@ export function PlaceCard({ card }: { card: P }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <p data-block="place-title" className="text-[18px] font-semibold leading-[1.25]">{L.title(p.title)}</p>
           <p className="min-h-5 text-[14px] leading-5 text-ink-3">{detail ? L.area(detail.areaLine) : !failed && <Skeleton width="60%" />}</p>
-          <BandLabel score={p.score} className="mt-1.5" />
+          <BandLabel score={p.score} verdict={p.verdict} className="mt-1.5" />
         </div>
         <ScoreMark score={p.score} size="lg" className="pt-0.5" />
       </div>

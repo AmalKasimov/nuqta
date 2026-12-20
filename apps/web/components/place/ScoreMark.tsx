@@ -1,11 +1,12 @@
 "use client";
 import { cx, useT } from "@nuqta/ui-kit";
-import { scoreBand, type ScoreBand } from "@nuqta/places/band";
+import { bandKind, type BandKind } from "./band";
 
 /** Цвет полосы оценки (хорошо / средне / плохо, как у Lighthouse), только токены. */
-export const BAND_TONE: Record<ScoreBand, { dot: string; ink: string }> = {
+export const BAND_TONE: Record<BandKind, { dot: string; ink: string }> = {
   strong: { dot: "bg-success", ink: "text-success-ink" },
   ok: { dot: "bg-accent", ink: "text-accent-ink" },
+  risky: { dot: "bg-accent", ink: "text-accent-ink" },
   weak: { dot: "bg-danger", ink: "text-danger" },
 };
 
@@ -25,9 +26,9 @@ export function ScoreMark({ score, size = "md", className }: { score: number; si
 }
 
 /** Оценка словом с точкой цвета полосы: «● Сильное место»; лучшее в списке — «● Лучший вариант · сильное место». */
-export function BandLabel({ score, best = false, className }: { score: number; best?: boolean; className?: string }) {
+export function BandLabel({ score, verdict, best = false, className }: { score: number; verdict?: string; best?: boolean; className?: string }) {
   const t = useT();
-  const band = scoreBand(score);
+  const band = bandKind(score, verdict);
   return (
     <span className={cx("flex items-center gap-1.5 text-[13px] font-medium leading-[18px]", BAND_TONE[band].ink, className)}>
       <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", BAND_TONE[band].dot)} />
