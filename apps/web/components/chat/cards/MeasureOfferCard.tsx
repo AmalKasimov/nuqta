@@ -39,14 +39,16 @@ export function MeasureOfferCard({ card }: { card: O }) {
                 className={cx("flex w-full items-center gap-3 rounded-row px-4 py-3 text-left transition-colors duration-150 disabled:opacity-60", o.recommended ? "bg-accent-soft ring-1 ring-accent hover:bg-accent-soft" : "bg-sunken hover:bg-line")}
                 {...press}
               >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[16px] font-medium">
-                    {o.label}
-                    {o.recommended && <span className="ml-2 rounded-pill bg-accent px-2 py-0.5 text-[12px] font-medium text-on-accent">★ {t("chat.offer.recommended")}</span>}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {o.recommended && (
+                    <span className="mb-1 self-start whitespace-nowrap rounded-pill bg-accent px-2 py-0.5 text-[12px] font-medium text-on-accent">★ {t("chat.offer.recommended")}</span>
+                  )}
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-[16px] font-medium">{o.label}</span>
+                    <span className="shrink-0 whitespace-nowrap text-[17px] font-bold tabular-nums">{factValue(o.price)}</span>
                   </span>
                   <span className="text-[14px] leading-snug text-ink-2">{o.gives}</span>
                 </span>
-                <span className="text-[17px] font-bold tabular-nums">{factValue(o.price)}</span>
                 <ChevronIcon className="shrink-0 text-ink-3" />
               </motion.button>
             </li>
