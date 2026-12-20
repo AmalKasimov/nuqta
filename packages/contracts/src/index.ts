@@ -177,6 +177,18 @@ export type GeocodeHit = z.infer<typeof GeocodeHit>;
 export const GeocodeResponse = z.object({ results: z.array(GeocodeHit).max(3) });
 export type GeocodeResponse = z.infer<typeof GeocodeResponse>;
 
+/** POST /api/photo — фото помещения или улицы, разбор словами (без цифр). image — base64 без префикса data:, до ~4 МБ. */
+export const PhotoRequest = z.object({
+  image: z.string().min(100).max(5_600_000),
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  point: z.object({ lat: Lat, lon: Lon }).optional(),
+  format: Format.optional(),
+  lang: Lang.optional(),
+});
+export type PhotoRequest = z.infer<typeof PhotoRequest>;
+export const PhotoResponse = z.object({ text: z.string().min(1) });
+export type PhotoResponse = z.infer<typeof PhotoResponse>;
+
 // ---------- POST /api/chat (SSE) ----------
 /** Длина сообщения в чат: длиннее — 400 `too_long` (защита бюджета модели). */
 export const CHAT_MESSAGE_MAX = 1000;

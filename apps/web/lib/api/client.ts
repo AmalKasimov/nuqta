@@ -3,7 +3,7 @@
 import {
   ApiError, ChatHistoryResponse, ChatThreadsResponse, CompareResponse, DistrictsFeatureCollection, GeocodeResponse,
   GridFeatureCollection, MeasureOptionsResponse, MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse,
-  ParseRequestResponse, PassportDetail, PlaceDetail, PlacesListResponse, PublicPassport, ShortlistResponse, StartPassportResponse,
+  ParseRequestResponse, PassportDetail, PhotoResponse, type PhotoRequest, PlaceDetail, PlacesListResponse, PublicPassport, ShortlistResponse, StartPassportResponse,
   type ChatRequest, type Format, type Lang, type MeasureDays, type ShortlistRequest, type StartPassportRequest,
 } from "@nuqta/contracts";
 import type { z } from "zod";
@@ -65,6 +65,10 @@ export function createApi(opts: ApiOptions) {
     chatHistory: (threadId?: string) => get(ChatHistoryResponse, "/api/chat/history", { sessionId: opts.sessionId, threadId }),
     chatThreads: () => get(ChatThreadsResponse, "/api/chat/threads", { sessionId: opts.sessionId }),
     geocode: (q: string, signal?: AbortSignal) => get(GeocodeResponse, "/api/geocode", { q }, signal),
+    /** Ближайший дом к точке (геопозиция телефона). */
+    reverseGeocode: (lat: number, lon: number) => get(GeocodeResponse, "/api/geocode", { lat: String(lat), lon: String(lon) }),
+    /** Разбор фото помещения словами (Claude). */
+    photo: (req: Omit<PhotoRequest, "lang">) => post(PhotoResponse, "/api/photo", req),
 
     parseRequest: (text: string) => post(ParseRequestResponse, "/api/requests/parse", { text }),
     shortlist: (req: ShortlistRequest) => post(ShortlistResponse, "/api/shortlists", req),

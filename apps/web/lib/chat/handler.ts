@@ -10,7 +10,7 @@ import {
   createSupabaseLimiter, sessionCookie, sessionFromCookie, type RateLimiter, type TokenBudget,
 } from "@/lib/rate-limit";
 import type { LlmClient } from "./live";
-import { streetGeocoder, streetSuggest } from "@/lib/geo/geocode";
+import { nearestHouse, streetGeocoder, streetSuggest } from "@/lib/geo/geocode";
 import { parseRequest, type GeoSuggest } from "./parse";
 import { t } from "./prompts/strings";
 import { chatTurn, defaultDeps, encodeSse, type ChatDeps } from "./turn";
@@ -136,7 +136,15 @@ export async function handleThreads(req: Request, deps: Pick<ChatDeps, "store"> 
 
 /** GET /api/geocode?q= — до 3 подсказок адреса в Ташкенте (S2). Короче 3 символов — пусто, без запроса наружу. */
 export async function handleGeocode(req: Request, suggest: GeoSuggest = defaultSuggest()): Promise<Response> {
-  const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
+  const sp = new URL(req.url).searchParams;
+  // Обратный поиск: геопозиция телефона → ближайший дом из справочника OSM.
+  if (sp.has("lat") && sp.has("lon")) {
+    const lat = Number(sp.get("lat")), lon = Number(sp.get("lon"));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return Response.json({ error: { code: "bad_request", message: "bad lat/lon" } }, { status: 400 });
+    const h = nearestHouse(lat, lon);
+    return Response.json(GeocodeResponse.parse({ results: h ? [h] : [] }));
+  }
+  const q = (sp.get("q") ?? "").trim();
   if (q.length > 200) return Response.json({ error: { code: "bad_request", message: "q is too long" } }, { status: 400 });
   if (q.length < 3) return Response.json({ results: [] } satisfies GeocodeResponse);
   const results = await suggest(q).catch(() => []);
@@ -153,4 +161,12 @@ export async function handleParse(req: Request, deps: Pick<ChatDeps, "geocode"> 
   } catch (e) {
     return errorResponse(e);
   }
+}
+
+/** Разбор фото: тот же лимитер (ключи photo:…) и тот же дневной бюджет токенов, что у чата. */
+export async function photoDeps(): Promise<{ llm: LlmClient | null; limiter: RateLimiter }> {
+  const llm = createLlm();
+  const budget = chatBudget();
+  const ok = llm ? await failOpen(budget.available(), true, "token budget") : false;
+  return { llm: llm && ok ? meteredLlm(llm, budget) : null, limiter: chatLimiter() };
 }

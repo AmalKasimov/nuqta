@@ -13,6 +13,7 @@ import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
 import { AddressSuggest, useGeocode } from "./AddressSuggest";
+import { AttachMenu, currentPosition, shrinkPhoto, type AttachKind } from "./AttachMenu";
 import { ProgressBar } from "./ProgressBar";
 import { districtLabel } from "./format";
 import { actionHref } from "./navigate";
@@ -44,6 +45,9 @@ export function MainChat() {
   const [focused, setFocused] = useState(false);
   const [picked, setPicked] = useState<{ hit: GeocodeHit; text: string } | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachBusy, setAttachBusy] = useState<AttachKind | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const predicted = useRef(false);
 
   const persist = useCallback(() => saveMain(state.current), []);
@@ -166,6 +170,53 @@ export function MainChat() {
     dispatch({ message: text });
   };
 
+  // Геопозиция: точка телефона → ближайший дом из справочника → тот же путь, что выбор подсказки адреса.
+  const sendGeo = async () => {
+    setAttachBusy("geo");
+    try {
+      const pos = await currentPosition();
+      const hit = (await api.reverseGeocode(pos.lat, pos.lon).catch(() => null))?.results[0];
+      const text = hit?.label ?? t("chat.attach.geoHere");
+      const point = hit ? { lat: hit.lat, lon: hit.lon } : pos;
+      setModeState("address");
+      state.current = { ...state.current, slots: { ...state.current.slots, mode: "address", address: text, point } };
+      persist();
+      setAttachOpen(false);
+      dispatch({ message: text });
+    } catch (e) {
+      toast.show({ message: t((e as Error).message === "denied" ? "chat.attach.geoDenied" : "chat.attach.geoFailed") });
+    } finally {
+      setAttachBusy(null);
+    }
+  };
+
+  // Фото: сжать в браузере → /api/photo → ответ бота в ленте. Точка и формат из интервью — контекстом.
+  const sendPhoto = async (file: File) => {
+    setAttachOpen(false);
+    setAttachBusy("photo");
+    const botId = crypto.randomUUID();
+    try {
+      const img = await shrinkPhoto(file);
+      setMessages((ms) => [
+        ...ms,
+        { id: crypto.randomUUID(), role: "user", text: t("chat.attach.photoCaption"), cards: [], image: img.url },
+        { id: botId, role: "bot", text: "", cards: [], streaming: true, live: true },
+      ]);
+      toBottom();
+      const s = state.current.slots;
+      const f = s.format && s.format !== "other" ? s.format : undefined;
+      const res = await api.photo({ image: img.data, mediaType: img.mediaType, ...(s.point ? { point: s.point } : {}), ...(f ? { format: f } : {}) });
+      setMessages((ms) => ms.map((m) => (m.id === botId ? { ...m, text: res.text, streaming: false } : m)));
+    } catch (e) {
+      const msg = e instanceof Error && e.message && e.name === "NuqtaApiError" ? e.message : t("chat.attach.photoFailed");
+      setMessages((ms) => (ms.some((m) => m.id === botId) ? ms.map((m) => (m.id === botId ? { ...m, text: msg, streaming: false } : m)) : ms));
+      if (!messages.length) toast.show({ message: msg });
+    } finally {
+      setAttachBusy(null);
+    }
+  };
+  const onAttach = (k: AttachKind) => (k === "geo" ? void sendGeo() : fileRef.current?.click());
+
   const slots: Slots = state.current.slots;
   const started = messages.length > 0;
   const wantsAddress = mode === "address" && !slots.point && !pending;
@@ -246,7 +297,9 @@ export function MainChat() {
       <ChatDock
         fade={started}
         above={
-          suggesting && geo ? (
+          attachOpen ? (
+            <AttachMenu onPick={onAttach} busy={attachBusy} />
+          ) : suggesting && geo ? (
             <AddressSuggest hits={geo.hits} onPick={pick} />
           ) : !started ? (
             <>
@@ -288,10 +341,22 @@ export function MainChat() {
             if (picked && v !== picked.text) setPicked(null);
           }}
           onSubmit={submit}
+          onAdd={() => setAttachOpen((o) => !o)}
           placeholder={placeholder}
           onFocusChange={setFocused}
         />
       </ChatDock>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void sendPhoto(f);
+        }}
+      />
     </ChatActionsProvider>
   );
 }

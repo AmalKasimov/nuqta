@@ -15,6 +15,8 @@ export type ChatMsg = {
   error?: ChatError;
   /** Реплика бота в фазе интервью — крупный вопрос (размер решается при создании, без прыжков). */
   big?: boolean;
+  /** Фото, которое прислал пользователь (object URL, только в этой вкладке). */
+  image?: string;
 };
 
 export type SendInput = { message?: string; action?: CardAction; label?: string };

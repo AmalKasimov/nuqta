@@ -35,7 +35,7 @@ export function loadStreets(dataDir: string = findDataDir()): Street[] {
 /** Ключ дома: «38 А» = «38а» = «38A» = «38a». */
 export const houseKey = (h: string) => h.toLowerCase().replace(/\s/g, "").replace(/а/g, "a").replace(/б/g, "b").replace(/в/g, "v").replace(/г/g, "g").replace(/д/g, "d").replace(/е/g, "e");
 
-type Houses = Record<string, [string, number, number][]>;
+export type Houses = Record<string, [string, number, number][]>;
 let cachedHouses: Houses | null = null;
 export function loadHouses(dataDir: string = findDataDir()): Houses {
   cachedHouses ??= (JSON.parse(readFileSync(join(dataDir, "raw/derived/houses.json"), "utf8")) as { houses: Houses }).houses;
@@ -150,4 +150,21 @@ export function streetSuggest(opts: { streets?: () => Street[]; houses?: () => H
     }
     return out;
   };
+}
+
+/** Ближайший дом к точке (геопозиция телефона) — подпись «улица, дом»; дальше 150 м — только улица не подбирается, null. */
+export function nearestHouse(lat: number, lon: number, opts: { houses?: () => Houses; maxM?: number } = {}): Suggestion | null {
+  const houses = (opts.houses ?? (() => loadHouses()))();
+  const maxM = opts.maxM ?? 150;
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180);
+  let best: Suggestion | null = null;
+  let bestD = maxM * maxM;
+  for (const [street, list] of Object.entries(houses)) {
+    for (const [h, la, lo] of list) {
+      const dy = (la - lat) * 111_320, dx = (lo - lon) * kx;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = { label: `${street}, ${h}`, lat: la, lon: lo }; }
+    }
+  }
+  return best;
 }

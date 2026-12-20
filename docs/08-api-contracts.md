@@ -119,3 +119,5 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 - `GET /api/measurements/<демо>` → `demo: true`, сумма `hourly.weekday` ≈ 9 840.
 
 **Добавлено 20.12 (день, оркестратор).** `PlaceSection.list[].url?: string` — ссылка на объявление. В секции `rent` теперь до 5 ближайших объявлений OLX об аренде коммерческих помещений в 1 км: `name` — заголовок объявления, `category` — «цена $/мес · площадь м²», `distanceM` — до точки (координаты OLX примерные). Объявления дешевле $50/мес отброшены. Для адреса (`pt-…`) оценка теперь считается от самой точки: конкуренты и якоря спроса — от неё, остальные компоненты — от квадрата 500 м.
+
+**Добавлено 20.12 (вечер, оркестратор).** `GET /api/geocode?lat=&lon=` — обратный поиск: ближайший дом из справочника OSM в 150 м (`results` из 0–1 элемента, та же форма `GeocodeResponse`). `POST /api/photo` — `PhotoRequest {image: base64, mediaType: jpeg|png|webp, point?, format?, lang?}` → `PhotoResponse {text}`: разбор фото помещения словами (Claude Sonnet, vision), без чисел. Без ключа — 503 `no_model`, лимит 10 фото за 10 мин с IP — 429, токены идут в общий дневной бюджет чата.

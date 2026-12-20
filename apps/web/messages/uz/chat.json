@@ -140,6 +140,19 @@
     "suggest": {
       "label": "Manzil takliflari",
       "empty": "Manzil topilmadi. Ko'cha va uyni aniqlashtiring"
+    },
+    "attach": {
+      "label": "Biriktirish",
+      "geo": "Geolokatsiyani yuborish",
+      "geoSub": "Siz turgan joyni tekshiraman",
+      "photo": "Joy surati",
+      "photoSub": "Kirish va atrofni ko'rib chiqaman",
+      "wait": "Bir soniya…",
+      "photoCaption": "Joy surati",
+      "geoDenied": "Geolokatsiyaga ruxsat yo'q. Brauzer sozlamalarida ruxsat bering yoki manzilni yozing.",
+      "geoFailed": "Geolokatsiyani aniqlab bo'lmadi. Manzilni yozing.",
+      "geoHere": "Mening joylashuvim",
+      "photoFailed": "Suratni yuborib bo'lmadi."
     }
   }
 }

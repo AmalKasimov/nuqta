@@ -33,7 +33,14 @@ export const ChatFeed = forwardRef<HTMLDivElement, ChatFeedProps>(function ChatF
       {messages.map((m) =>
         m.role === "user" ? (
           <CardEnter key={m.id} className="flex justify-end">
-            <p data-block="user-msg" className="max-w-[60%] whitespace-pre-wrap rounded-card rounded-br-[8px] bg-accent-soft px-5 py-2.5 text-[17px] leading-[1.25]">{m.text}</p>
+            {m.image ? (
+              <figure data-block="user-photo" className="flex max-w-[60%] flex-col items-end gap-1.5">
+                <img src={m.image} alt={m.text} className="max-h-64 w-auto rounded-card rounded-br-[8px] object-cover" />
+                <figcaption className="text-[14px] text-ink-2">{m.text}</figcaption>
+              </figure>
+            ) : (
+              <p data-block="user-msg" className="max-w-[60%] whitespace-pre-wrap rounded-card rounded-br-[8px] bg-accent-soft px-5 py-2.5 text-[17px] leading-[1.25]">{m.text}</p>
+            )}
           </CardEnter>
         ) : (
           <BotMessage key={m.id} m={m} last={m.id === lastBot} analyzing={!!analyzing && m.id === lastBot} collecting={!!collecting} onRetry={onRetry} demoLabel={t("chat.demo")} onReveal={onReveal} revealClass={revealOffsetClass} cardsFirst={cardsFirst} />
