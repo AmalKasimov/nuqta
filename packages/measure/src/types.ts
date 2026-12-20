@@ -7,6 +7,7 @@ export const HOURS = 17; // 07:00..23:00, индекс 0 = 07:00
 export type MeasurementData = {
   measurementId: string;
   placeTitle: string;
+  placeId?: string;
   days: number;
   from: string; // YYYY-MM-DD
   to: string;

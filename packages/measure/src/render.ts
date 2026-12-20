@@ -39,11 +39,19 @@ export function renderMeasurement(m: MeasurementData, lang: Lang = "ru"): Measur
     foodCluster: fact(d.foodCluster, m.foodClusterPct, "%"),
     carsPerDay: fact(d.carsPerDay, m.carsPerDay, d.carsUnit, true),
   };
+  const weekdaySum = sum(m.hourly.weekday), weekendSum = sum(m.hourly.weekend), peak = peakHour(m.hourly);
+  const verdict = peak && weekdaySum
+    ? d.verdict(peak, weekendSum ? Math.round((1 - weekendSum / weekdaySum) * 100) : null)
+    : undefined;
+  const incomeText = m.incomeIndex === null ? undefined : d.income(m.incomeIndex < 0.95 ? "low" : m.incomeIndex > 1.1 ? "high" : "mid");
   const nullHours = [...m.hourly.weekday, ...m.hourly.weekend].filter((v) => v === null).length;
   const cal = m.calibration;
   return {
     measurementId: m.measurementId,
     placeTitle: m.placeTitle,
+    ...(m.placeId ? { placeId: m.placeId } : {}),
+    ...(verdict ? { verdict } : {}),
+    ...(incomeText ? { incomeText } : {}),
     days: m.days,
     from: m.from,
     to: m.to,
@@ -88,7 +96,7 @@ export function measureOptions(lang: Lang = "ru"): MeasureOption[] {
 }
 
 /** Заказанный, ещё не снятый замер: часы null (нет данных — не ноль, docs/07 B5). */
-export function scheduledMeasurement(p: { measurementId: string; placeTitle: string; days: number; from: string; to: string; asOf: string }): MeasurementData {
+export function scheduledMeasurement(p: { measurementId: string; placeTitle: string; placeId?: string; days: number; from: string; to: string; asOf: string }): MeasurementData {
   return {
     ...p, status: "scheduled", demo: false, calibration: null,
     hourly: { weekday: Array(HOURS).fill(null), weekend: Array(HOURS).fill(null) },

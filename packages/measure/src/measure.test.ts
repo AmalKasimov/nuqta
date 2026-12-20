@@ -43,3 +43,20 @@ describe("measure", () => {
     expect(o.map((x) => x.price.value)).toEqual([49, 129, 249, 690]);
   });
 });
+
+describe("вывод замера и место", () => {
+  it("вердикт из пика и разницы будни/выходные, индекс дохода — фразой, placeId проходит насквозь", () => {
+    const r = renderMeasurement(EVOS_DEMO, "ru");
+    expect(r.placeId).toBe("evos-chilanzar");
+    // будни 9 840, выходные 7 120 → на 28% меньше; пик 18–19
+    expect(r.verdict).toBe("Пик с 18 до 19, в выходные людей на 28% меньше, чем в будни");
+    expect(r.incomeText).toMatch(/эконом/); // 0.92 < 0.95
+    expect(renderMeasurement(EVOS_DEMO, "uz").verdict).toMatch(/18–19.*28%/);
+  });
+  it("заказанный замер без данных — без вердикта и вывода по доходу", () => {
+    const r = renderMeasurement(scheduledMeasurement({ measurementId: "x", placeTitle: "T", placeId: "p", days: 1, from: "2026-12-21", to: "2026-12-21", asOf: "2026-12-20" }));
+    expect(r.verdict).toBeUndefined();
+    expect(r.incomeText).toBeUndefined();
+    expect(r.placeId).toBe("p");
+  });
+});

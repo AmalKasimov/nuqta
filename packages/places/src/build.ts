@@ -200,6 +200,7 @@ export function buildPlace(world: World, placeId: string, format: Format = "coff
     title: placeTitle(world, ref, lang),
     address: ref.pinned ? d.near(districtName(g.district, lang), ref.pinned.title) : "",
     district: g.district,
+    areaLine: d.areaLine(districtName(g.district, lang)),
     lat: ref.lat,
     lon: ref.lon,
     cellId: ref.cellId,
@@ -250,7 +251,7 @@ export function buildShortlist(world: World, req: ShortlistRequest, lang: Lang =
     const title = placeTitle(world, ref, lang, used);
     const lm = landmark(world, ref.lat, ref.lon, used);
     if (lm) used.add(lm);
-    return { placeId: ref.placeId, n: i + 1, title, score: e.score, reason: reasonFor(e, entries[i - 1], req.rentMaxUsd !== undefined && !relaxed, lang), lat: ref.lat, lon: ref.lon };
+    return { placeId: ref.placeId, n: i + 1, title, score: e.score, reason: reasonFor(e, entries[i - 1], req.rentMaxUsd !== undefined && !relaxed, lang), areaLine: PLACE_DICT[lang].areaLine(districtName(world.grid.get(ref.cellId)!.district, lang)), lat: ref.lat, lon: ref.lon };
   });
   const lats = places.map((p) => p.lat), lons = places.map((p) => p.lon);
   const map: MiniMap = {

@@ -5,6 +5,7 @@ import type { MeasurementData } from "./types";
 export const EVOS_DEMO: MeasurementData = {
   measurementId: "ms-demo-evos-7d",
   placeTitle: "EVOS Chilanzar",
+  placeId: "evos-chilanzar",
   days: 7,
   from: "2026-12-08",
   to: "2026-12-14",
@@ -22,8 +23,9 @@ export const EVOS_DEMO: MeasurementData = {
   cameraOkPct: 98,
 };
 
-export const KATORTOL_DEMO: MeasurementData = syntheticMeasurement({
-  measurementId: "ms-demo-katortol-7d", placeTitle: "Катортол, 12", days: 7, from: "2026-12-08", asOf: "2026-12-14",
-});
+export const KATORTOL_DEMO: MeasurementData = {
+  ...syntheticMeasurement({ measurementId: "ms-demo-katortol-7d", placeTitle: "Катортол, 12", days: 7, from: "2026-12-08", asOf: "2026-12-14" }),
+  placeId: "katortol-12",
+};
 
 export const DEMO_MEASUREMENTS: readonly MeasurementData[] = [EVOS_DEMO, KATORTOL_DEMO];

@@ -68,12 +68,12 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
   async function loadMeasurement(id: string, lang: Lang = "ru"): Promise<MeasurementDetail> {
     const m = await measurementRow(id);
-    if (m.data) return MeasurementDetail.parse(renderMeasurement(m.data as MeasurementData, lang));
+    if (m.data) return MeasurementDetail.parse(renderMeasurement({ ...(m.data as MeasurementData), placeId: m.address_id }, lang));
     const report = check<Row>(await db.from("reports").select("snapshot").eq("type", "measurement").eq("ref_id", id).maybeSingle());
     if (report) return MeasurementDetail.parse(report.snapshot);
     // Legacy row without data: same shape as a scheduled order, no invented numbers.
     return MeasurementDetail.parse(renderMeasurement(scheduledMeasurement({
-      measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on,
+      measurementId: m.id, placeTitle: m.addresses.title, placeId: m.address_id, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on,
     }), lang));
   }
 
@@ -150,18 +150,18 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
       if (m.session_id !== session(sessionId)) throw new DataError("not_found", `measurement ${id} not found for this session`);
       const data = syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on });
       check(await db.from("measurements").update({ data, status: "done", demo: true, calibration: data.calibration }).eq("id", id));
-      return MeasurementDetail.parse(renderMeasurement(data, lang));
+      return MeasurementDetail.parse(renderMeasurement({ ...data, placeId: m.address_id }, lang));
     },
 
     getMeasurement: loadMeasurement,
 
     async listMeasurements(sessionId) {
-      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, session_id, addresses(title)")
+      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, session_id, address_id, addresses(title)")
         .or(`session_id.eq.${session(sessionId)},and(demo.eq.true,session_id.eq.${DEMO_SESSION})`).order("created_at", { ascending: true })) ?? [];
       const demo = rows.filter((r) => r.session_id !== sessionId && r.id === fx.measurementDemoEvos.measurementId);
       const own = rows.filter((r) => r.session_id === sessionId);
       return MeasurementsListResponse.parse({
-        items: [...demo, ...own].map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, day: r.starts_on, days: r.days, status: r.status })),
+        items: [...demo, ...own].map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, placeId: r.address_id, day: r.starts_on, days: r.days, status: r.status })),
       });
     },
 

@@ -21,6 +21,8 @@ export const districtName = (d: string, lang: Lang) => DISTRICT_NAMES[d]?.[lang]
 type Dict = {
   near: (district: string, landmark: string) => string;
   quarter: (district: string) => string;
+  /** Вторая строка адреса. */
+  areaLine: (district: string) => string;
   formatNoun: Record<Format, string>;
   formatGen: Record<Format, string>;
   components: Record<ComponentKey, string>;
@@ -49,6 +51,7 @@ type Dict = {
 const RU: Dict = {
   near: (d, l) => `${d}, у ${l}`,
   quarter: (d) => `${d}, центр квартала`,
+  areaLine: (d) => `р-н ${d}, Ташкент`,
   formatNoun: { coffee: "кофейня", lavash: "лаваш", pharmacy: "аптека", minimarket: "минимаркет" },
   formatGen: { coffee: "кофейни", lavash: "лавашной", pharmacy: "аптеки", minimarket: "минимаркета" },
   components: { resident: "Жители рядом", daytime: "Дневной поток", pyatak: "Пятак (общепит рядом)", wealth: "Платёжеспособность", momentum: "Динамика района", competition: "Мало конкурентов" },
@@ -92,6 +95,7 @@ const RU: Dict = {
 const UZ: Dict = {
   near: (d, l) => `${d}, ${l} yonida`,
   quarter: (d) => `${d}, kvartal markazi`,
+  areaLine: (d) => `${d} tumani, Toshkent`,
   formatNoun: { coffee: "qahvaxona", lavash: "lavash", pharmacy: "dorixona", minimarket: "minimarket" },
   formatGen: { coffee: "qahvaxona", lavash: "lavashxona", pharmacy: "dorixona", minimarket: "minimarket" },
   components: { resident: "Yaqin aholi", daytime: "Kunduzgi oqim", pyatak: "Umumiy ovqatlanish yaqinda", wealth: "To'lov qobiliyati", momentum: "Tuman dinamikasi", competition: "Raqobatchilar kam" },

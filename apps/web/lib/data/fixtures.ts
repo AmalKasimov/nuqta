@@ -76,8 +76,8 @@ export function createFixturesSource(): DataSource {
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const o = ordered.get(id);
       if (!o || o.sessionId !== sessionId) throw new DataError("not_found", `measurement ${id} not found for this session`);
-      const { measurementId, placeTitle, days, from } = o.data;
-      o.data = syntheticMeasurement({ measurementId, placeTitle, days, from });
+      const { measurementId, placeTitle, placeId, days, from } = o.data;
+      o.data = { ...syntheticMeasurement({ measurementId, placeTitle, days, from }), ...(placeId ? { placeId } : {}) };
       return renderMeasurement(o.data, lang);
     },
 
@@ -88,7 +88,7 @@ export function createFixturesSource(): DataSource {
       ordered.set(measurementId, {
         sessionId,
         data: scheduledMeasurement({
-          measurementId, placeTitle: title, days: req.days, from: req.startDate,
+          measurementId, placeTitle: title, placeId: req.placeId, days: req.days, from: req.startDate,
           to: addDays(req.startDate, req.days - 1), asOf: now().toISOString().slice(0, 10),
         }),
       });
@@ -103,7 +103,7 @@ export function createFixturesSource(): DataSource {
       const demo = demoById.get(fx.measurementDemoEvos.measurementId)!;
       const own = [...ordered.values()].filter((o) => o.sessionId === sessionId).map(({ data: m }) => m);
       return {
-        items: [demo, ...own].map((m) => ({ measurementId: m.measurementId, placeTitle: m.placeTitle, day: m.from, days: m.days, status: m.status })),
+        items: [demo, ...own].map((m) => ({ measurementId: m.measurementId, placeTitle: m.placeTitle, ...(m.placeId ? { placeId: m.placeId } : {}), day: m.from, days: m.days, status: m.status })),
       };
     },
 

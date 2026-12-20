@@ -64,6 +64,8 @@ export const PlaceTeaser = z.object({
   title: z.string().min(1),
   score: Score,
   reason: z.string().min(1),
+  /** Вторая строка адреса: «р-н Чиланзар, Ташкент». */
+  areaLine: z.string().min(1).optional(),
   lat: Lat,
   lon: Lon,
 });
@@ -236,6 +238,8 @@ export const PlaceDetail = z.object({
   title: z.string().min(1),
   address: z.string(),
   district: z.string().min(1),
+  /** Вторая строка адреса на языке запроса: «р-н Чиланзар, Ташкент». */
+  areaLine: z.string().min(1),
   lat: Lat,
   lon: Lon,
   cellId: z.string().min(1),
@@ -278,6 +282,12 @@ export type MeasurementStatus = z.infer<typeof MeasurementStatus>;
 export const MeasurementDetail = z.object({
   measurementId: z.string().min(1),
   placeTitle: z.string().min(1),
+  /** Место замера (id для GET /api/places/:id и чата места). */
+  placeId: z.string().min(1).optional(),
+  /** Вывод одной фразой из данных замера (пик и разница будни/выходные); нет данных — нет поля. */
+  verdict: z.string().min(1).optional(),
+  /** Что значит индекс дохода по машинам, одной фразой. */
+  incomeText: z.string().min(1).optional(),
   days: z.number().int().positive(),
   from: z.string(),
   to: z.string(),
@@ -318,7 +328,7 @@ export type PublicPassport = z.infer<typeof PublicPassport>;
 export const PlacesListResponse = z.array(PlaceTeaser);
 export const MeasurementsListResponse = z.object({
   items: z.array(z.object({
-    measurementId: z.string(), placeTitle: z.string(), day: z.string(), days: z.number().int().positive(), status: MeasurementStatus,
+    measurementId: z.string(), placeTitle: z.string(), placeId: z.string().optional(), day: z.string(), days: z.number().int().positive(), status: MeasurementStatus,
   })),
 });
 export type MeasurementsListResponse = z.infer<typeof MeasurementsListResponse>;
