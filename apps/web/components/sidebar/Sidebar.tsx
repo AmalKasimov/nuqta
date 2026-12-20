@@ -1,8 +1,178 @@
 "use client";
-import { useT } from "@nuqta/ui-kit";
+// S7 — сайдбар (refs/batch/b3-sidebar.png) внутри Drawer из AppShell: «Новая проверка», единый список мест,
+// «Сдаю помещение», RU · UZ. Данные: GET /api/chat/threads + /api/places + /api/measurements (+ /api/places/:id для адреса).
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
+import type { PlaceDetail } from "@nuqta/contracts";
+import { Button, Skeleton, cx, press, useT } from "@nuqta/ui-kit";
+import { PlusIcon } from "@/components/icons";
+import { CardEnter } from "@/components/motion";
+import { useMeasurementLabel } from "./useMeasurementLabel";
+import { useApi } from "@/lib/app/ApiProvider";
+import { routes } from "@/lib/app/routes";
+import { useLocaleState } from "@/lib/i18n";
+import { buildRows, type PlaceRow } from "./rows";
 
-// Каркас S7; верстает fe-c: список мест (GET /api/chat/threads + /api/places + /api/measurements), «Новая проверка», «Сдаю помещение», RU · UZ.
-export function Sidebar({ onNavigate: _onNavigate }: { onNavigate: () => void }) {
+/** Слоты главного чата (fe-a): очищаем при «Новой проверке», кладём mode: landlord для «Сдаю помещение». */
+export const SLOTS_KEY = "nq_slots";
+/** id своего паспорта помещения, если он уже создан (fe-b кладёт после POST /api/passports). */
+export const PASSPORT_KEY = "nq_passport";
+
+type State = { state: "loading" } | { state: "error" } | { state: "ready"; rows: PlaceRow[] };
+
+export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const t = useT();
-  return <p className="text-ink-2">{t("drawer.empty")}</p>;
+  const api = useApi();
+  const router = useRouter();
+  const { locale, setLocale } = useLocaleState();
+  const [data, setData] = useState<State>({ state: "loading" });
+  const [passportId, setPassportId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setData({ state: "loading" });
+    try {
+      const [threads, places, measurements] = await Promise.all([api.chatThreads(), api.places(), api.measurements()]);
+      const ids = [...new Set([...threads.threads.map((x) => x.placeId), ...places.map((p) => p.placeId)])];
+      const details = new Map<string, PlaceDetail | null>(await Promise.all(ids.map(async (id) => [id, await api.place(id).catch(() => null)] as const)));
+      setData({ state: "ready", rows: buildRows({ threads: threads.threads, places, measurements: measurements.items, details }) });
+    } catch {
+      setData({ state: "error" });
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void load();
+    setPassportId(window.localStorage.getItem(PASSPORT_KEY));
+  }, [load, locale]);
+
+  const go = (href: string) => {
+    onNavigate();
+    router.push(href);
+  };
+  const newCheck = () => {
+    window.sessionStorage.removeItem(SLOTS_KEY);
+    onNavigate();
+    router.push(routes.home());
+    router.refresh();
+  };
+  const landlord = () => {
+    if (passportId) return go(routes.passport(passportId));
+    window.sessionStorage.setItem(SLOTS_KEY, JSON.stringify({ mode: "landlord" }));
+    onNavigate();
+    router.push(routes.home());
+    router.refresh();
+  };
+  const open = (r: PlaceRow) => {
+    if (r.placeId) go(routes.thread(r.threadId ?? crypto.randomUUID(), { placeId: r.placeId, measurementId: r.measurement?.id }));
+    else if (r.measurement) go(routes.measurement(r.measurement.id));
+  };
+
+  return (
+    <div className="flex min-h-full flex-col gap-6 pt-1">
+      <motion.button
+        type="button"
+        onClick={newCheck}
+        {...press}
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-pill bg-accent-soft text-[17px] font-medium text-accent-ink"
+      >
+        <PlusIcon />
+        {t("measure.sidebar.new")}
+      </motion.button>
+
+      <section aria-label={t("measure.sidebar.places")}>
+        {data.state === "loading" && <RowsSkeleton />}
+        {data.state === "error" && (
+          <div className="flex flex-col items-start gap-3 py-2">
+            <p className="text-[15px] text-ink-2">{t("measure.sidebar.error")}</p>
+            <Button variant="dark" size="sm" onClick={load}>
+              {t("ui.retry")}
+            </Button>
+          </div>
+        )}
+        {data.state === "ready" && data.rows.length === 0 && <p className="py-2 text-[15px] text-ink-2">{t("measure.sidebar.empty")}</p>}
+        {data.state === "ready" && data.rows.length > 0 && (
+          <ul className="flex flex-col">
+            {data.rows.map((r, i) => (
+              <li key={r.key} className="border-b border-line last:border-b-0">
+                <CardEnter index={i}>
+                  <Row row={r} onOpen={() => open(r)} />
+                </CardEnter>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-[20px] font-bold">{t("measure.sidebar.landlordTitle")}</h3>
+        <motion.button
+          type="button"
+          onClick={landlord}
+          {...press}
+          className="flex min-h-[72px] items-center gap-4 rounded-row bg-accent-soft p-3 text-left"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-row bg-surface text-accent">
+            <HouseIcon />
+          </span>
+          <span className="text-[16px] font-medium leading-snug">{passportId ? t("measure.sidebar.landlordOpen") : t("measure.sidebar.landlordCta")}</span>
+        </motion.button>
+      </section>
+
+      <div className="mt-auto flex items-center pt-2" role="group" aria-label={t("measure.sidebar.lang")}>
+        {(["ru", "uz"] as const).map((l, i) => (
+          <span key={l} className="flex items-center">
+            {i > 0 && <span className="px-1 text-ink-3" aria-hidden="true">·</span>}
+            <button
+              type="button"
+              aria-pressed={locale === l}
+              onClick={() => setLocale(l)}
+              className={cx("min-h-11 min-w-11 rounded-pill px-2 text-[16px] font-medium transition-colors duration-150 active:scale-[0.97]", locale === l ? "text-ink" : "text-ink-3")}
+            >
+              {l.toUpperCase()}
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
+
+function Row({ row, onOpen }: { row: PlaceRow; onOpen: () => void }) {
+  const t = useT();
+  const cam = useMeasurementLabel();
+  const meta = [row.format ? t(`measure.format.${row.format}`) : null, row.score !== undefined ? t("measure.sidebar.score", { n: row.score }) : null].filter(Boolean).join(" · ");
+  const camera = row.measurement ? cam(row.measurement) : null;
+  return (
+    <motion.button type="button" onClick={onOpen} {...press} className="flex w-full flex-col gap-0.5 py-3.5 text-left">
+      <span className="text-[18px] font-bold leading-snug">{row.title}</span>
+      {row.address && row.address !== row.title && <span className="text-[15px] text-ink-2">{row.address}</span>}
+      {meta && <span className="text-[15px] text-ink-2">{meta}</span>}
+      {camera && (
+        <span className="mt-1 flex items-center gap-2 text-[15px] text-ink-2">
+          <span aria-hidden="true" className={cx("size-2.5 shrink-0 rounded-full", camera.dot)} />
+          {camera.text}
+        </span>
+      )}
+    </motion.button>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex flex-col gap-2 border-b border-line py-3.5 last:border-b-0">
+          <Skeleton width="70%" height={18} />
+          <Skeleton width="55%" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const HouseIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z" />
+  </svg>
+);
