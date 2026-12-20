@@ -2,7 +2,8 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Button, cx, ease, press, useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
-import { parseReason, scoreBand, type ScoreBand } from "@nuqta/places/band";
+import { parseReason } from "@nuqta/places/band";
+import { BandLabel, ScoreMark } from "@/components/place/ScoreMark";
 import type { Card } from "@nuqta/contracts";
 import { CardEnter } from "@/components/motion";
 import { MapView } from "@/components/map";
@@ -17,13 +18,6 @@ export function viewOf(bbox: [number, number, number, number]): { center: [numbe
   const span = Math.max(e - w, (n - s) * 1.4, 0.004);
   return { center: [(w + e) / 2, (s + n) / 2], zoom: Math.min(15, Math.log2(360 / span) - 0.9) };
 }
-
-/** Цвет полосы оценки (как у Lighthouse: хорошо / средне / плохо), из токенов. */
-const BAND: Record<ScoreBand, { dot: string; ink: string }> = {
-  strong: { dot: "bg-success", ink: "text-success-ink" },
-  ok: { dot: "bg-accent", ink: "text-accent-ink" },
-  weak: { dot: "bg-danger", ink: "text-danger" },
-};
 
 /** Фактор из причины: подпись, тонкая полоса и число. Полоса растёт один раз (scaleX, 500 мс, ease-out quart). */
 function Factor({ label, value, index }: { label: string; value: number; index: number }) {
@@ -73,7 +67,6 @@ export function ShortlistCard({ card }: { card: S }) {
       }} />
       <ul className="flex flex-col">
         {card.places.map((p, i) => {
-          const band = scoreBand(p.score);
           const parsed = parseReason(p.reason, lang);
           return (
             <CardEnter key={p.placeId} index={i + 1}>
@@ -97,16 +90,9 @@ export function ShortlistCard({ card }: { card: S }) {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-[16px] font-medium leading-[22px] text-ink">{p.title}</span>
                       {p.areaLine && <span className="text-[13px] leading-[18px] text-ink-3">{p.areaLine}</span>}
-                      <span className={cx("mt-1 flex items-center gap-1.5 text-[13px] font-medium leading-[18px]", BAND[band].ink)}>
-                        <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-pill", BAND[band].dot)} />
-                        {t(`chat.shortlist.band.${band}`)}
-                      </span>
+                      <BandLabel score={p.score} className="mt-1" />
                     </span>
-                    <span className="flex shrink-0 flex-col items-end pt-px">
-                      <span className="sr-only">{t("chat.score", { n: p.score })}</span>
-                      <span aria-hidden="true" className="text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink">{p.score}</span>
-                      <span aria-hidden="true" className="mt-1 text-[12px] leading-none text-ink-3">{t("chat.shortlist.of100")}</span>
-                    </span>
+                    <ScoreMark score={p.score} className="pt-px" />
                   </span>
                   {/* Факторы на всю ширину под заголовком (отступ = номер 28 + зазор 12), чтобы подписи не сжимались колонкой оценки. */}
                   <span className="mt-2.5 flex w-full flex-col pl-10">
