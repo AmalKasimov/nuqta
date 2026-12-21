@@ -22,7 +22,7 @@ export function detectDistricts(text: string): string[] {
 }
 
 function toNumber(raw: string, suffix?: string): number {
-  const n = Number(raw.replace(/[\s ]/g, ""));
+  const n = Number(raw.replace(/[\s ,]/g, ""));
   return suffix ? n * 1000 : n;
 }
 

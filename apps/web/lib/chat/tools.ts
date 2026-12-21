@@ -34,7 +34,7 @@ export function labelHours(row: (number | null)[]): Record<string, number | null
 }
 
 /** Взвешенное по расстоянию число соседей (сырое значение компоненты оценки) — не количество мест в радиусе. */
-export const WEIGHTED_FACT_RE = /с\s+учётом\s+расстояния|с\s+учетом\s+расстояния|masofa\s+hisobga/i;
+export const WEIGHTED_FACT_RE = /с\s+учётом\s+расстояния|с\s+учетом\s+расстояния|masofa\s+hisobga|distance-weighted/i;
 /**
  * Место для модели: у каждого факта соседей пометка, что это — счёт в радиусе (count) или взвешенное значение (weighted).
  * Иначе модель называла взвешенное 8 «в 500 м 8 конкурентов», когда в 500 м их 6 (QA 20.12, M5).

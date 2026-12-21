@@ -65,7 +65,7 @@ export function useDays() {
   const locale = useLocale();
   return useCallback(
     (n: number) => {
-      const cat = new Intl.PluralRules(locale === "uz" ? "uz" : "ru").select(n);
+      const cat = new Intl.PluralRules(locale).select(n);
       const key = cat === "one" ? "one" : cat === "few" ? "few" : "many";
       return t(`measure.days.${key}`, { n });
     },

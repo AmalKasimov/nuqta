@@ -79,7 +79,7 @@ function normalizeChatBody(raw: unknown): unknown {
 
 export async function handleChat(req: Request, deps: ChatDeps = routeDeps()): Promise<Response> {
   const raw: unknown = normalizeChatBody(await req.json().catch(() => null));
-  const rawLang = (raw as { lang?: unknown } | null)?.lang === "uz" ? "uz" : "ru";
+  const rawLang = langOf(null, raw);
   const ids = raw && typeof raw === "object" ? [(raw as { sessionId?: unknown }).sessionId, (raw as { threadId?: unknown }).threadId] : [];
   if (ids.some((v) => typeof v === "string" && CONTROL_RE.test(v))) {
     return Response.json({ error: { code: "bad_request", message: t(rawLang, "errorBadRequest") } }, { status: 400 });

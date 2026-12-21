@@ -41,10 +41,10 @@ export function DesignSystem() {
         <Section title="Движение (общее для ru и uz)">
           <Motion />
         </Section>
-        {(["ru", "uz"] as Locale[]).map((loc) => (
+        {(["ru", "uz", "en"] as Locale[]).map((loc) => (
           <I18nProvider key={loc} locale={loc} messages={dictionaries[loc]}>
             <section lang={loc} className="mt-12 border-t border-line pt-8">
-              <h2 className="mb-6 text-[28px] font-bold">{loc === "ru" ? "Русский" : "Oʻzbekcha"}</h2>
+              <h2 className="mb-6 text-[28px] font-bold">{loc === "ru" ? "Русский" : loc === "uz" ? "Oʻzbekcha" : "English"}</h2>
               <Kit />
               <Shell />
               <MapSection />

@@ -4,10 +4,11 @@ import type { Locale } from "@nuqta/ui-kit";
 // прямой путь к чистому модулю: без React, чтобы хелперы тестировались в node
 import { NBSP, formatInt } from "@nuqta/ui-kit/src/format";
 
-const intlLocale = (l: Locale) => (l === "uz" ? "uz-Latn" : "ru-RU");
+const intlLocale = (l: Locale) => (l === "uz" ? "uz-Latn" : l === "en" ? "en-GB" : "ru-RU");
 
 // В ICU браузеров и Node у uz нет названий месяцев: Intl даёт «2026 M12 20» (QA 20.12). Узбекские даты собираем сами.
 const UZ_MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"] as const;
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 const RU_MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"] as const;
 
 /** «20 декабря» / «20-dekabr» (без года). Даты из API — календарные, без часового пояса. */
@@ -16,6 +17,7 @@ export function formatDayMonth(iso: string, locale: Locale): string {
   if (!m) return iso;
   const day = Number(m[3]), mon = Number(m[2]) - 1;
   if (mon < 0 || mon > 11) return iso;
+  if (locale === "en") return `${day}${NBSP}${EN_MONTHS[mon]}`;
   return locale === "uz" ? `${day}-${UZ_MONTHS[mon]}` : `${day}${NBSP}${RU_MONTHS_GEN[mon]}`;
 }
 

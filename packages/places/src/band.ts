@@ -18,6 +18,7 @@ export type ParsedReason = { factors: [ReasonFactor, ReasonFactor]; rest: string
 const TOP: Record<Lang, RegExp> = {
   ru: /^(.+?) (\d{1,3}) из 100, (.+?) (\d{1,3}) из 100\.\s*([\s\S]*)$/,
   uz: /^(.+?) 100 dan (\d{1,3}), (.+?) 100 dan (\d{1,3})\.\s*([\s\S]*)$/,
+  en: /^(.+?) (\d{1,3}) of 100, (.+?) (\d{1,3}) of 100\.\s*([\s\S]*)$/,
 };
 
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);

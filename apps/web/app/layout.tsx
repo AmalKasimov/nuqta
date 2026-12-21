@@ -12,7 +12,10 @@ const onest = Onest({
   variable: "--font-onest",
 });
 
-export const metadata: Metadata = { title: "Nuqta", description: "Проверка места до аренды" };
+const DESCRIPTION = { ru: "Проверка места до аренды", uz: "Ijaradan oldin joyni tekshirish", en: "Check a location before you rent it" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: "Nuqta", description: DESCRIPTION[parseLocale((await cookies()).get(LOCALE_COOKIE)?.value)] };
+}
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

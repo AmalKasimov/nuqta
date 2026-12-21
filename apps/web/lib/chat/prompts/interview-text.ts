@@ -73,24 +73,54 @@ export const INTERVIEW: Record<Lang, Dict> = {
     showResults: "Yetarli, ko'rsat",
     skip: "Bilmayman",
   },
+  en: {
+    format: { text: "What business are you opening?", options: [
+      { label: "Coffee shop", value: "coffee" }, { label: "Fast food", value: "lavash" }, { label: "Minimarket", value: "minimarket" },
+      { label: "Pharmacy", value: "pharmacy" }, { label: "Other", value: "other" },
+    ] },
+    formatOther: "For now we score coffee shops, fast food, minimarkets and pharmacies. Which is closest?",
+    area: { text: "Where are you looking?", options: [
+      { label: "Chilanzar", value: "Chilonzor" }, { label: "Yunusabad", value: "Yunusobod" }, { label: "Mirzo Ulugbek", value: "Mirzo Ulugbek" },
+      { label: "Not sure, suggest one", value: "any" },
+    ] },
+    address: { text: "What is the address?", options: [{ label: "No address, suggest one", value: "pick" }] },
+    addressRetry: "I could not find this address on the map. Type the street and building, or a landmark nearby.",
+    addressFound: "Found on the map: {place}. If this is wrong, type a more precise address.",
+    addressPick: "I found several similar addresses. Which one is yours?",
+    rentBudget: { text: "How much rent can you pay per month?", options: [
+      { label: "up to $500", value: "0-500" }, { label: "$500–800", value: "500-800" }, { label: "$800–1,200", value: "800-1200" }, { label: "more", value: "1200-" },
+    ] },
+    sqm: { text: "How much space do you need?", options: [
+      { label: "up to 30 m²", value: "0-30" }, { label: "30–60 m²", value: "30-60" }, { label: "60–100 m²", value: "60-100" },
+    ] },
+    hours: { text: "When are your main hours?", options: [
+      { label: "Morning", value: "morning" }, { label: "Daytime", value: "day" }, { label: "Evening", value: "evening" }, { label: "24 hours", value: "24h" },
+    ] },
+    areaM2: { text: "What is the area of the premises?", options: [{ label: "30 m²", value: "30" }, { label: "50 m²", value: "50" }, { label: "80 m²", value: "80" }] },
+    freeFrom: { text: "When is it available from?", now: "Available now", nextMonth: "From the 1st", in3Months: "In 3 months" },
+    startDate: { text: "When should the measurement start?", short: "When to start?", tomorrow: "Tomorrow", dayAfter: "Day after tomorrow", monday: "From Monday" },
+    simulate: { text: "The measurement is ordered. Shall I show what the result will look like?", button: "Skip to the result (demo)" },
+    showResults: "Enough, show me",
+    skip: "Not sure",
+  },
 };
 
 /** Слова для определения режима и слотов из свободного текста. */
 export const MODE_WORDS = {
-  landlord: /сда[юё]|сдать|арендодател|паспорт точки|моё помещение|мое помещение|ijaraga beraman|ijaraga ber/i,
-  address: /мой адрес|по адресу|на улиц|ул\.|улица|дом \d|mening manzil|ko'chasi/i,
+  landlord: /сда[юё]|сдать|арендодател|паспорт точки|моё помещение|мое помещение|ijaraga beraman|ijaraga ber|rent(?:ing)? out|landlord|my premises/i,
+  address: /мой адрес|по адресу|на улиц|ул\.|улица|дом \d|mening manzil|ko'chasi|my address|\bstreet\b/i,
 };
 export const FORMAT_EXTRA: { re: RegExp; value: string }[] = [
   { re: /фаст[\s-]?фуд|fast[\s-]?food|fastfud|шаурм|донер|бургер/i, value: "lavash" },
-  { re: /салон|барбер|парикмах|маникюр|saloni|sartarosh/i, value: "other" },
+  { re: /салон|барбер|парикмах|маникюр|saloni|sartarosh|salon|barber|hairdress/i, value: "other" },
   // Форматы, которые мы не считаем: честно говорим об этом, а не подставляем кофейню.
-  { re: /ресторан|restoran|restaurant|столов|чайхан|choyxona|oshxona/i, value: "other" },
+  { re: /ресторан|restoran|restaurant|столов|чайхан|choyxona|oshxona|canteen/i, value: "other" },
 ];
-export const SQM_RE = /(\d{2,4})\s*(?:м²|м2|кв\.?\s*м|квадрат|m²|m2|kv)/i;
+export const SQM_RE = /(\d{2,4})\s*(?:м²|м2|кв\.?\s*м|квадрат|m²|m2|kv|sq\.?\s*m|square met)/i;
 export const HOURS_WORDS: { re: RegExp; value: "morning" | "day" | "evening" | "24h" }[] = [
-  { re: /круглосуточ|24\/7|kecha-kunduz/i, value: "24h" },
-  { re: /утр|ertalab/i, value: "morning" },
-  { re: /вечер|kechqurun/i, value: "evening" },
-  { re: /днём|днем|обед|kunduzi/i, value: "day" },
+  { re: /круглосуточ|24\/7|kecha-kunduz|24 hours|round the clock/i, value: "24h" },
+  { re: /утр|ertalab|morning/i, value: "morning" },
+  { re: /вечер|kechqurun|evening/i, value: "evening" },
+  { re: /днём|днем|обед|kunduzi|daytime|lunch/i, value: "day" },
 ];
-export const ANY_AREA_RE = /не знаю|подбер|любой район|где угодно|bilmayman|farqi yo'q/i;
+export const ANY_AREA_RE = /не знаю|подбер|любой район|где угодно|bilmayman|farqi yo'q|not sure|don't know|any district|anywhere|suggest/i;

@@ -1,4 +1,4 @@
-export type Locale = "ru" | "uz";
+export type Locale = "ru" | "uz" | "en";
 export type Messages = { [key: string]: string | Messages };
 
 type Params = Record<string, string | number>;

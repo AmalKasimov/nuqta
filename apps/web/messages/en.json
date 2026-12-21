@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "close": "Close",
+    "retry": "Retry",
+    "remove": "Remove",
+    "loading": "Loading"
+  },
+  "shell": {
+    "menu": "Menu",
+    "avatar": "Profile",
+    "mode": {
+      "label": "Mode",
+      "pick": "Find a place",
+      "address": "My address"
+    },
+    "composer": {
+      "label": "Message",
+      "placeholderPick": "Describe your business and area…",
+      "placeholderAddress": "Paste an address…",
+      "add": "Add",
+      "mic": "Voice input",
+      "send": "Send",
+      "micDenied": "No microphone access. Allow it in your browser settings or type instead.",
+      "micFailed": "Could not recognise speech. Try again or type instead."
+    },
+    "title": "Check a place before you rent",
+    "demo": "demo"
+  },
+  "sheet": {
+    "handle": "Sheet: drag to expand",
+    "peek": "Collapse",
+    "half": "Half",
+    "full": "Full"
+  },
+  "drawer": {
+    "title": "My places",
+    "close": "Close menu",
+    "new": "New check",
+    "empty": "No places yet"
+  },
+  "map": {
+    "pin": "{n} of 100",
+    "pinLabel": "Score {n} of 100",
+    "unavailable": "Map unavailable",
+    "pinRank": "No. {r}, score {n} of 100"
+  },
+  "toast": {
+    "offline": "No connection"
+  },
+  "profile": {
+    "title": "Profile",
+    "guest": "Guest",
+    "local": "Stored on this device only",
+    "about": "About you",
+    "name": "Name",
+    "namePh": "What should we call you",
+    "occupation": "What you do",
+    "occupationPh": "For example, barista or shop owner",
+    "business": "What business do you want to open",
+    "businessHint": "The chat will use this format and will not ask again.",
+    "district": "District",
+    "districtHint": "Optional",
+    "districtAny": "Not sure yet",
+    "settings": "Settings",
+    "lang": "Language",
+    "clear": "Clear history",
+    "clearHint": "Chats and the list of places on this device will start over. Your profile stays.",
+    "clearConfirm": "Press again to clear"
+  }
+}

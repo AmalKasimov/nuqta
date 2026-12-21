@@ -41,7 +41,7 @@ export const keepHyphen = (s: string) => s.replace(/(?<=\p{L})-(?=\p{L})/gu, "\u
 /** Заголовок места для экрана. */
 export function placeTitle(title: string, locale: Locale, t?: T): string {
   const s = t ? plainWords(title, t) : title;
-  return keepHyphen(locale === "uz" ? uzApostrophe(s) : fixNear(s));
+  return keepHyphen(locale === "uz" ? uzApostrophe(s) : locale === "en" ? s : fixNear(s));
 }
 
 /** «р-н» не рвётся переносом на «р-/н»: словосоединитель вокруг дефиса. */
@@ -55,6 +55,7 @@ export function areaText(areaLine: string | null | undefined, t: T, locale: Loca
 
 function areaRaw(areaLine: string | null | undefined, t: T, locale: Locale): string | null {
   if (!areaLine) return null;
+  if (locale === "en") return areaLine; // API уже отдаёт «Chilanzar District, Tashkent»
   const s = locale === "uz" ? uzApostrophe(areaLine) : areaLine;
   const m = locale === "uz" ? /^(.+?) tumani(?:, (.+))?$/u.exec(s) : /^р-н (.+?)(?:, (.+))?$/u.exec(s);
   if (!m) return s;

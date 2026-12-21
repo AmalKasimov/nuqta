@@ -1,11 +1,11 @@
 // Словарь разбора запроса и сценарных намерений (ru/uz/en). Это данные, не логика.
-import type { Format } from "@nuqta/contracts";
+import type { Format, Lang } from "@nuqta/contracts";
 
 export const FORMAT_WORDS: Record<Format, RegExp> = {
   coffee: /кофе|coffee|qahva|kofe/i,
-  lavash: /лаваш|lavash/i,
+  lavash: /лаваш|lavash|fast[\s-]?food/i,
   pharmacy: /аптек|pharm|dorixon/i,
-  minimarket: /магазин у дома|минимаркет|продукт|minimarket|do'kon/i,
+  minimarket: /магазин у дома|минимаркет|продукт|minimarket|do'kon|mini[\s-]?market|grocery|convenience store/i,
 };
 
 /** Канонические названия районов как в данных (латиница) + варианты написания. */
@@ -13,8 +13,8 @@ export const DISTRICTS: { name: string; re: RegExp }[] = [
   { name: "Chilonzor", re: /чиланзар|чилонзор|chilonzor|chilanzar/i },
   { name: "Yunusobod", re: /юнусабад|юнусобод|yunusobod|yunusabad/i },
   { name: "Mirzo Ulugbek", re: /мирзо[\s-]*улугбек|mirzo[\s-]*ulug/i },
-  { name: "Yakkasaroy", re: /яккасарай|yakkasaroy/i },
-  { name: "Shayhontohur", re: /шайхантахур|шайхонтохур|shayxontohur|shayhontohur|shaykhantakhur/i },
+  { name: "Yakkasaroy", re: /яккасарай|yakkasaro?y|yakkasaray/i },
+  { name: "Shayhontohur", re: /шайхантахур|шайхонтохур|shayxontohur|shayhontohur|sha[iy]khantakhur/i },
   { name: "Mirobod", re: /миробад|mirobod|mirabad/i },
   { name: "Olmazor", re: /алмазар|олмазор|olmazor|almazar/i },
   { name: "Sergeli", re: /сергели|sergeli/i },
@@ -25,35 +25,35 @@ export const DISTRICTS: { name: string; re: RegExp }[] = [
 ];
 
 /** «рядом с X», «около X», «у X»: захват названия места. */
-export const NEAR_RE = /(?<![\p{L}])(?:рядом с|около|возле|у)\s+([^,.;$\d]{3,60})/iu;
+export const NEAR_RE = /(?<![\p{L}])(?:рядом с|около|возле|у|near(?: the)?|next to|close to)\s+([^,.;$\d]{3,60})/iu;
 
-export const MONEY_RE = /(?:\$\s?(\d{1,3}(?:[\s ]\d{3})+|\d+)\s*(k|к|тыс)?|(\d{1,3}(?:[\s ]\d{3})+|\d+)\s*(k|к|тыс\.?)?\s*(?:\$|usd|долл))/gi;
+export const MONEY_RE = /(?:\$\s?(\d{1,3}(?:[\s ,]\d{3})+|\d+)\s*(k|к|тыс)?|(\d{1,3}(?:[\s ,]\d{3})+|\d+)\s*(k|к|тыс\.?)?\s*(?:\$|usd|долл|dollar))/gi;
 export const RENT_WORDS = /аренд|rent|ijara/i;
-export const TAKEAWAY_RE = /с собой|takeaway|olib ketish/i;
+export const TAKEAWAY_RE = /с собой|take[\s-]?away|to[\s-]go|olib ketish/i;
 export const DINE_IN_RE = /посадк|зал|dine|o'tirish/i;
 export const HOURS_RE = /круглосуточ|24\/7|(?:с|от)\s*(\d{1,2})(?::\d{2})?\s*(?:до|-|–)\s*(\d{1,2})/i;
 export const ROUND_CLOCK = /круглосуточ|24\/7/i;
 
-export const FIELD_LABELS: Record<string, { ru: string; uz: string }> = {
-  format: { ru: "Формат", uz: "Format" },
-  districts: { ru: "Район", uz: "Tuman" },
-  budget_usd: { ru: "Бюджет, $", uz: "Byudjet, $" },
-  rent_max_usd: { ru: "Аренда до, $", uz: "Ijara, $ gacha" },
+export const FIELD_LABELS: Record<string, Record<Lang, string>> = {
+  format: { ru: "Формат", uz: "Format", en: "Format" },
+  districts: { ru: "Район", uz: "Tuman", en: "District" },
+  budget_usd: { ru: "Бюджет, $", uz: "Byudjet, $", en: "Budget, $" },
+  rent_max_usd: { ru: "Аренда до, $", uz: "Ijara, $ gacha", en: "Rent up to, $" },
 };
 
 // Намерения для демо-сценария по тексту.
 export const INTENT = {
-  place: /evos|эвос|адрес|первый|подробн|расскажи|place/i,
-  measure: /замер|камер|поток|measure/i,
+  place: /evos|эвос|адрес|первый|подробн|расскажи|place|address|details|tell me/i,
+  measure: /замер|камер|поток|measure|camera|foot traffic/i,
   passport: /паспорт|passport|pasport/i,
-  order: /закаж|заказать|неделю|7 дней|order/i,
+  order: /закаж|заказать|неделю|7 дней|order|week/i,
   /** Вопросы про замер в чате места: поток, люди, выходные, пик, машины. */
-  flow: /выходн|будн|пик|люд|машин|час|oqim|odam|dam olish|mashina/i,
-  weekendOrPeak: /выходн|суббот|воскрес|пик|час пик|dam olish|shanba|yakshanba|gavjum/i,
+  flow: /выходн|будн|пик|люд|машин|час|oqim|odam|dam olish|mashina|weekend|weekday|peak|people|traffic|cars?\b|hour/i,
+  weekendOrPeak: /выходн|суббот|воскрес|пик|час пик|dam olish|shanba|yakshanba|gavjum|weekend|saturday|sunday|peak|busiest/i,
 };
 
 /** «первый», «второй», «№3», «3-й», «birinchi»… → индекс в шорт-листе (0 — по умолчанию). */
-const ORDINALS = [/перв|birinchi/i, /втор|ikkinchi/i, /трет|uchinchi/i, /четв|to'rtinchi/i];
+const ORDINALS = [/перв|birinchi|\bfirst\b/i, /втор|ikkinchi|\bsecond\b/i, /трет|uchinchi|\bthird\b/i, /четв|to'rtinchi|\bfourth\b/i];
 export function ordinalIndex(text: string): number {
   const digit = /(?:^|\s)(?:№\s*)?([1-4])(?:\s|$|-?(?:й|ой|ый|chi))/i.exec(text)?.[1];
   if (digit) return Number(digit) - 1;
@@ -72,7 +72,7 @@ export const NUMBER_WORDS: [RegExp, number][] = [
 export const THOUSAND_SUFFIX = /(\d+(?:[.,]\d+)?)\s*(?:к|k|тыс|тысяч|ming)(?![\p{L}])/giu;
 
 /** Район для текста бота на языке чата (в данных — латиница). */
-export const DISTRICT_LABEL: Record<"ru" | "uz", Record<string, string>> = {
+export const DISTRICT_LABEL: Record<Lang, Record<string, string>> = {
   ru: {
     Chilonzor: "Чиланзарский район", Yunusobod: "Юнусабадский район", "Mirzo Ulugbek": "Мирзо-Улугбекский район", Yakkasaroy: "Яккасарайский район",
     Shayhontohur: "Шайхантахурский район", Mirobod: "Мирабадский район", Olmazor: "Алмазарский район", Sergeli: "Сергелийский район",
@@ -83,23 +83,28 @@ export const DISTRICT_LABEL: Record<"ru" | "uz", Record<string, string>> = {
     Shayhontohur: "Shayxontohur tumani", Mirobod: "Mirobod tumani", Olmazor: "Olmazor tumani", Sergeli: "Sergeli tumani",
     Yashnobod: "Yashnobod tumani", Uchtepa: "Uchtepa tumani", Bektemir: "Bektemir tumani", Yangihayot: "Yangihayot tumani",
   },
+  en: {
+    Chilonzor: "Chilanzar District", Yunusobod: "Yunusabad District", "Mirzo Ulugbek": "Mirzo Ulugbek District", Yakkasaroy: "Yakkasaray District",
+    Shayhontohur: "Shaykhantakhur District", Mirobod: "Mirabad District", Olmazor: "Almazar District", Sergeli: "Sergeli District",
+    Yashnobod: "Yashnabad District", Uchtepa: "Uchtepa District", Bektemir: "Bektemir District", Yangihayot: "Yangihayot District",
+  },
 };
 
 /** «а теперь подберите места в Юнусабаде», «найдите место», «joy tanlab bering» — человек хочет подбор, а не свой адрес. */
-export const PICK_INTENT_RE = /подбер|подобрать|подобрал|найди\p{L}*\s+(?:мне\s+)?(?:мест|точк|помещени)|поищ\p{L}*\s+(?:мне\s+)?(?:мест|точк)|joy\s+(?:tanlab|top)|tanlab\s+ber|joy\s+qidir/iu;
+export const PICK_INTENT_RE = /подбер|подобрать|подобрал|найди\p{L}*\s+(?:мне\s+)?(?:мест|точк|помещени)|поищ\p{L}*\s+(?:мне\s+)?(?:мест|точк)|joy\s+(?:tanlab|top)|tanlab\s+ber|joy\s+qidir|(?:find|pick|suggest|choose)\s+(?:me\s+)?(?:a\s+|the\s+|some\s+)?(?:best\s+)?(?:places?|spots?|locations?)/iu;
 /** «можно перенести замер на 26 декабря?», «сдвинуть замер» — перенос даты замера. */
-export const RESCHEDULE_RE = /перенес|перенест|перенос|сдвин|сдвиг|другую\s+дату|другой\s+день|ko'chir|boshqa\s+sana/iu;
+export const RESCHEDULE_RE = /перенес|перенест|перенос|сдвин|сдвиг|другую\s+дату|другой\s+день|ko'chir|boshqa\s+sana|reschedul|postpone|another\s+(?:date|day)|change\s+the\s+date/iu;
 /** «сколько стоит замер», «цена замера», «o'lchov narxi». */
-export const PRICE_RE = /сколько\s+стоит|стоимост|цен[аыу]|прайс|тариф|почём|почем|narx|qancha\s+turadi|necha\s+pul/iu;
+export const PRICE_RE = /сколько\s+стоит|стоимост|цен[аыу]|прайс|тариф|почём|почем|narx|qancha\s+turadi|necha\s+pul|how\s+much\s+(?:is|does|do|for)|price|cost/iu;
 /** «продлевать?», «продлить замер», «uzaytirish». */
-export const EXTEND_RE = /продл|uzayt/iu;
+export const EXTEND_RE = /продл|uzayt|extend/iu;
 /** «замер на 1 день», «на один день», «на сутки». */
-export const ONE_DAY_RE = /(?:^|[^\d])(?:1|один|одн\p{L}*)\s*(?:день|дня|сутк\p{L}*)|на\s+сутки|на\s+день|bir\s+kun|1\s+kun/iu;
+export const ONE_DAY_RE = /(?:^|[^\d])(?:1|один|одн\p{L}*)\s*(?:день|дня|сутк\p{L}*)|на\s+сутки|на\s+день|bir\s+kun|1\s+kun|(?:^|\D)(?:1|one|single)[\s-]day/iu;
 /** Другие города Узбекистана: считаем только Ташкент. «ТЦ Самарканд Дарвоза» — ориентир в Ташкенте, не город. */
-export const OTHER_CITY_RE = /самарканд(?!\p{L}*\s+дарвоз)|samarqand(?!\s+darvoz)|бухар|buxoro|андижан|andijon|наманган|namangan|ферган|farg'on|нукус|nukus|карши|qarshi|термез|termiz|ургенч|urganch|навои(?!\p{L}*\s+(?:улиц|ko'ch|кўч|проспект))|джизак|jizzax|гулистан|guliston|коканд|qo'qon/iu;
+export const OTHER_CITY_RE = /самарканд(?!\p{L}*\s+дарвоз)|samar[qk]and(?!\s+darv)|бухар|buxoro|bukhara|андижан|andijon|наманган|namangan|ферган|farg'on|fergana|нукус|nukus|карши|qarshi|термез|termiz|ургенч|urganch|навои(?!\p{L}*\s+(?:улиц|ko'ch|кўч|проспект))|джизак|jizzax|гулистан|guliston|коканд|qo'qon/iu;
 /** Часы, о которых спрашивают в чате места: окно почасового ряда (07:00 = индекс 0). */
-export const HOUR_WINDOWS: { re: RegExp; from: number; to: number; ru: string; uz: string }[] = [
-  { re: /обед|tushlik/iu, from: 12, to: 14, ru: "в обед (12:00–14:00)", uz: "tushlikda (12:00–14:00)" },
-  { re: /утр|ertalab/iu, from: 7, to: 11, ru: "утром (07:00–11:00)", uz: "ertalab (07:00–11:00)" },
-  { re: /вечер|kechqurun|kechki/iu, from: 18, to: 21, ru: "вечером (18:00–21:00)", uz: "kechqurun (18:00–21:00)" },
+export const HOUR_WINDOWS: { re: RegExp; from: number; to: number; ru: string; uz: string; en: string }[] = [
+  { re: /обед|tushlik|lunch/iu, from: 12, to: 14, ru: "в обед (12:00–14:00)", uz: "tushlikda (12:00–14:00)", en: "at lunch (12:00–14:00)" },
+  { re: /утр|ertalab|morning/iu, from: 7, to: 11, ru: "утром (07:00–11:00)", uz: "ertalab (07:00–11:00)", en: "in the morning (07:00–11:00)" },
+  { re: /вечер|kechqurun|kechki|evening/iu, from: 18, to: 21, ru: "вечером (18:00–21:00)", uz: "kechqurun (18:00–21:00)", en: "in the evening (18:00–21:00)" },
 ];

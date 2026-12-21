@@ -41,7 +41,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
   const locale = useLocale();
   const toast = useToast();
   const dictation = useDictation(
-    locale === "uz" ? "uz-UZ" : "ru-RU",
+    locale === "uz" ? "uz-UZ" : locale === "en" ? "en-US" : "ru-RU",
     (text) => set(value.trim() ? `${value.trim()} ${text}` : text),
     (e) => toast.show({ message: t(e === "denied" ? "shell.composer.micDenied" : "shell.composer.micFailed") }),
   );

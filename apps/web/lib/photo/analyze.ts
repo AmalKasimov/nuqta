@@ -1,6 +1,6 @@
 // Фото помещения → разбор словами (Claude Sonnet, vision). Цифр модель не даёт: числа у нас только из данных с источником.
 import { PhotoRequest, type Lang } from "@nuqta/contracts";
-import { apiError } from "@/lib/http";
+import { apiError, langOf } from "@/lib/http";
 import {
   clientIpKey, PHOTO_TOKEN_RESERVE, sessionCookie, sessionFromCookie, WRITE_LIMITS, type RateLimiter, type TokenBudget,
 } from "@/lib/rate-limit";
@@ -24,6 +24,15 @@ const SYSTEM: Record<Lang, string> = {
 Faqat suratda ko'rinayotganini qisqa, 4–6 band ro'yxat («- ») bilan yozing: kirish va fasad, holati, atrofda nima bor, suratdagi odamlar (sanamasdan, so'z bilan), ko'rishda nimani aniqlash kerak.
 Hech qanday raqam, narx, daromad prognozi va ball yo'q. Manzilni taxmin qilmang. Suratda joy ham, ko'cha ham bo'lmasa — bir jumla bilan ayting.
 Oxirida bitta jumla: bitta suratdan odamlar oqimini baholab bo'lmaydi, buning uchun — kamera bilan o'lchov.`,
+  en: `You help small businesses in Tashkent assess premises from a photo before renting.
+Describe only what is visible, briefly, as 4–6 points in a "- " list:
+- entrance and facade: whether it opens onto the street, steps, width, shop window, room for a sign;
+- condition of the premises or building;
+- surroundings: shops, stops, parking, pavement;
+- people in the photo: whether there are passers-by and where they are heading, in words, without counts or percentages;
+- what to clarify at the viewing.
+No numbers, prices, revenue forecasts or scores. Do not guess the address. If the photo shows neither premises nor a street, say so in one sentence.
+End with one sentence: foot traffic cannot be judged from a single photo, a camera measurement is needed for that. Answer in English.`,
 };
 
 export type PhotoDeps = { llm: LlmClient | null; limiter?: RateLimiter; budget?: TokenBudget; timeoutMs?: number };
@@ -43,7 +52,7 @@ export function validImage(image: string, mediaType: PhotoRequest["mediaType"]):
 
 export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Response> {
   const raw: unknown = await req.json().catch(() => null);
-  const lang: Lang = (raw as { lang?: unknown } | null)?.lang === "uz" ? "uz" : "ru";
+  const lang: Lang = langOf(null, raw);
   const parsed = PhotoRequest.safeParse(raw);
   if (!parsed.success || !validImage(parsed.data.image, parsed.data.mediaType)) return apiError("bad_image", lang);
   if (!deps.llm) return apiError("no_model", lang);
@@ -72,7 +81,7 @@ export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Respon
     reserved = PHOTO_TOKEN_RESERVE;
   }
   const { image, mediaType, format } = parsed.data;
-  const ask = format ? `${lang === "uz" ? "Biznes" : "Бизнес"}: ${STRINGS[lang].formats[format]}.` : "";
+  const ask = format ? `${lang === "uz" ? "Biznes" : lang === "en" ? "Business" : "Бизнес"}: ${STRINGS[lang].formats[format]}.` : "";
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), deps.timeoutMs ?? 45_000);
@@ -83,7 +92,7 @@ export async function handlePhoto(req: Request, deps: PhotoDeps): Promise<Respon
           system: SYSTEM[lang],
           messages: [{ role: "user", content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
-            { type: "text", text: `${ask} ${lang === "uz" ? "Bu joyni ko'rib chiqing." : "Разбери это место."}`.trim() },
+            { type: "text", text: `${ask} ${lang === "uz" ? "Bu joyni ko'rib chiqing." : lang === "en" ? "Review this place." : "Разбери это место."}`.trim() },
           ] }],
         },
         { signal: ctrl.signal },

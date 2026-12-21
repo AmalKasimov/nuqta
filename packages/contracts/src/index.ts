@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 // ---------- Общее ----------
-export const Lang = z.enum(["ru", "uz"]);
+export const Lang = z.enum(["ru", "uz", "en"]);
 export type Lang = z.infer<typeof Lang>;
 
 export const SourceRef = z.object({ id: z.string().min(1), name: z.string().min(1), asOf: z.string().min(1) });

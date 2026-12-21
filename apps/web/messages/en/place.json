@@ -1,0 +1,125 @@
+{
+  "place": {
+    "back": "Back",
+    "score": "Score {n} of 100",
+    "scoreShort": "score {n} of 100",
+    "outOf": "{n} of 100",
+    "meters": "{n} m",
+    "source": "{name} · {date}",
+    "demo": "demo",
+    "format": {
+      "coffee": "Coffee shop",
+      "lavash": "Fast food",
+      "pharmacy": "Pharmacy",
+      "minimarket": "Minimarket"
+    },
+    "state": {
+      "error": "Could not load",
+      "offline": "No connection. Check your internet",
+      "retry": "Retry",
+      "notFound": "We could not find this record",
+      "home": "Go to home"
+    },
+    "map": {
+      "title": "Places on the map",
+      "filters": "Place filter",
+      "all": "All",
+      "empty": "No places for the map. Start with a search",
+      "pinsFailed": "Some places did not load: {n}",
+      "grid": "Score grid",
+      "home": "To search"
+    },
+    "sheet": {
+      "components": "What makes up the score",
+      "ask": "Ask about this place",
+      "order": "Order a measurement",
+      "checkFlow": "Check foot traffic with a camera",
+      "more": "Details",
+      "list": "Nearby",
+      "yandex": "Yandex Maps ↗",
+      "zone": "The circle is {d} m around the point, and the facts are counted inside it. This is an area, not specific premises: look for vacant ground floors along the streets near the mark",
+      "zoneShort": "The {d} m circle around the point is an area, not specific premises"
+    },
+    "order": {
+      "title": "Camera measurement",
+      "question": "How many days to measure?",
+      "recommended": "Recommended",
+      "start": "When to start",
+      "tomorrow": "Tomorrow",
+      "dayAfter": "Day after tomorrow",
+      "monday": "From Monday",
+      "note": "A tripod at the door. We do not store video, only counts",
+      "gives": "What you get",
+      "submit": "Order a measurement · {price}",
+      "submitPlain": "Order a measurement",
+      "failed": "The order did not go through",
+      "doneTitle": "Measurement ordered",
+      "doneText": "{label}, starts {date}",
+      "open": "Open measurement",
+      "simulate": "Skip to the finished result",
+      "simulateHint": "Demo: we will show a synthetic result right away",
+      "empty": "Measurement is not available for this place yet"
+    },
+    "passport": {
+      "title": "Premises passport",
+      "share": "Share",
+      "shareFull": "Share passport",
+      "copied": "Link copied",
+      "copyFailed": "Clipboard is unavailable, the link is below",
+      "area": "{n} m²",
+      "freeFrom": "available from {date}",
+      "flow": "Foot traffic at the door",
+      "measured": "Measured by camera",
+      "flowAria": "Foot traffic by hour, weekdays",
+      "facts": "What is around",
+      "fits": "Who it suits",
+      "requests": "Tenant requests",
+      "newCount": "{n} new",
+      "noRequests": "No requests yet",
+      "status": {
+        "new": "new",
+        "in_progress": "in progress",
+        "closed": "closed"
+      },
+      "public": "Public passport",
+      "onMap": "On the map",
+      "new": {
+        "title": "New passport",
+        "lead": "Describe the premises and we will work out who it suits, using open data",
+        "address": "Address",
+        "addressPh": "Street and building",
+        "addressHint": "Pick an address from the suggestions so we can find the point on the map",
+        "area": "Area, m²",
+        "areaPh": "For example, 48",
+        "free": "Available from",
+        "submit": "Create passport",
+        "failed": "Passport was not created",
+        "noPoint": "No point selected: the passport will contain only your details",
+        "invalidArea": "Enter an area greater than zero"
+      },
+      "copyManual": "Copy the link manually:"
+    },
+    "jargon": {
+      "pyatak": {
+        "from": "",
+        "to": ""
+      },
+      "strong": {
+        "from": "",
+        "to": ""
+      },
+      "weak": {
+        "from": "",
+        "to": ""
+      },
+      "word": {
+        "from": "",
+        "to": ""
+      },
+      "street": {
+        "from": "",
+        "to": ""
+      }
+    }
+  }
+}

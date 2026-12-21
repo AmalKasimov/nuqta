@@ -42,7 +42,7 @@ export const passportKatortolRecord = PassportRecord.parse(passportJson);
 
 /** Источник «данные арендодателя»: непрозрачный id, без владельца и сессии (аудит 20.12, п. 1: id утекал в публичный паспорт). */
 export const LANDLORD_SOURCE_ID = "landlord";
-const LANDLORD = { ru: { name: "Данные арендодателя", area: "Площадь", unit: "м²" }, uz: { name: "Ijaraga beruvchi ma'lumotlari", area: "Maydon", unit: "m²" } } as const;
+const LANDLORD = { ru: { name: "Данные арендодателя", area: "Площадь", unit: "м²" }, uz: { name: "Ijaraga beruvchi ma'lumotlari", area: "Maydon", unit: "m²" }, en: { name: "Landlord's data", area: "Area", unit: "m²" } } as const;
 
 /** Рендер паспорта на языке lang (без замера — его подставляет адаптер). */
 export function renderPassport(r: PassportRecord, lang: Lang = "ru"): Omit<PassportDetail, "measurement"> {

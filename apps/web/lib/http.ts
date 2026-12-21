@@ -52,6 +52,20 @@ const MESSAGES: Record<Lang, Record<ApiErrorCode, (v: Vars) => string>> = {
     no_model: () => "Suratni tahlil qilish Claude ulanganda ishlaydi. Hozir demo rejim — manzilni yuboring, joyni ma'lumotlar bo'yicha hisoblayman.",
     photo_failed: () => "Suratni tahlil qilib bo'lmadi. Yana urinib ko'ring yoki boshqa surat yuboring.",
   },
+  en: {
+    bad_request: () => "Could not read the request. Check the details and try again.",
+    bad_date: () => "This date does not exist or has passed. Choose a start date from today onwards.",
+    min_days: (v) => `The minimum measurement is ${v.days ?? 3} days: installing and removing the camera costs money.`,
+    not_found: () => "Not found. The link may be out of date.",
+    rate_limited: (v) => `Too many requests in a row. Try again in ${v.min ?? 1} min.`,
+    not_configured: () => "The service is temporarily unavailable.",
+    internal: () => "Something went wrong. Try again.",
+    unsupported_media_type: () => "The request must be in JSON format.",
+    too_large: () => "The request is too large.",
+    bad_image: () => "Could not read the photo. Use JPG, PNG or WebP up to 4 MB.",
+    no_model: () => "Photo review works when Claude is connected. This is demo mode: send an address and I will score the place from the data.",
+    photo_failed: () => "Could not review the photo. Try again or send another picture.",
+  },
 };
 
 export function apiMessage(code: ApiErrorCode, lang: Lang = "ru", vars: Vars = {}): string {
@@ -65,9 +79,10 @@ export function apiError(code: ApiErrorCode, lang: Lang = "ru", vars: Vars = {},
 /** Язык ответа об ошибке: `lang` из тела или `?lang=`; не разобрали — ru. Никогда не бросает. */
 export function langOf(req?: Request | null, body?: unknown): Lang {
   const fromBody = body && typeof body === "object" ? (body as { lang?: unknown }).lang : undefined;
-  if (fromBody === "uz" || fromBody === "ru") return fromBody;
+  if (fromBody === "uz" || fromBody === "ru" || fromBody === "en") return fromBody;
   try {
-    return req && new URL(req.url).searchParams.get("lang") === "uz" ? "uz" : "ru";
+    const q = req && new URL(req.url).searchParams.get("lang");
+    return q === "uz" || q === "en" ? q : "ru";
   } catch {
     return "ru";
   }

@@ -1,0 +1,199 @@
+{
+  "chat": {
+    "examples": {
+      "label": "Example requests",
+      "pick1": "Coffee shop in Chilanzar",
+      "pick2": "Pharmacy in Yunusabad",
+      "pick3": "Minimarket, suggest a district",
+      "pick4": "Fast food near the metro"
+    },
+    "composer": {
+      "free": "Or in your own words…",
+      "afterResult": "Ask about the area…",
+      "place": "Ask about this place…"
+    },
+    "progress": "{filled} of {total} answered",
+    "stop": "Enough, show me",
+    "you": "You",
+    "bot": "Nuqta",
+    "typing": "Typing…",
+    "demo": "demo",
+    "analyze": {
+      "title": "Checking the area data…",
+      "step1": "Population and buildings",
+      "step2": "Cafes and competitors nearby",
+      "step3": "Scoring places",
+      "done": "done"
+    },
+    "score": "Score {n} of 100",
+    "city": "Tashkent",
+    "district": {
+      "Bektemir": "Bektemir District",
+      "Chilonzor": "Chilanzar District",
+      "Mirobod": "Mirabad District",
+      "Mirzo Ulugbek": "Mirzo Ulugbek District",
+      "Olmazor": "Almazar District",
+      "Sergeli": "Sergeli District",
+      "Shayhontohur": "Shaykhantakhur District",
+      "Uchtepa": "Uchtepa District",
+      "Yakkasaroy": "Yakkasaray District",
+      "Yashnobod": "Yashnabad District",
+      "Yangihayot": "Yangihayot District",
+      "Yunusobod": "Yunusabad District",
+      "Yangi Toshkent": "New Tashkent"
+    },
+    "format": {
+      "coffee": "Coffee shop",
+      "lavash": "Fast food",
+      "pharmacy": "Pharmacy",
+      "minimarket": "Minimarket",
+      "other": "Other"
+    },
+    "parsed": {
+      "title": "Here is what I understood",
+      "format": "Business",
+      "districts": "District",
+      "budget_usd": "Budget",
+      "rent_max_usd": "Rent",
+      "hours": "Hours",
+      "seating": "Seating",
+      "rentMax": "up to ${n}",
+      "budget": "${n}",
+      "edit": "Change: {field}"
+    },
+    "hours": {
+      "morning": "Morning",
+      "day": "Daytime",
+      "evening": "Evening",
+      "24h": "24 hours"
+    },
+    "shortlist": {
+      "title": "Best places",
+      "map": "Show on map",
+      "mapLabel": "Map of shortlisted places",
+      "open": "Open {title}",
+      "band": {
+        "strong": "Strong place",
+        "ok": "Worth a camera check",
+        "weak": "Weak place",
+        "risky": "Risky: many competitors"
+      },
+      "of100": "of 100",
+      "best": "Best",
+      "scoreLabel": "Score",
+      "bestBand": "Best option · {band}",
+      "bandLower": {
+        "strong": "strong place",
+        "ok": "worth a camera check",
+        "weak": "weak place",
+        "risky": "risky, many competitors"
+      }
+    },
+    "place": {
+      "fits": "Best suited for",
+      "ask": "Ask about this place",
+      "sources": "Sources",
+      "mapLabel": "Place on the map",
+      "moreFacts": "More facts: {n}",
+      "lessFacts": "Show less"
+    },
+    "action": {
+      "offer_measure": "Check foot traffic with a camera",
+      "order_measure": "Order a measurement",
+      "compare": "Compare with others",
+      "open_map": "Details",
+      "open_place": "Open place",
+      "open_measurement": "Measurement details",
+      "share_passport": "Open passport",
+      "simulate_measure": "Skip to the result (demo)",
+      "show_results": "Enough, show me",
+      "edit_field": "Change",
+      "answer": "Answer"
+    },
+    "offer": {
+      "title": "Camera measurement at the door",
+      "choose": "Choose: {label}",
+      "order": "Open order",
+      "recommended": "Recommended"
+    },
+    "measure": {
+      "peak": "peak {v}",
+      "chart": "Foot traffic by hour",
+      "open": "Measurement details"
+    },
+    "passport": {
+      "area": "{n} m²",
+      "areaLabel": "Area",
+      "freeFrom": "Available from",
+      "open": "Open passport"
+    },
+    "error": {
+      "generic": "Could not get an answer",
+      "offline": "No connection. Check your internet",
+      "retryIn": "Retry in {s} s",
+      "stream": "The answer was cut off"
+    },
+    "thread": {
+      "back": "Back",
+      "empty": "Ask anything about this place. I will answer from the data.",
+      "q1": "How is the foot traffic?",
+      "q2": "What about weekends?",
+      "q3": "Is it worth renting?",
+      "q4": "How many competitors are nearby?",
+      "status": {
+        "scheduled": "Measurement scheduled",
+        "running": "Camera is running",
+        "done": "Measurement ready",
+        "offline": "Camera is offline"
+      },
+      "notFound": "Chat not found",
+      "summary": {
+        "label": "Place summary",
+        "openMeasure": "Measurement result",
+        "order": "Check foot traffic with a camera",
+        "of100": "{n} of 100",
+        "rentHint": "Based on OLX listings: asking prices, not deals"
+      },
+      "day": "day {day} of {days}"
+    },
+    "suggest": {
+      "label": "Address suggestions",
+      "empty": "Address not found. Check the street and building"
+    },
+    "attach": {
+      "label": "Attach",
+      "geo": "Send my location",
+      "geoSub": "I will check the spot where you are standing",
+      "photo": "Photo of the premises",
+      "photoSub": "I will review the entrance and surroundings",
+      "wait": "One moment…",
+      "photoCaption": "Photo of the premises",
+      "geoDenied": "No location access. Allow it in your browser settings or type an address.",
+      "geoFailed": "Could not get your location. Type an address.",
+      "geoHere": "My location",
+      "photoFailed": "Could not send the photo."
+    },
+    "profile": {
+      "label": "Business profile",
+      "assumed": "assumption",
+      "checks": "What the camera will check",
+      "order": "Choose a measurement",
+      "edit": "Edit profile"
+    },
+    "districtShort": {
+      "Bektemir": "Bektemir",
+      "Chilonzor": "Chilanzar",
+      "Mirobod": "Mirabad",
+      "Mirzo Ulugbek": "Mirzo Ulugbek",
+      "Olmazor": "Almazar",
+      "Sergeli": "Sergeli",
+      "Shayhontohur": "Shaykhantakhur",
+      "Uchtepa": "Uchtepa",
+      "Yakkasaroy": "Yakkasaray",
+      "Yashnobod": "Yashnabad",
+      "Yangihayot": "Yangihayot",
+      "Yunusobod": "Yunusabad",
+      "Yangi Toshkent": "New Tashkent"
+    }
+  }
+}

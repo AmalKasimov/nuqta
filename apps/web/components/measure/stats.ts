@@ -1,3 +1,4 @@
+import type { Locale } from "@nuqta/ui-kit";
 // Чистые расчёты по данным замера (MeasurementDetail): пик, тихий час, сравнение серий, форматирование Fact.
 // Ничего не придумывают — только из массивов и фактов API.
 import type { Fact, MeasurementDetail } from "@nuqta/contracts";
@@ -59,19 +60,20 @@ export function topBy<T>(xs: T[], share: (x: T) => number): T | null {
 export const pct = (share: number) => Math.round(share * 100);
 
 /** Число для показа: целые с узким пробелом, дробные — с запятой. */
-export function formatNumber(n: number, locale: "ru" | "uz" = "ru"): string {
+export function formatNumber(n: number, locale: Locale = "ru"): string {
   if (Number.isInteger(n)) return formatInt(n, locale);
+  if (locale === "en") return n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
   return n.toLocaleString(locale === "uz" ? "uz-Latn-UZ" : "ru-RU", { maximumFractionDigits: 2 }).replace(".", ",");
 }
 
 /** Значение факта: «≈9 840», «14%», «18–19». Единица — отдельно (factUnit), чтобы верстать её мельче. */
-export function factValue(f: Fact, locale: "ru" | "uz" = "ru"): string {
+export function factValue(f: Fact, locale: Locale = "ru"): string {
   const v = typeof f.value === "number" ? formatNumber(f.value, locale) : f.value;
   const approx = f.approx && typeof f.value === "number" ? "≈" : "";
   return f.unit === "%" ? `${approx}${v}%` : `${approx}${v}`;
 }
 export const factUnit = (f: Fact) => (f.unit && f.unit !== "%" ? f.unit : "");
-export const factText = (f: Fact, locale: "ru" | "uz" = "ru") => [factValue(f, locale), factUnit(f)].filter(Boolean).join(" ");
+export const factText = (f: Fact, locale: Locale = "ru") => [factValue(f, locale), factUnit(f)].filter(Boolean).join(" ");
 export const factMissing = (f: Fact | undefined) => !f || f.value === "—";
 
 /** День замера по дате начала: «день 2 из 7». Не меньше 1 и не больше days. */

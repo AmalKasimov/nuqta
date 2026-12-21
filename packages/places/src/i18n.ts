@@ -18,9 +18,15 @@ export const DISTRICT_NAMES: Record<string, { ru: string; ruArea: string; uz: st
   Yangihayot: { ru: "Янгихаёт", ruArea: "Янгихаётский р-н", uz: "Yangihayot" },
   "Yangi Toshkent": { ru: "Янги Ташкент", ruArea: "Янги Ташкент", uz: "Yangi Toshkent" },
 };
-export const districtName = (d: string, lang: Lang) => DISTRICT_NAMES[d]?.[lang] ?? d;
+/** Английские названия районов: принятая латиница, а не узбекская орфография. */
+const DISTRICT_EN: Record<string, string> = {
+  Chilonzor: "Chilanzar", Yunusobod: "Yunusabad", "Mirzo Ulugbek": "Mirzo Ulugbek", Yakkasaroy: "Yakkasaray", Shayhontohur: "Shaykhantakhur", Mirobod: "Mirabad",
+  Olmazor: "Almazar", Sergeli: "Sergeli", Yashnobod: "Yashnabad", Uchtepa: "Uchtepa", Bektemir: "Bektemir", Yangihayot: "Yangihayot", "Yangi Toshkent": "New Tashkent",
+};
+export const districtName = (d: string, lang: Lang) => (lang === "en" ? DISTRICT_EN[d] : DISTRICT_NAMES[d]?.[lang]) ?? d;
 /** Строка района: «Чиланзарский р-н, Ташкент» / «Chilonzor tumani, Toshkent». */
-export const areaLine = (d: string, lang: Lang) => PLACE_DICT[lang].areaLine(lang === "ru" ? (DISTRICT_NAMES[d]?.ruArea ?? d) : districtName(d, lang));
+export const areaLine = (d: string, lang: Lang) => PLACE_DICT[lang].areaLine(
+  lang === "ru" ? (DISTRICT_NAMES[d]?.ruArea ?? d) : lang === "en" && d in DISTRICT_EN && d !== "Yangi Toshkent" ? `${districtName(d, lang)} District` : districtName(d, lang));
 
 // ---------- Вид названий из данных (перенесено из apps/web/components/place/labels.ts, QA 20.12, п. 9) ----------
 
@@ -55,11 +61,34 @@ export function toUzLatin(s: string): string {
   return out;
 }
 
+const EN_LATIN: Record<string, string> = { ж: "zh", х: "kh", ъ: "", ў: "o", қ: "k", ғ: "g" };
+/** Частые родовые слова в названиях точек: остальное — транслитом. */
+const EN_WORDS: [RegExp, string][] = [
+  [/частная клиника/giu, "private clinic"], [/стоматологическая клиника/giu, "dental clinic"], [/торговый центр/giu, "shopping centre"], [/бизнес[- ]центр/giu, "business centre"],
+  [/(?<!\p{L})трц(?!\p{L})|(?<!\p{L})тц(?!\p{L})/giu, "mall"], [/(?<!\p{L})бц(?!\p{L})/giu, "business centre"], [/поликлиника/giu, "clinic"], [/клиника/giu, "clinic"], [/больница/giu, "hospital"],
+  [/детский сад/giu, "kindergarten"], [/школа/giu, "school"], [/университет/giu, "university"], [/институт/giu, "institute"], [/колледж/giu, "college"], [/лицей/giu, "lyceum"],
+  [/рынок|базар/giu, "market"], [/гостиница|отель/giu, "hotel"], [/банк/giu, "bank"], [/метро/giu, "metro"], [/вокзал/giu, "station"], [/аптека/giu, "pharmacy"], [/стоматология/giu, "dentistry"],
+];
+/** Кириллица → английское чтение: родовые слова переводим, имена транслитерируем. */
+export function toEnglish(s: string): string {
+  const words = EN_WORDS.reduce((x, [re, to]) => x.replace(re, to), s);
+  const swapped = [...words].map((ch) => {
+    const r = EN_LATIN[ch.toLowerCase()];
+    return r === undefined ? ch : ch === ch.toLowerCase() || !r ? r : r[0]!.toUpperCase() + r.slice(1);
+  }).join("");
+  const out = toUzLatin(swapped).replace(/ʼ/g, "");
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
 /** Ориентир для заголовка на языке lang. Данные Overture дают одно название без вариантов по языкам, поэтому:
  * uz — скобки с кириллицей убираем («Turon Bank (ЦРУ)» → «Turon Bank»), остальную кириллицу — в латиницу, тутук ʻ;
  * ru — скобки с латиницей при русском названии убираем, русское название в именительном падеже — в кавычки «…» после «у». */
 export function landmarkText(name: string, lang: Lang): string {
   const strip = (re: RegExp) => name.replace(/\s*\(([^)]*)\)/g, (m, inner: string) => (re.test(inner) ? "" : m)).replace(/\s{2,}/g, " ").trim();
+  if (lang === "en") {
+    const s = strip(CYR) || name;
+    return CYR.test(s) ? toEnglish(s) : s;
+  }
   if (lang === "uz") {
     const s = strip(CYR) || name;
     return uzApostrophe(CYR.test(s) ? toUzLatin(s) : s);
@@ -270,8 +299,73 @@ const UZ: Dict = {
   scoreLabel: "Baho",
 };
 
+const EN: Dict = {
+  near: (d, l) => `${d}, near ${l}`,
+  farFrom: (d, l, m) => `${d}, ${m} m from ${l}`,
+  quarter: (d) => `${d}, block centre`,
+  areaLine: (d) => `${d}, Tashkent`,
+  formatNoun: { coffee: "coffee shop", lavash: "fast food", pharmacy: "pharmacy", minimarket: "minimarket" },
+  formatGen: { coffee: "a coffee shop", lavash: "fast food", pharmacy: "a pharmacy", minimarket: "a minimarket" },
+  components: { resident: "Residents nearby", daytime: "Daytime traffic", pyatak: "Food spots nearby", wealth: "Spending power", momentum: "District growth", competition: "Few competitors" },
+  clusterComponent: "Cluster of similar places",
+  sections: { people: "People nearby", nearby: "What is nearby", demand: "Who brings customers", money: "Money", district: "District", rent: "Rent", sources: "Sources" },
+  f: {
+    residents: "Residents within 500 m", women: "Women", youth: "Young people 15–24", buildings: "Buildings in the 500 m block", apartments: "Apartment blocks in the block",
+    food: "Food spots within 500 m",
+    competitors300: (f) => `Competitors (${EN.formatNoun[f]}) within 300 m`, competitors500: (f) => `Competitors (${EN.formatNoun[f]}) within 500 m`, cluster500: (f) => `Similar places (${EN.formatNoun[f]}) within 500 m`,
+    atms: "ATMs within 500 m", cameras: "Police cameras within 500 m",
+    wage: "Average small-business wage in the district", districtPop: "District population", tradeGrowth: "Growth in retail businesses over a year", newMsb: "New small businesses per 1000 residents",
+    rentMedian: "Median rent within 1 km", rentListings: "Rental listings within 1 km", rentUnknown: "No rent data", rentListing: "Premises for rent", areaM2: "Area",
+    rentDistrict: "Rent rate, district median",
+    competitorsRing: (f, m) => `Competitors (${EN.formatNoun[f]}) up to ${m} m, including neighbouring blocks`,
+    weightedNeighbours: (f, cluster) => `Index: ${cluster ? "similar places" : "competitors"} (${EN.formatNoun[f]}) nearby, distance-weighted as in the score`,
+    anchorsTotal: "Places that bring customers within 1 km",
+    anchorGroup: { office: "Offices and institutions within 1 km", study: "Universities, colleges and schools within 1 km", medical: "Hospitals and clinics within 1 km", transit: "Stations and transport within 1 km", mall: "Shopping malls within 1 km", market: "Markets within 1 km", other: "Banks, hotels and sports within 1 km" },
+  },
+  noData: "no data",
+  anchorKind: { office: "office", study: "education", medical: "medical", transit: "transport", mall: "mall", market: "market", other: "nearby" },
+  units: { people: "people", pct: "%", wage: "m UZS/month", usdMonth: "$/month", m2: "m²", pcs: "" },
+  tags: {
+    manyCompetitors: "many competitors", fewCompetitors: "few competitors", noCompetitors: "no competitors",
+    aboveDistrict: "above the district average", belowDistrict: "below the district average", atDistrict: "around the district average",
+    strongCluster: "many food spots nearby", weakCluster: "few food spots nearby", approxCoords: "listing coordinates are approximate",
+    clusterWeak: (n) => (n === 0 ? "no neighbours, no cluster" : "few, the cluster is weak"), clusterGood: "there is a cluster, people come here", clusterSaturated: "many, the market is saturated", shareDemand: "many, they share demand",
+    clusterMid: (sat) => (sat ? "many, the market is close to saturation" : "a small cluster"), rivalMid: "competitors at the city average",
+    thinData: "little data on competitors",
+    demandStrong: (f) => `daytime customers for ${EN.formatGen[f]}`, demandWeak: "few reasons to come here in the daytime",
+    rentDistrictEstimate: "district estimate", fewListings: "too few for a local median",
+  },
+  verdict: {
+    strong: (f) => `Strong place for ${EN.formatGen[f]}`,
+    ok: (f) => `Decent place for ${EN.formatGen[f]}, worth checking with a camera`,
+    weak: (f) => `Weak place for ${EN.formatGen[f]}`,
+    risky: (f, n) => `${cap(EN.formatNoun[f])} is risky here: ${n} ${n === 1 ? "competitor" : "competitors"} nearby`,
+    noData: "Little data on this place: residents and nearby businesses are unknown, the score is tentative",
+  },
+  reason: {
+    top: (a, av, b, bv) => `${a} ${av} of 100, ${b.toLowerCase()} ${bv} of 100.`,
+    tie: (n) => `Same score as No. ${n}, but slightly lower in the exact calculation, so it ranks below.`,
+    tieDaytime: (n) => `Same score as No. ${n}, which has higher daytime traffic.`,
+    rentUnknown: "No rent data.",
+    rentEstimated: "Rent is a district estimate.",
+  },
+  rentCmp: {
+    districtMedian: (n) => `District median, ${n} listings`, cityMedian: (n) => `City median, ${n} listings`, near: (n) => `Nearby (1 km), ${n} listings`, unit: "$/m²/month",
+    cheaper: (p) => `Rent nearby is ${p}% cheaper than the district`, pricier: (p) => `Rent nearby is ${p}% higher than the district`, atMarket: "Rent nearby is at the district market level",
+    fewInDistrict: "few listings in the district",
+  },
+  sourceName: {
+    "olx-rent-snapshot": "based on OLX.uz listings, asking prices, not deals",
+    "overture-places": "Overture Maps, places", "overture-buildings": "Overture Maps, buildings", "egov-atm": "data.egov.uz, Central Bank ATMs",
+    "egov-mvd-cameras": "data.egov.uz, police cameras", "nuqta-dasymetric": "Nuqta population model (SIAT 246 × Overture buildings)", "meta-hrsl": "Meta HRSL, shares",
+    "siat-246": "SIAT, district population", "siat-2157": "SIAT, retail businesses", "egov-msb-wage": "data.egov.uz, small-business payroll 2-002-0055", "olx-rent": "OLX.uz, commercial property rent",
+    "nuqta-score": "Nuqta scoring on a 500 m grid",
+  },
+  scoreLabel: "Score",
+};
+
 function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export const PLACE_DICT: Record<Lang, Dict> = { ru: RU, uz: UZ };
+export const PLACE_DICT: Record<Lang, Dict> = { ru: RU, uz: UZ, en: EN };

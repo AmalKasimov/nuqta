@@ -94,7 +94,7 @@ export function AnalyticsScreen({ id, initialTab }: { id: string; initialTab: Ta
 }
 
 type Tile = { label: string; value: string; unit?: string } | null;
-const tileOf = (f: Fact | undefined, locale: "ru" | "uz"): Tile => (f && !factMissing(f) ? { label: f.label, value: factValue(f, locale), unit: factUnit(f) } : null);
+const tileOf = (f: Fact | undefined, locale: ReturnType<typeof useLocale>): Tile => (f && !factMissing(f) ? { label: f.label, value: factValue(f, locale), unit: factUnit(f) } : null);
 
 function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
   const t = useT();

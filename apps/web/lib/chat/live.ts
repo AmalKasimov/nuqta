@@ -137,7 +137,7 @@ export function composeLive(
   const cards = freshCards(p.cards, o.history, o.context);
   const confirm = orderText(p.orders, o.lang);
   if (p.text) {
-    const mentions = p.orders.every((x) => p.text.includes(x.startDate) || /заказ|оформ|buyurtma/i.test(p.text));
+    const mentions = p.orders.every((x) => p.text.includes(x.startDate) || /заказ|оформ|buyurtma|order/i.test(p.text));
     return { text: confirm && !mentions ? `${confirm} ${p.text}` : p.text, cards, fromModel: true };
   }
   const shown = cards.filter((c) => c.type !== "question");

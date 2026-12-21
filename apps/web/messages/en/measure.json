@@ -1,0 +1,122 @@
+{
+  "measure": {
+    "sidebar": {
+      "brand": "Nuqta",
+      "new": "New check",
+      "places": "My places",
+      "empty": "No places yet. Start with a new check.",
+      "error": "Could not load places",
+      "score": "Score {n} of 100",
+      "camera": {
+        "scheduled": "Camera · from {date}",
+        "running": "Camera · day {day} of {days}",
+        "done": "Measurement ready",
+        "offline": "Camera is offline"
+      },
+      "landlordTitle": "I rent out premises",
+      "landlordCta": "Create a premises passport",
+      "landlordOpen": "Open the premises passport",
+      "lang": "Language"
+    },
+    "days": {
+      "one": "{n} day",
+      "few": "{n} days",
+      "many": "{n} days"
+    },
+    "status": {
+      "scheduled": "scheduled",
+      "running": "in progress",
+      "done": "ready",
+      "offline": "camera is offline"
+    },
+    "back": "Back",
+    "demo": "demo",
+    "subtitle": "Measurement, {days} · {status}",
+    "segment": {
+      "label": "Days of the week",
+      "weekday": "Weekdays",
+      "weekend": "Weekends"
+    },
+    "perHour": "{n} per hour · {h}",
+    "hourlyAria": "People by hour, {segment}",
+    "noData": "No data",
+    "women": "{n}% women",
+    "womenShort": "women",
+    "menShort": "men",
+    "carsAria": "Car models",
+    "age": "Age",
+    "ageBand": "{band} years",
+    "ageLine": "{band} years: {n}%",
+    "toAnalytics": "Detailed analytics",
+    "ask": "Ask about the measurement",
+    "privacy": "Faces and number plates are not stored",
+    "calibration": "Checked against a manual count: {n}% error",
+    "pending": {
+      "scheduled": "The camera goes up on {date}. The result will appear after {days}.",
+      "running": "The camera is counting: day {day} of {days}.",
+      "offline": "The camera is offline. Data will appear when it is back.",
+      "simulate": "Skip to the result (demo)",
+      "simulateError": "Could not skip ahead"
+    },
+    "error": "Could not load the measurement",
+    "notFound": "Measurement not found",
+    "analytics": {
+      "title": "Analytics",
+      "subtitle": "{place} · measurement, {days}",
+      "tabsLabel": "Analytics sections",
+      "tabs": {
+        "flow": "Traffic",
+        "people": "People",
+        "cars": "Cars",
+        "time": "Time"
+      },
+      "flow": {
+        "weekdayStronger": "Weekdays are {n}% busier than weekends",
+        "weekendStronger": "Weekends are {n}% busier than weekdays",
+        "equal": "Weekdays and weekends are almost equal",
+        "chart": "People per hour",
+        "quiet": "Quiet hour",
+        "peakOnly": "Peak traffic {peak}"
+      },
+      "people": {
+        "headline": "{n}% women, most often aged {band}",
+        "headlineNoGender": "Most often aged {band}",
+        "chart": "Age of passers-by",
+        "women": "Women",
+        "men": "Men",
+        "topAge": "Largest group"
+      },
+      "cars": {
+        "headline": "{cars} cars a day, most often {model}",
+        "chart": "Car models",
+        "topModel": "Most common",
+        "top3": "Top three models"
+      },
+      "time": {
+        "headline": "Peak {peak}, quietest {quiet}",
+        "chart": "People per hour, weekdays",
+        "noDataHours": "Hours without data",
+        "cameraOk": "Camera uptime"
+      },
+      "noData": "No data for this section yet"
+    },
+    "live": {
+      "open": "Camera now",
+      "title": "Camera now",
+      "frameAria": "Camera frame diagram: people and cars without faces or plates, counting line in the middle",
+      "badge": "LIVE · anonymised",
+      "demoRecord": "demo recording",
+      "watermark": "Nuqta · order #{id} · {time}",
+      "noOrder": "demo",
+      "people": "People",
+      "cars": "Cars",
+      "counterNote": "crossed the counting line since you started watching",
+      "counterNoteStatic": "crossed the line in the demo recording ({n} s)",
+      "privacy": "Faces and plates are hidden on the camera. Video is not stored",
+      "demoNote": "Demo recording: movement is simulated, the counter counts line crossings of these boxes.",
+      "chart": "By hour · {segment}, measurement",
+      "loading": "Connecting to the camera…",
+      "error": "Could not load the camera recording"
+    }
+  }
+}

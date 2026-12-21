@@ -24,6 +24,6 @@ describe.each(modes)("POST /api/measurements/:id/simulate [%s]", (mode) => {
     const m = MeasurementDetail.parse(await res.json());
     expect(m).toMatchObject({ status: "done", demo: true, days: 3 });
     expect((await sim.POST(post({}, sid("someone-else")), ctx({ id: o.measurementId }))).status).toBe(404);
-    expect((await sim.POST(post({ lang: "en" }), ctx({ id: o.measurementId }))).status).toBe(400);
+    expect((await sim.POST(post({ lang: "de" }), ctx({ id: o.measurementId }))).status).toBe(400);
   });
 });

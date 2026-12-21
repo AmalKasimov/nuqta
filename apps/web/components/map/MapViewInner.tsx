@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import { useLocale, useReducedMotion, useT } from "@nuqta/ui-kit";
+import { toEnglish } from "@nuqta/places/i18n";
 import { Pin } from "./Pin";
 import type { MapViewProps } from "./MapView";
 
@@ -40,7 +41,13 @@ const MAJOR = ["metro", "tower", "airport", "rail", "square", "sight", "park"];
 const baseLabel = (locale: string) =>
   locale === "uz"
     ? ["coalesce", ["get", "name:uz"], ["get", "name:latin"], ["get", "name"]]
-    : ["coalesce", ["get", "name:ru"], ["get", "name:nonlatin"], ["get", "name"]];
+    : locale === "en"
+      ? ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]]
+      : ["coalesce", ["get", "name:ru"], ["get", "name:nonlatin"], ["get", "name"]];
+
+/** Ориентиры есть на ru и uz: для en — узбекская латиница с английским родовым словом («Chorsu market»). */
+const landmarkEn = (uz: string) => toEnglish(uz).replace(/[ʻʼ‘’`]/g, "'").replace(/\s+metrosi$/i, " metro").replace(/\s+bozori?$/i, " market").replace(/\s+(?:bog'i|parki)$/i, " park").replace(/\s+maydoni$/i, " square")
+  .replace(/\s+aeroporti$/i, " airport").replace(/\s+vokzali$/i, " station").replace(/\s+savdo markazi$/i, " mall").replace(/\s+teleminorasi$/i, " TV tower");
 
 /** Коробка пина для раскладки (px): «73 из 100» и кружок-номер; точка — низ пина. */
 const PIN_BOX = { w: 96, h: 34 };
@@ -181,7 +188,7 @@ export default function MapViewInner({ center, zoom = 14, pins = NO_PINS, select
         type: "FeatureCollection" as const,
         features: list.map((l) => ({
           type: "Feature" as const,
-          properties: { kind: l.kind, name: locale === "uz" ? l.uz : l.ru, major: MAJOR.includes(l.kind) ? 1 : 0 },
+          properties: { kind: l.kind, name: locale === "uz" ? l.uz : locale === "en" ? landmarkEn(l.uz) : l.ru, major: MAJOR.includes(l.kind) ? 1 : 0 },
           geometry: { type: "Point" as const, coordinates: [l.lon, l.lat] },
         })),
       };

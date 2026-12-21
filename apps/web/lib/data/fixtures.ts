@@ -2,7 +2,7 @@ import { salesBotOn, weekdaysOnly } from "@/lib/flags";
 // Адаптер DATA_SOURCE=fixtures: места и шорт-листы считает @nuqta/places из data/ (любой формат, район, адрес),
 // замеры — @nuqta/measure; состояние сессий (сохранённые места, заказы, паспорта) — в памяти процесса.
 import { randomUUID } from "node:crypto";
-import type { Format, MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
+import type { Format, Lang, MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
 import {
   DEMO_MEASUREMENTS, addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
@@ -38,7 +38,7 @@ export function createFixturesSource(): DataSource {
     return m;
   };
   const passports = new Map<string, fx.PassportRecord>([[fx.passportKatortolRecord.passportId, fx.passportKatortolRecord]]);
-  const renderPassport = (r: fx.PassportRecord, lang: "ru" | "uz") => ({
+  const renderPassport = (r: fx.PassportRecord, lang: Lang) => ({
     ...fx.renderPassport(r, lang),
     ...(r.measurementId ? { measurement: renderMeasurement(measurementData(r.measurementId), lang) } : {}),
   });

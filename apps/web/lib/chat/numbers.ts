@@ -1,9 +1,11 @@
 import { NUMBER_WORDS, THOUSAND_SUFFIX } from "./prompts/lexicon";
 // Проверка «каждая цифра есть в результатах инструментов».
-const NUM_RE = /\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
+/** Английская запись тысяч: «9,840». */
+const EN_THOUSANDS = /^[1-9]\d{0,2}(?:,\d{3})+$/;
+const NUM_RE = /[1-9]\d{0,2}(?:,\d{3})+(?![\d,])|\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
 
 export function extractNumbers(text: string): number[] {
-  return [...text.matchAll(NUM_RE)].map((m) => Number(m[0].replace(/[\s ]/g, "").replace(",", "."))).filter(Number.isFinite);
+  return [...text.matchAll(NUM_RE)].map((m) => Number(EN_THOUSANDS.test(m[0]) ? m[0].replace(/,/g, "") : m[0].replace(/[\s ]/g, "").replace(",", "."))).filter(Number.isFinite);
 }
 
 /** Шкала оценки: «оценка 73 из 100» — обязательный формат (CLAUDE.md), 100 — не цифра из данных, а сама шкала. */

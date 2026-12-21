@@ -98,7 +98,7 @@ const shortPlace = (displayName: string, lang: Lang = "ru") => displayName.split
   .map((x) => {
     const d = /tumani|район|district/i.test(x) ? detectDistricts(x)[0] : undefined;
     if (d) return DISTRICT_LABEL[lang][d] ?? x;
-    return lang === "ru" && /^(?:toshkent|tashkent)(?:\s+shahri)?$/i.test(x) ? "Ташкент" : x;
+    return lang === "ru" && /^(?:toshkent|tashkent)(?:\s+shahri)?$/i.test(x) ? "Ташкент" : lang === "en" && /^toshkent(?:\s+shahri)?$/i.test(x) ? "Tashkent" : x;
   }).join(", ");
 
 async function locate(slots: Slots, geocode?: Geocoder, lang: Lang = "ru"): Promise<{ slots: Slots; failed: boolean; found?: string; options?: string[] }> {
@@ -396,7 +396,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
     const district = known?.district ?? (where && ctx.geocode ? detectDistricts((await ctx.geocode(where).catch(() => null))?.district ?? "")[0] : undefined);
     if (district) {
       slots = { ...slots, area: [district] };
-      found = t(lang, "landmarkFound", { place: known ? known[lang] : where!, district: DISTRICT_LABEL[lang][district] ?? district });
+      found = t(lang, "landmarkFound", { place: known ? (lang === "en" ? known.uz.replace(/ bozori$/, " market").replace(/ metrosi$/, " metro") : known[lang]) : where!, district: DISTRICT_LABEL[lang][district] ?? district });
     }
   } else if (known && slots.mode === "address" && slots.address && !slots.point && knownLandmark(slots.address)) {
     // «Мой адрес» = ориентир из таблицы: точка своя, подпись на языке чата, а не «Oybek metrosi… Mirobod Tumani».
@@ -455,19 +455,19 @@ function placeInFocus(ctx: FlowCtx, message: string): string | undefined {
   if (ctx.context?.placeId) return ctx.context.placeId;
   const sl = lastOf(ctx.history, "shortlist");
   const idx = ordinalIndex(message);
-  const named = idx > 0 || /перв|birinchi/i.test(message);
+  const named = idx > 0 || /перв|birinchi|\bfirst\b/i.test(message);
   const latest = cardsOf(ctx.history).reverse().find((c) => c.type === "place" || c.type === "shortlist");
   // «Мой адрес» после старого шорт-листа: вопрос про свой адрес, а не про первое место прежнего подбора (QA 20.12, M10).
   if (latest?.type === "place" && !named) return latest.place.placeId;
   return sl?.places[Math.max(0, idx)]?.placeId ?? lastOf(ctx.history, "place")?.place.placeId;
 }
 
-const MEASURE_WORD_RE = /замер|камер|o'lchov|kamera/i;
-const HOW_MANY_RE = /сколько|скольк|людей|человек|поток|проход|qancha|nechta|odam|oqim/i;
+const MEASURE_WORD_RE = /замер|камер|o'lchov|kamera|measure|camera/i;
+const HOW_MANY_RE = /сколько|скольк|людей|человек|поток|проход|qancha|nechta|odam|oqim|how many|people|traffic/i;
 
 /** «Сколько людей проходит в обед?» — почасовые значения окна из замера, а не дневной итог (QA 20.12, M6). */
 function hourWindowText(m: MeasurementDetail, w: (typeof HOUR_WINDOWS)[number], lang: Lang): string {
-  const unit = lang === "uz" ? "kishi/soat" : "чел./ч";
+  const unit = lang === "uz" ? "kishi/soat" : lang === "en" ? "people/h" : "чел./ч";
   const row = (r: (number | null)[]) => {
     const vals: string[] = [];
     for (let h = w.from; h < w.to; h++) {
@@ -478,13 +478,13 @@ function hourWindowText(m: MeasurementDetail, w: (typeof HOUR_WINDOWS)[number], 
   };
   const wd = row(m.hourly.weekday), we = row(m.hourly.weekend);
   if (!wd && !we) return t(lang, "measureNoWindow", { window: w[lang] });
-  const parts = [wd ? `${lang === "uz" ? "ish kunlari" : "в будни"} ${wd}` : "", we ? `${lang === "uz" ? "dam olish kunlari" : "в выходные"} ${we}` : ""].filter(Boolean);
+  const parts = [wd ? `${lang === "uz" ? "ish kunlari" : lang === "en" ? "on weekdays" : "в будни"} ${wd}` : "", we ? `${lang === "uz" ? "dam olish kunlari" : lang === "en" ? "on weekends" : "в выходные"} ${we}` : ""].filter(Boolean);
   return t(lang, "measureWindow", { window: w[lang], hours: parts.join("; ") });
 }
 
 /** Тарифы замера одной строкой: «3 дня — 490 000 сум, неделя — 790 000 сум». Цены — из getMeasureOptions. */
 function priceListText(r: MeasureOptionsResponse, lang: Lang): string {
-  const cur = lang === "uz" ? "so'm" : "сум";
+  const cur = lang === "uz" ? "so'm" : lang === "en" ? "UZS" : "сум";
   // С SALES_BOT цены в сумах (priceUzs), без него — Fact price в $ (тариф из БД): показываем то, что есть.
   const list = r.options
     .map((o) => typeof o.priceUzs === "number" ? `${o.label} — ${fmtNum(o.priceUzs)} ${cur}`
