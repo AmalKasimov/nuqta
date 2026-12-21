@@ -1,8 +1,8 @@
 // Рисование кадра: картинка → скрытые лица и номера → рамки. Линию счёта рисует Stage поверх. Скрытие идёт до рамок и не отключается (docs/13 §1).
-import { groupOf, type Frame, type Track } from "./types";
+import { groupOf, type Detection, type Frame, type Track } from "./types";
 
 export type Palette = { person: string; vehicle: string; onColor: string };
-export type DrawOptions = { boxes: boolean; hot: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
+export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
 
 let tiny: HTMLCanvasElement | null = null;
 /** Мозаика: участок ужимается до нескольких пикселей и растягивается обратно. */
@@ -16,7 +16,7 @@ function mosaic(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, w
 }
 
 /** Области, где бывает лицо (верх рамки человека) и номер (низ рамки машины), в долях кадра. */
-export function hiddenArea(t: Track) {
+export function hiddenArea(t: Detection) {
   if (t.kind === "person") {
     // Человек обрезан снизу кадром (близко к камере): голова занимает больше рамки.
     const share = t.y + t.h > 0.97 ? 0.5 : 0.24;
@@ -29,7 +29,7 @@ export function hiddenArea(t: Track) {
 export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOptions) {
   const { width: W, height: H } = f;
   ctx.drawImage(f.image, 0, 0, W, H);
-  for (const t of f.tracks) {
+  for (const t of [...f.found, ...f.tracks]) {
     const a = hiddenArea(t);
     if (a) mosaic(ctx, f, a.x * W, a.y * H, a.w * W, a.h * H);
   }
@@ -37,6 +37,18 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOption
   if (!o.boxes) return;
   ctx.font = `600 ${13 * u}px system-ui, sans-serif`;
   ctx.textBaseline = "middle";
+  // Кто идёт вместе — соединены чертой у ног.
+  const byId = new Map(f.tracks.map((t) => [t.id, t]));
+  ctx.strokeStyle = o.palette.person;
+  ctx.lineWidth = 4 * u;
+  for (const [i, j] of o.together) {
+    const a = byId.get(i), b = byId.get(j);
+    if (!a || !b) continue;
+    ctx.beginPath();
+    ctx.moveTo((a.x + a.w / 2) * W, (a.y + a.h) * H);
+    ctx.lineTo((b.x + b.w / 2) * W, (b.y + b.h) * H);
+    ctx.stroke();
+  }
   for (const t of f.tracks) {
     const color = groupOf(t.kind) === "person" ? o.palette.person : o.palette.vehicle;
     const x = t.x * W, y = t.y * H, w = t.w * W, h = t.h * H;

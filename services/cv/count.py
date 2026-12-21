@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-dir", default="services/cv/out")
     p.add_argument("--format", choices=["json", "csv", "both"], default="json")
     p.add_argument("--start", help="ISO-время начала видео (по умолчанию mtime файла)")
-    p.add_argument("--weights", default="yolo11n.pt")
+    p.add_argument("--weights", default="yolo11s.pt")
     p.add_argument("--car-weights", help="classify-веса марки/модели; без них все машины «другое»")
     p.add_argument("--audience-weights", help="classify-веса «возраст_пол»; без них аудитория «неизвестно»")
     p.add_argument("--stream", help="живая камера: страница с плеером, YouTube, m3u8 или rtsp")

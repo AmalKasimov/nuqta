@@ -22,6 +22,8 @@ PASSING_MIN_DISPLACEMENT_PX = 80.0  # «проехала» только с ре�
 MIN_TRACK_LIFETIME_S = 1.0  # трек короче — вспышка детекции, в разбивки не идёт
 ZONE_MIN_DWELL_S = 1.0  # заход в зону засчитывается после ≥ 1 с внутри подряд (мигание детекций в толпе — не заход)
 LINE_BAND_PX = 12.0  # гистерезис: пересечение — только когда точка ушла от линии дальше чем на 12 px (дрожание рамки — не проход)
+LINE_BAND_H = {"person": 0.3}  # и дальше 0,3 роста (≈ полметра): кто топчется у линии, никуда не прошёл
+LINE_BAND_H_VEHICLE = 0.25
 VEHICLES = {"car", "bus", "moto", "truck", "bike"}
 CAR_MODELS = {"Spark", "Cobalt", "Nexia 3", "Damas", "Matiz", "Gentra", "Malibu", "Tracker"}
 
@@ -37,6 +39,7 @@ class Observation:
     age_band: str | None = None
     gender: str | None = None
     attr_conf: float = 0.0
+    h: float = 0.0  # высота рамки, px: ширина нейтральной полосы у линии
 
 
 @dataclass
@@ -50,7 +53,7 @@ class _Track:
     best_attr: tuple[str, str, float] | None = None
     zone_entered: dict[str, float] = field(default_factory=dict)  # зона → ts входа (сейчас внутри)
     zones_counted: set[str] = field(default_factory=set)
-    crossings_counted: set[tuple[str, str]] = field(default_factory=set)
+    crossings_counted: set[str] = field(default_factory=set)  # линии, через которые уже прошёл: один человек — один проход
     line_anchor: dict[str, Point] = field(default_factory=dict)  # линия → последняя позиция вне полосы (уверенная сторона)
 
 
@@ -132,19 +135,19 @@ class Aggregator:
             tr.best_attr = (o.age_band, o.gender, o.attr_conf)
 
         for ln in self.lz.lines:
-            # Пересечение = переход с уверенной стороны (точка была дальше полосы) на другую, даже если она ещё в полосе.
-            # После пересечения уверенная сторона сбрасывается: обратный проход — только после ухода из полосы.
+            # Проход = из-за полосы с одной стороны за полосу с другой. Вернулся или ходит туда-сюда — это тот же человек.
             length = ((ln.b[0] - ln.a[0]) ** 2 + (ln.b[1] - ln.a[1]) ** 2) ** 0.5 or 1.0
-            out_of_band = abs(side(ln.a, ln.b, o.pos)) / length >= LINE_BAND_PX
+            band = max(LINE_BAND_PX, LINE_BAND_H.get(tr.cls, LINE_BAND_H_VEHICLE) * o.h)
+            # Машина за кадр проскакивает полосу целиком и может пропасть сразу за линией: её засчитываем сразу.
+            step = abs(side(ln.a, ln.b, o.pos) - side(ln.a, ln.b, tr.last_pos)) / length
+            if abs(side(ln.a, ln.b, o.pos)) / length < band and not (tr.cls in VEHICLES and step >= band):
+                continue
             anchor = tr.line_anchor.get(ln.id)
             d = crossing(ln.a, ln.b, anchor, o.pos) if anchor is not None else None
-            if d:
-                tr.line_anchor.pop(ln.id)
-                if (ln.id, d) not in tr.crossings_counted:
-                    tr.crossings_counted.add((ln.id, d))
-                    self._bump((ln.id, tr.cls, d))
-            if out_of_band:
-                tr.line_anchor[ln.id] = o.pos
+            if d and ln.id not in tr.crossings_counted:
+                tr.crossings_counted.add(ln.id)
+                self._bump((ln.id, tr.cls, d))
+            tr.line_anchor[ln.id] = o.pos
         for z in self.lz.zones:
             inside = in_polygon(z.polygon, o.pos)
             if inside:

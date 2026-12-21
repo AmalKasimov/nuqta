@@ -103,7 +103,7 @@ const DOT: Record<Group, string> = { person: "bg-accent", vehicle: "bg-vehicle" 
 
 function Counts({ r }: { r: Recognition }) {
   const t = useT();
-  const { tally, now } = r.stats;
+  const { tally, now, repeats, parties } = r.stats;
   return (
     <Panel title={t("platform.cam.count")}>
       <dl className="grid grid-cols-2 gap-4">
@@ -121,6 +121,8 @@ function Counts({ r }: { r: Recognition }) {
           </div>
         ))}
       </dl>
+      {parties.groups > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.parties", { n: parties.groups, m: parties.people })}</p>}
+      {repeats > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.repeats", { n: repeats })}</p>}
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[15px]">
         <span className="tabular-nums">{t("platform.cam.now")}: <b className="font-medium">{now.person + now.vehicle}</b></span>
         <button type="button" onClick={r.reset} className="h-9 font-medium text-accent-ink">{t("platform.cam.reset")}</button>
@@ -177,6 +179,15 @@ function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onD
         <input type="range" min={0.25} max={0.8} step={0.05} value={r.conf} onChange={(e) => r.setConf(Number(e.target.value))} className="mt-1 h-9 w-full accent-accent" />
         <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.confHint")}</span>
       </label>
+      {source.kind !== "link" && r.info?.provider !== "wasm" && (
+        <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-[15px]">
+          <span>
+            {t("platform.cam.precise")}
+            <span className="block text-[14px] leading-snug text-ink-2">{t(r.quality === "precise" && r.info?.quality === "fast" ? "platform.cam.preciseSlow" : "platform.cam.preciseHint")}</span>
+          </span>
+          <input type="checkbox" checked={r.quality === "precise"} onChange={(e) => r.setQuality(e.target.checked ? "precise" : "fast")} className="size-5 shrink-0 accent-accent" />
+        </label>
+      )}
       {source.kind === "device" && r.devices.length > 1 && (
         <label className="mt-4 block text-[15px]">
           {t("platform.cam.pick")}

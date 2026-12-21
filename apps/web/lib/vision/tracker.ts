@@ -1,50 +1,82 @@
-// Простой трекер: пара «рамка — трек» по перекрытию, а если кадры редкие — по близости центра.
-// Лиц и внешности не знает: связь только по положению в соседних кадрах, id живёт, пока человек в кадре.
+// Трекер по образцу ByteTrack: сперва уверенные рамки, затем слабые — ими только продолжаем уже известный трек
+// (человека наполовину закрыли — уверенность падает, но это тот же человек). Лиц и внешности не знает: связь только по
+// положению и размеру. Пропавшего помним несколько секунд: вернулся рядом — тот же номер, а не новый прохожий.
 import { iou } from "./decode";
-import { groupOf, type Detection, type Track } from "./types";
+import { groupOf, type Box, type Detection, type Track } from "./types";
 
-type State = Track & { vx: number; vy: number; seen: number; hits: number };
-/** Сколько секунд помним трек, если его закрыли прохожие. */
-const KEEP_S = 1.2;
-/** Новый трек показываем и считаем со второго подтверждения: одиночные ложные рамки отпадают. */
-const MIN_HITS = 2;
+type State = Track & { vx: number; vy: number; seen: number; born: number; hits: number };
+/** Сколько секунд помним пропавшего. */
+const KEEP_S = 3;
+/** Скорость пропавшего гасим: дальше этого времени он мог и остановиться. */
+const COAST_S = 0.5;
+/** Новый трек показываем и считаем с третьего подтверждения и не раньше: одиночные ложные рамки отпадают. */
+const MIN_HITS = 3;
+const MIN_AGE_S = 0.2;
+
+const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
 export class Tracker {
   private tracks: State[] = [];
   private next = 1;
+  private last = -Infinity;
+  /** Пропорции кадра: без них шаг вбок кажется короче, чем такой же шаг вглубь. */
+  ratio = 16 / 9;
 
   reset() {
     this.tracks = [];
+    this.last = -Infinity;
   }
 
-  update(dets: Detection[], t: number): Track[] {
-    this.tracks = this.tracks.filter((s) => t - s.seen <= KEEP_S && t >= s.seen);
+  /** dets — рамки от LOW_CONF; sure — порог, с которого рамка может начать новый трек. */
+  update(dets: Detection[], t: number, sure = 0): Track[] {
+    if (t < this.last) this.tracks = [];
+    this.last = t;
+    this.tracks = this.tracks.filter((s) => t - s.seen <= (s.hits >= MIN_HITS ? KEEP_S : 0.5));
+    const free = new Set(this.tracks);
+    const strong = dets.filter((d) => d.conf >= sure);
+    const left = this.match(free, strong, t, true);
+    this.match(free, dets.filter((d) => d.conf < sure), t, false);
+    for (const d of left) this.tracks.push({ ...d, id: this.next++, vx: 0, vy: 0, seen: t, born: t, hits: 1 });
+    return this.tracks
+      .filter((s) => s.seen === t && s.hits >= MIN_HITS && t - s.born >= MIN_AGE_S)
+      .map(({ id, kind, conf, x, y, w, h }) => ({ id, kind, conf, x, y, w, h }));
+  }
+
+  /** Лучшие пары забирают друг друга первыми. Возвращает рамки без пары. */
+  private match(free: Set<State>, dets: Detection[], t: number, strong: boolean): Detection[] {
     const pairs: { s: State; d: Detection; score: number }[] = [];
-    for (const s of this.tracks) {
-      const dt = t - s.seen;
-      const guess = { x: s.x + s.vx * dt, y: s.y + s.vy * dt, w: s.w, h: s.h };
+    for (const s of free) {
+      const gap = t - s.seen;
+      const go = Math.min(gap, COAST_S);
+      const guess = { x: s.x + s.vx * go, y: s.y + s.vy * go, w: s.w, h: s.h };
+      const g = center(guess);
       for (const d of dets) {
         if (groupOf(d.kind) !== groupOf(s.kind)) continue;
         const over = iou(guess, d);
-        const dist = Math.hypot(guess.x + guess.w / 2 - d.x - d.w / 2, guess.y + guess.h / 2 - d.y - d.h / 2);
-        const reach = 0.7 * Math.max(d.w, d.h, s.w, s.h);
-        const ratio = (d.w * d.h) / (s.w * s.h);
-        if (over > 0.15) pairs.push({ s, d, score: 1 + over });
-        else if (dist < reach && ratio > 0.4 && ratio < 2.5) pairs.push({ s, d, score: 1 - dist / reach });
+        if (over > (strong ? 0.15 : 0.35)) {
+          pairs.push({ s, d, score: 1 + over });
+          continue;
+        }
+        if (!strong) continue;
+        const c = center(d);
+        const size = d.h / s.h;
+        const reach = Math.max(s.h, d.h) * (0.5 + Math.min(gap, 1.5) * 0.5);
+        const dist = Math.hypot((g.x - c.x) * this.ratio, g.y - c.y);
+        if (dist < reach && size > 0.6 && size < 1.7) pairs.push({ s, d, score: (1 - dist / reach) * (1 - gap / KEEP_S) });
       }
     }
     pairs.sort((a, b) => b.score - a.score);
-    const usedS = new Set<State>(), usedD = new Set<Detection>();
+    const used = new Set<Detection>();
     for (const { s, d } of pairs) {
-      if (usedS.has(s) || usedD.has(d)) continue;
-      usedS.add(s);
-      usedD.add(d);
+      if (!free.has(s) || used.has(d)) continue;
+      free.delete(s);
+      used.add(d);
       const dt = Math.max(t - s.seen, 1e-3);
-      s.vx = 0.6 * s.vx + 0.4 * ((d.x + d.w / 2 - s.x - s.w / 2) / dt);
-      s.vy = 0.6 * s.vy + 0.4 * ((d.y + d.h / 2 - s.y - s.h / 2) / dt);
+      const a = center(s), b = center(d);
+      s.vx = 0.6 * s.vx + (0.4 * (b.x - a.x)) / dt;
+      s.vy = 0.6 * s.vy + (0.4 * (b.y - a.y)) / dt;
       Object.assign(s, d, { seen: t, hits: s.hits + 1 });
     }
-    for (const d of dets) if (!usedD.has(d)) this.tracks.push({ ...d, id: this.next++, vx: 0, vy: 0, seen: t, hits: 1 });
-    return this.tracks.filter((s) => s.seen === t && s.hits >= MIN_HITS).map(({ id, kind, conf, x, y, w, h }) => ({ id, kind, conf, x, y, w, h }));
+    return dets.filter((d) => !used.has(d));
   }
 }

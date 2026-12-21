@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "@nuqta/ui-kit";
 import { DEFAULT_LINE, LineCounter, emptyTally, type Crossing, type Tally } from "@/lib/vision/counter";
+import { GroupFinder, type Parties } from "@/lib/vision/groups";
 import { drawFrame, type Palette } from "@/lib/vision/draw";
-import { startLocal, startRemote, type Engine } from "@/lib/vision/engine";
+import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
 
-export type Stats = { tally: Tally; now: { person: number; vehicle: number }; events: Crossing[]; from: number; t: number; fps: number };
+export type Stats = { tally: Tally; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
 export type Phase = { state: "loading" } | { state: "on" } | { state: "error"; code: string };
-const EMPTY: Stats = { tally: emptyTally(), now: { person: 0, vehicle: 0 }, events: [], from: 0, t: 0, fps: 0 };
+const EMPTY: Stats = { tally: emptyTally(), now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
 const HOT_S = 0.6;
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
 
@@ -30,10 +31,15 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const [conf, setConfState] = useState(0.35);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [nonce, setNonce] = useState(0);
+  // На телефоне начинаем с лёгкой модели (5 МБ вместо 19), точную можно включить в настройках.
+  const [quality, setQuality] = useState<Quality>(() => (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "fast" : "precise"));
+  const [info, setInfo] = useState<EngineInfo | null>(null);
 
   const engine = useRef<Engine | null>(null);
   const counter = useRef<LineCounter>(null as unknown as LineCounter);
   counter.current ??= new LineCounter(line);
+  const groups = useRef<GroupFinder>(null as unknown as GroupFinder);
+  groups.current ??= new GroupFinder();
   const events = useRef<Crossing[]>([]);
   const from = useRef<number | null>(null);
   const live = useRef({ boxes, conf, t });
@@ -41,6 +47,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
 
   const reset = useCallback((next?: Line) => {
     counter.current.reset(next);
+    groups.current.resetPasses();
     events.current = [];
     from.current = null;
     setStats((s) => ({ ...EMPTY, now: s.now, fps: s.fps, from: s.t, t: s.t }));
@@ -60,6 +67,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       setPhase({ state: "error", code });
     };
     setPhase({ state: "loading" });
+    groups.current = new GroupFinder();
     reset();
 
     const onFrame = (f: Frame) => {
@@ -70,6 +78,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         c.width = f.width;
         c.height = f.height;
         setRatio(f.width / f.height);
+        counter.current.reset(undefined, f.width / f.height);
+        groups.current = new GroupFinder(f.width / f.height);
       }
       // Запись отмотали назад: считаем заново, иначе одни и те же люди посчитаются дважды.
       if (f.t < last - 0.05) {
@@ -81,10 +91,11 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       last = f.t;
       from.current ??= f.t;
       const crossed = counter.current.update(f.tracks, f.t);
+      const together = groups.current.update(f.tracks, crossed, f.t);
       for (const x of crossed) hot.set(x.id, f.t);
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
       if (crossed.length) events.current = [...events.current, ...crossed];
-      drawFrame(ctx, f, { boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
+      drawFrame(ctx, f, { together, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
       const wall = performance.now();
       if (prevWall) fps = fps ? fps * 0.9 + (1000 / (wall - prevWall)) * 0.1 : 1000 / (wall - prevWall);
       prevWall = wall;
@@ -96,13 +107,13 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         shownAt = wall;
         const person = f.tracks.filter((x) => groupOf(x.kind) === "person").length;
         const { person: p, vehicle: v } = counter.current.tally;
-        setStats({ tally: { person: { ...p }, vehicle: { ...v } }, now: { person, vehicle: f.tracks.length - person }, events: events.current, from: from.current, t: f.t, fps });
+        setStats({ tally: { person: { ...p }, vehicle: { ...v } }, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
     };
 
     (async () => {
       if (source.kind === "link") {
-        engine.current = startRemote(source.id, live.current.conf, { onFrame, onError: (m) => fail(linkError(m)) });
+        engine.current = startRemote(source.id, live.current.conf, { onReady: setInfo, onFrame, onError: (m) => fail(linkError(m)) });
         return;
       }
       if (source.kind === "device") {
@@ -131,8 +142,11 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       const isLive = source.kind === "device";
       if (isLive) await el.play().catch(() => undefined);
       if (!alive) return;
-      engine.current = startLocal(el, isLive, live.current.conf, {
-        onReady: () => void el.play().catch(() => undefined),
+      engine.current = startLocal(el, isLive, live.current.conf, quality, {
+        onReady: (i) => {
+          setInfo(i);
+          void el.play().catch(() => undefined);
+        },
         onFrame,
         onError: () => fail("model"),
       });
@@ -150,7 +164,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       el.load();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [source, nonce, canvas, video, reset]);
+  }, [source, nonce, quality, canvas, video, reset]);
 
   return {
     phase,
@@ -160,6 +174,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     boxes,
     conf,
     devices,
+    info,
+    quality,
+    setQuality,
     setBoxes,
     setConf: useCallback((v: number) => {
       setConfState(v);

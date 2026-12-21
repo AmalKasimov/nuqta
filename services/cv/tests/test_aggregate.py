@@ -15,15 +15,15 @@ def crossing_row(tables, cls="person", direction=None):
     return [r for r in tables.agg_15m if r["line_or_zone_id"] == "sidewalk" and r["class"] == cls and (direction is None or r["direction"] == direction)]
 
 
-def test_line_crossing_counted_once_per_track_and_direction(lz):
+def test_one_person_is_one_pass_however_often_they_return(lz):
     agg = Aggregator("m1", "cam", lz)
-    walk(agg, 1, "person", T0, [100, 600, 700, 600, 700], 300)  # туда-сюда-туда: каждое направление максимум по разу
+    walk(agg, 1, "person", T0, [100, 600, 700, 600, 700], 300)  # туда-сюда-туда: один человек — один проход
     walk(agg, 2, "person", T0, [1200, 700, 100], 300)
     t = agg.finish()
     rows = crossing_row(t)
     by_dir = {r["direction"]: r["count"] for r in rows}
-    assert by_dir == {"L2R": 1, "R2L": 2}  # трек 1: по разу в каждую сторону, трек 2: R2L
-    assert passers(t, "sidewalk") == 3
+    assert by_dir == {"L2R": 1, "R2L": 1}
+    assert passers(t, "sidewalk") == 2
 
 
 def test_zone_entry_dwell_and_share(lz):
@@ -145,6 +145,14 @@ def test_jitter_on_the_line_is_not_a_crossing(lz):
     walk(agg, 2, "person", T0, [600, 636, 644, 636, 700], 300)  # дрогнул у линии, потом реально прошёл
     t = agg.finish()
     assert {r["direction"]: r["count"] for r in crossing_row(t)} == {"L2R": 1}
+
+
+def test_milling_within_half_a_metre_of_the_line_is_not_a_pass(lz):
+    """Рост 200 px → полоса 60 px: шаги на ±45 px вокруг линии (x = 640) — человек топчется, а не проходит."""
+    agg = Aggregator("m1", "cam", lz)
+    walk(agg, 1, "person", T0, [500, 595, 685, 600, 680, 595, 500], 300, h=200)
+    walk(agg, 2, "person", T0, [500, 600, 680, 760], 300, h=200)
+    assert {r["direction"]: r["count"] for r in crossing_row(agg.finish())} == {"L2R": 1}
 
 
 def test_fast_object_whose_track_ends_inside_the_band_still_counts(lz):

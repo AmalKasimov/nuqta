@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Уличные камеры для вкладки «Камеры»: python services/cv/serve.py [--port 8765] [--allow-lan]
-Ссылка → ffmpeg → YOLO + ByteTrack → обезличенный кадр и рамки в браузер (SSE). На диск ничего не пишется.
+Ссылка → ffmpeg → YOLO → обезличенный кадр и рамки в браузер (SSE). На диск ничего не пишется.
 Слушает только 127.0.0.1; сайт ходит сюда через свой /api/cv (CV_SERVICE_URL)."""
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ from nuqta_cv.config import load_lines_zones  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT_W = 960
+LOW_CONF = 0.1  # слабые рамки нужны трекеру в браузере (apps/web/lib/vision/tracker.ts): он один для всех источников
+HIDE_CONF = 0.15  # лица и номера скрываем и у неуверенных рамок
 IDLE_S = 8.0  # никто не смотрит — камера отключается
 FIRST_FRAME_S = 45.0
 MAX_SOURCES = 24
@@ -70,7 +72,7 @@ def hide_identity(frame, tracks) -> None:
 
 
 class Camera:
-    def __init__(self, cid: str, name: str, url: str, line=None, weights: str = "yolo11n.pt", fps: float = 8.0):
+    def __init__(self, cid: str, name: str, url: str, line=None, weights: str = "yolo11s.pt", fps: float = 8.0):
         self.id, self.name, self.url, self.line, self.weights, self.fps = cid, name, url, line, weights, fps
         self.cond = threading.Condition()
         self.packet: str | None = None
@@ -136,21 +138,21 @@ class Camera:
             due = max(due + 1 / self.fps, time.time() - 1.0)  # HLS приходит пачками — показываем ровно
             time.sleep(max(0.0, due - time.time()))
             t0 = time.time()
-            r = model.track(frame, persist=True, tracker="bytetrack.yaml", conf=0.25, imgsz=960, classes=list(COCO_CLASSES),
+            r = model.predict(frame, conf=LOW_CONF, iou=0.6, imgsz=960, classes=list(COCO_CLASSES),
                             verbose=False, save=False, device=device)[0]
             h, w = frame.shape[:2]
-            tracks = []
-            if r.boxes is not None and r.boxes.id is not None:
-                for (x1, y1, x2, y2), tid, cls, conf in zip(r.boxes.xyxy.tolist(), r.boxes.id.int().tolist(), r.boxes.cls.int().tolist(), r.boxes.conf.tolist()):
-                    tracks.append({"id": tid, "kind": COCO_CLASSES[cls], "conf": round(conf, 3), "x": round(x1 / w, 4), "y": round(y1 / h, 4),
+            dets = []
+            if r.boxes is not None:
+                for (x1, y1, x2, y2), cls, conf in zip(r.boxes.xyxy.tolist(), r.boxes.cls.int().tolist(), r.boxes.conf.tolist()):
+                    dets.append({"kind": COCO_CLASSES[cls], "conf": round(conf, 3), "x": round(x1 / w, 4), "y": round(y1 / h, 4),
                                    "w": round((x2 - x1) / w, 4), "h": round((y2 - y1) / h, 4)})
             out = cv2.resize(frame, (OUT_W, round(OUT_W * h / w)), interpolation=cv2.INTER_AREA)
-            hide_identity(out, tracks)
+            hide_identity(out, [d for d in dets if d["conf"] >= HIDE_CONF])
             ok, jpg = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 72])
             if not ok:
                 continue
             body = json.dumps({"t": round(time.time(), 3), "w": out.shape[1], "h": out.shape[0], "ms": round((time.time() - t0) * 1000, 1),
-                               "tracks": tracks, "jpg": base64.b64encode(jpg.tobytes()).decode()})
+                               "dets": dets, "jpg": base64.b64encode(jpg.tobytes()).decode()})
             with self.cond:
                 self.packet, self.seq = body, self.seq + 1
                 self.cond.notify_all()
@@ -269,7 +271,7 @@ def make_handler(hub: Hub):
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--weights", default="yolo11n.pt")
+    p.add_argument("--weights", default="yolo11s.pt")
     p.add_argument("--allow-lan", action="store_true", help="разрешить камеры в локальной сети (rtsp://192.168…)")
     a = p.parse_args()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(Hub(a.weights, a.allow_lan)))

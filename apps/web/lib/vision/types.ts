@@ -11,4 +11,5 @@ export type Point = { x: number; y: number };
 export type Line = { a: Point; b: Point };
 
 /** Один обработанный кадр: картинка и рамки сняты с одного момента, поэтому рамки не отстают от людей. */
-export type Frame = { image: CanvasImageSource; width: number; height: number; tracks: Track[]; t: number; ms: number };
+/** found — все найденные рамки, и ещё не подтверждённые: лица скрываем у всех сразу, а не только у треков. */
+export type Frame = { image: CanvasImageSource; width: number; height: number; tracks: Track[]; found: Detection[]; t: number; ms: number };

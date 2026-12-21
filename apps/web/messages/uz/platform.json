@@ -91,7 +91,7 @@
       "how2": "Kuzatadi",
       "how2Text": "Ikki marta sanamaslik uchun har biriga raqam beradi.",
       "how3": "Sanaydi",
-      "how3Text": "Odam chiziqni kesib oʻtganda bittaga oshiradi.",
+      "how3Text": "Odam chiziqni kesib oʻtganda bittaga oshiradi. Chiziq yonida u yoq-bu yoqqa yurgan odam bir marta sanaladi.",
       "loading": "Tanib olish yuklanmoqda. Birinchi marta bir daqiqagacha",
       "connecting": "Kameraga ulanmoqda",
       "live": "Hozir",
@@ -145,7 +145,12 @@
         "too_many": "Kameralar juda koʻp. Keraksizlarini olib tashlang.",
         "offline": "Koʻcha kameralari xizmati hozir ishlamayapti.",
         "other": "Xatolik yuz berdi. Qayta urinib koʻring."
-      }
+      },
+      "repeats": "Takroriy oʻtishlar hisobga olinmadi: {n}",
+      "precise": "Aniq model",
+      "preciseHint": "Koʻproq odam topadi, lekin qurilmani koʻproq yuklaydi.",
+      "preciseSlow": "Qurilmaga ogʻir, shuning uchun tez model ishlayapti.",
+      "parties": "Guruh boʻlib oʻtganlar: {n}, ulardagi odamlar: {m}"
     }
   }
 }

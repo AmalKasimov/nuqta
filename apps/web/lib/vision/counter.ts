@@ -1,12 +1,17 @@
-// Счёт проходов через линию. Точка объекта — низ рамки (ноги, колёса). Сторона засчитывается, только когда объект
-// отошёл от линии на EPS: дрожание рамки у линии не накручивает счётчик.
+// Счёт проходов через линию. Точка объекта — низ рамки (ноги, колёса).
+// 1) Вокруг линии нейтральная полоса шириной с рост самого объекта (доля): кто мнётся в ней, никуда не прошёл.
+//    Проход — только из-за полосы с одной стороны за полосу с другой.
+// 2) Один человек — один проход: пошёл обратно или ходит туда-сюда — это «повтор», в поток не идёт.
 import { groupOf, type Group, type Line, type Point, type Track } from "./types";
 
 export type Crossing = { id: number; group: Group; dir: "in" | "out"; t: number };
 export type Tally = Record<Group, { in: number; out: number }>;
 export const emptyTally = (): Tally => ({ person: { in: 0, out: 0 }, vehicle: { in: 0, out: 0 } });
 
-const EPS = 0.008;
+/** Полоса по каждую сторону линии в долях роста объекта: у человека 0,3 роста ≈ полметра. */
+const BAND: Record<Group, number> = { person: 0.3, vehicle: 0.25 };
+const MIN_BAND = 0.012;
+/** Трекер помнит пропавшего 3 с, номер после этого не вернётся. */
 const FORGET_S = 10;
 export const DEFAULT_LINE: Line = { a: { x: 0.5, y: 0.08 }, b: { x: 0.5, y: 0.96 } };
 
@@ -19,36 +24,64 @@ function segmentsMeet(l: Line, p: Point, q: Point): boolean {
   return cross(l.a, l.b, p) * cross(l.a, l.b, q) <= 0 && cross(p, q, l.a) * cross(p, q, l.b) <= 0;
 }
 
+/** side — сторона, на которой объект точно был; through — перешёл ли сам отрезок, а не обошёл его. */
+type State = { p: Point; side: 1 | -1 | 0; through: boolean; counted: boolean; t: number };
+
 export class LineCounter {
-  private last = new Map<number, { p: Point; side: 1 | -1; t: number }>();
+  private seen = new Map<number, State>();
+  private raw!: Line;
+  private line!: Line;
   tally = emptyTally();
-  constructor(public line: Line = DEFAULT_LINE) {}
+  /** Повторные проходы тех, кого уже посчитали. */
+  repeats = 0;
+  /** Линия — в долях кадра; внутри считаем в высотах кадра, чтобы полоса была одинаковой по всем направлениям. */
+  constructor(line: Line = DEFAULT_LINE, private ratio = 16 / 9) {
+    this.reset(line, ratio);
+  }
+  private at = (p: Point): Point => ({ x: p.x * this.ratio, y: p.y });
 
   /** Новая линия — счёт с нуля: старые проходы к ней не относятся. */
-  reset(line: Line = this.line) {
-    this.line = line;
-    this.last.clear();
+  reset(line: Line = this.raw, ratio = this.ratio) {
+    this.ratio = ratio;
+    this.raw = line;
+    this.line = { a: this.at(line.a), b: this.at(line.b) };
+    this.seen.clear();
     this.tally = emptyTally();
+    this.repeats = 0;
   }
 
   update(tracks: Track[], t: number): Crossing[] {
     const out: Crossing[] = [];
-    for (const [id, s] of this.last) if (t - s.t > FORGET_S || t < s.t) this.last.delete(id);
+    for (const [id, s] of this.seen) if (t - s.t > FORGET_S || t < s.t) this.seen.delete(id);
     for (const tr of tracks) {
-      const p = { x: tr.x + tr.w / 2, y: tr.y + tr.h };
+      const group = groupOf(tr.kind);
+      const p = this.at({ x: tr.x + tr.w / 2, y: tr.y + tr.h });
       const d = signedDistance(this.line, p);
-      const prev = this.last.get(tr.id);
-      if (Math.abs(d) < EPS) {
-        if (prev) prev.t = t;
+      const band = Math.max(MIN_BAND, BAND[group] * tr.h);
+      const clear = Math.abs(d) >= band;
+      const now = d > 0 ? 1 : -1;
+      const s = this.seen.get(tr.id);
+      if (!s) {
+        this.seen.set(tr.id, { p, side: clear ? now : 0, through: false, counted: false, t });
         continue;
       }
-      const side = d > 0 ? 1 : -1;
-      if (prev && prev.side !== side && segmentsMeet(this.line, prev.p, p)) {
-        const c: Crossing = { id: tr.id, group: groupOf(tr.kind), dir: side < 0 ? "in" : "out", t };
-        this.tally[c.group][c.dir]++;
-        out.push(c);
+      if (cross(this.line.a, this.line.b, s.p) * cross(this.line.a, this.line.b, p) <= 0) s.through = segmentsMeet(this.line, s.p, p);
+      // Машина за кадр проскакивает полосу целиком и может пропасть сразу за линией: её засчитываем сразу.
+      const leap = group === "vehicle" && Math.abs(d - signedDistance(this.line, s.p)) >= band;
+      s.p = p;
+      s.t = t;
+      if (!clear && !leap) continue;
+      if (s.side && s.side !== now && s.through) {
+        if (s.counted) this.repeats++;
+        else {
+          s.counted = true;
+          const c: Crossing = { id: tr.id, group, dir: now < 0 ? "in" : "out", t };
+          this.tally[group][c.dir]++;
+          out.push(c);
+        }
       }
-      this.last.set(tr.id, { p, side, t });
+      s.side = now;
+      s.through = false;
     }
     return out;
   }

@@ -1,32 +1,56 @@
 // Воркер детектора: кадр → YOLO (ONNX Runtime Web) → сырой выход. Работает на устройстве, кадры никуда не отправляются.
 // Файл лежит в public и грузится как есть: Turbopack ломает воркеры, которые сами подгружают .wasm (как у MapLibre).
-const W = 640, H = 384;
+// Точная (YOLO11s) на живых уличных камерах находит вдвое больше людей, чем быстрая на входе 640 (services/cv/README.md).
+const MODELS = {
+  precise: { file: "yolo11s-960x544-v2.onnx", w: 960, h: 544 },
+  fast: { file: "yolo11n-960x544-v2.onnx", w: 960, h: 544 },
+  cpu: { file: "yolo11n-640x384-v2.onnx", w: 640, h: 384 },
+};
+let W, H, canvas, ctx, input;
 let ort, session, provider;
-const canvas = new OffscreenCanvas(W, H);
-const ctx = canvas.getContext("2d", { willReadFrequently: true });
-const input = new Float32Array(3 * W * H);
 
-async function open(kind) {
+async function open(kind, model) {
+  ({ w: W, h: H } = model);
+  canvas = new OffscreenCanvas(W, H);
+  ctx = canvas.getContext("2d", { willReadFrequently: true });
+  input = new Float32Array(3 * W * H);
   ort = await import(kind === "webgpu" ? "/ort/ort.webgpu.min.mjs" : "/ort/ort.wasm.min.mjs");
   ort.env.wasm.wasmPaths = "/ort/";
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  const s = await ort.InferenceSession.create("/models/yolo11n-640x384.onnx", { executionProviders: [kind], graphOptimizationLevel: "all" });
+  const s = await ort.InferenceSession.create(`/models/${model.file}`, { executionProviders: [kind], graphOptimizationLevel: "all" });
   // Прогрев: первый проход компилирует шейдеры; если видеокарта не справилась — узнаем здесь, а не на живом кадре.
   await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, H, W]) });
   return s;
 }
 
-async function init() {
+/** Медиана трёх проходов: видеокарта, которой точная модель тяжела, получает быструю. */
+const SLOW_MS = 150;
+async function speed() {
+  const ms = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = performance.now();
+    const res = await session.run({ [session.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, H, W]) });
+    await res[session.outputNames[0]].getData();
+    ms.push(performance.now() - t0);
+  }
+  return ms.sort((a, b) => a - b)[1];
+}
+
+async function init(want) {
   const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
   if (gpu) {
-    try {
-      session = await open("webgpu");
-      provider = "webgpu";
-      return;
-    } catch { /* ниже — процессор */ }
+    for (const quality of want === "precise" ? ["precise", "fast"] : ["fast"]) {
+      try {
+        session = await open("webgpu", MODELS[quality]);
+        provider = "webgpu";
+        if (quality === "fast" || (await speed()) <= SLOW_MS) return quality;
+        await session.release();
+      } catch { /* не хватило памяти видеокарты — модель легче, затем процессор */ }
+    }
   }
-  session = await open("wasm");
+  session = await open("wasm", MODELS.cpu);
   provider = "wasm";
+  return "fast";
 }
 
 async function run(bitmap) {
@@ -51,8 +75,8 @@ async function run(bitmap) {
 self.onmessage = async (e) => {
   try {
     if (e.data.type === "init") {
-      await init();
-      self.postMessage({ type: "ready", provider });
+      const quality = await init(e.data.quality === "precise" ? "precise" : "fast");
+      self.postMessage({ type: "ready", provider, quality, input: { w: W, h: H } });
     } else {
       const t0 = performance.now();
       const { data, n } = await run(e.data.bitmap);

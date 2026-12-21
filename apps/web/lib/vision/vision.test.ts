@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decode, fitInput, INPUT_H, INPUT_W } from "./decode";
+import { decode, dedupe, fitInput } from "./decode";
 import { LineCounter } from "./counter";
 import { Tracker } from "./tracker";
 import type { Detection, Track } from "./types";
 
 const N = 4;
+const IN = { w: 640, h: 384 };
 function raw(rows: { cx: number; cy: number; w: number; h: number; cls: number; p: number }[]) {
   const out = new Float32Array(84 * N);
   rows.forEach((r, i) => {
@@ -21,14 +22,14 @@ const track = (id: number, x: number, bottom = 0.6): Track => ({ ...person(x - 0
 
 describe("decode", () => {
   it("undoes the letterbox and drops weak and foreign classes", () => {
-    const f = fitInput(1280, 720); // 16:9 → 640×360, поля по 12 сверху и снизу
+    const f = fitInput(1280, 720, IN); // 16:9 → 640×360, поля по 12 сверху и снизу
     expect(f).toEqual({ scale: 0.5, padX: 0, padY: 12 });
     const d = decode(
       raw([
         { cx: 320, cy: 192, w: 64, h: 180, cls: 0, p: 0.8 },
         { cx: 100, cy: 100, w: 20, h: 20, cls: 0, p: 0.1 },
         { cx: 200, cy: 200, w: 40, h: 40, cls: 16, p: 0.9 }, // собака
-      ]), N, 1280, 720, 0.35);
+      ]), N, 1280, 720, IN, 0.35);
     expect(d).toHaveLength(1);
     expect(d[0]!.x).toBeCloseTo(0.45);
     expect(d[0]!.y).toBeCloseTo(0.25);
@@ -36,17 +37,28 @@ describe("decode", () => {
     expect(d[0]!.h).toBeCloseTo(0.5);
   });
   it("portrait video gets side padding", () => {
-    const f = fitInput(720, 1280);
+    const f = fitInput(720, 1280, IN);
     expect(f.padY).toBe(0);
-    expect(f.padX).toBeCloseTo((INPUT_W - 720 * (INPUT_H / 1280)) / 2);
+    expect(f.padX).toBeCloseTo((IN.w - 720 * (IN.h / 1280)) / 2);
   });
   it("one vehicle seen as car and truck is one box; a person in front of it stays", () => {
     const d = decode(raw([
       { cx: 300, cy: 200, w: 100, h: 60, cls: 2, p: 0.7 },
       { cx: 302, cy: 200, w: 100, h: 60, cls: 7, p: 0.5 },
       { cx: 300, cy: 200, w: 90, h: 60, cls: 0, p: 0.6 },
-    ]), N, 1280, 720, 0.35);
+    ]), N, 1280, 720, IN, 0.35);
     expect(d.map((x) => x.kind).sort()).toEqual(["car", "person"]);
+  });
+});
+
+describe("dedupe", () => {
+  const box = (kind: Detection["kind"], conf: number, x: number, w: number, h = 0.12): Detection => ({ kind, conf, x, y: 0.4, w, h });
+  it("a car boxed whole and up to a tree is one car", () => {
+    expect(dedupe([box("car", 0.5, 0.1, 0.1), box("car", 0.8, 0.1, 0.18)])).toHaveLength(1);
+  });
+  it("a car in front of a bus and a person half behind another stay", () => {
+    expect(dedupe([box("bus", 0.9, 0.1, 0.4, 0.4), box("car", 0.8, 0.2, 0.15)])).toHaveLength(2);
+    expect(dedupe([box("person", 0.9, 0.1, 0.05), box("person", 0.6, 0.12, 0.025)])).toHaveLength(2);
   });
 });
 
@@ -69,6 +81,27 @@ describe("Tracker", () => {
     }
     expect(ids.size).toBe(2);
   });
+  it("a weak box continues a known person but never starts a new one", () => {
+    const tr = new Tracker();
+    const weak = (d: Detection) => ({ ...d, conf: 0.15 });
+    const ids = new Set<number>();
+    let shown = 0;
+    for (let i = 0; i < 20; i++) {
+      const p = person(0.2 + i * 0.01);
+      for (const x of tr.update([i > 6 && i < 14 ? weak(p) : p, weak(person(0.8, 0.1))], i * 0.1, 0.35)) {
+        ids.add(x.id);
+        shown++;
+      }
+    }
+    expect(ids.size).toBe(1);
+    expect(shown).toBe(18);
+  });
+  it("a person hidden for two seconds comes back with the same id", () => {
+    const tr = new Tracker();
+    const ids = new Set<number>();
+    for (let i = 0; i < 40; i++) for (const x of tr.update(i >= 10 && i < 30 ? [] : [person(0.4)], i * 0.1)) ids.add(x.id);
+    expect(ids.size).toBe(1);
+  });
 });
 
 describe("LineCounter", () => {
@@ -79,6 +112,28 @@ describe("LineCounter", () => {
     expect(walk(c, [0.6, 0.55, 0.45], 0.6, 2)).toHaveLength(1);
     expect(c.tally.person.in + c.tally.person.out).toBe(2);
     expect(c.tally.person.in).toBe(1);
+  });
+  it("milling around the line is not flow; a real pass is", () => {
+    const c = new LineCounter();
+    expect(walk(c, [0.4, 0.475, 0.525, 0.48, 0.52, 0.47, 0.4])).toHaveLength(0);
+    expect(walk(c, [0.4, 0.475, 0.525, 0.6], 0.6, 2)).toHaveLength(1);
+  });
+  it("one person going back and forth is one pass, the rest are repeats", () => {
+    const c = new LineCounter();
+    expect(walk(c, [0.4, 0.6, 0.4, 0.6, 0.4])).toHaveLength(1);
+    expect(c.repeats).toBe(3);
+  });
+  it("several people milling at once add nothing, those who pass count once each", () => {
+    const c = new LineCounter();
+    const mill = [0.4, 0.48, 0.52, 0.48, 0.53, 0.47, 0.4];
+    const pass = [0.3, 0.4, 0.48, 0.55, 0.65, 0.7, 0.75];
+    mill.forEach((x, i) => c.update([track(1, x), track(2, 1 - x), track(3, x - 0.005), track(4, pass[i]!), track(5, 1 - pass[i]!)], i * 0.2));
+    expect(c.tally.person).toEqual({ in: 1, out: 1 });
+  });
+  it("a fast vehicle lost right behind the line still counts", () => {
+    const c = new LineCounter();
+    const car = (x: number): Track => ({ id: 9, kind: "car", conf: 0.9, x: x - 0.1, y: 0.4, w: 0.2, h: 0.2 });
+    expect([0.3, 0.42, 0.51].flatMap((x, i) => c.update([car(x)], i * 0.1))).toHaveLength(1);
   });
   it("jitter on the line counts nothing", () => {
     const c = new LineCounter();

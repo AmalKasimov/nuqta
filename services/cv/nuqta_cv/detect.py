@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 from .aggregate import Observation
@@ -28,6 +29,25 @@ def yolo_classifier(weights: str) -> Classifier:
     return run
 
 
+def doubles(boxes: list[tuple[list[float], str, float]]) -> set[int]:
+    """Номера лишних рамок: машина обведена целиком и до столба. То же правило, что dedupe в apps/web/lib/vision/decode.ts."""
+    drop: set[int] = set()
+    order = sorted((i for i, b in enumerate(boxes) if b[1] != "person"), key=lambda i: -boxes[i][2])
+    for n, i in enumerate(order):
+        a = boxes[i][0]
+        for j in order[:n]:
+            if j in drop:
+                continue
+            b = boxes[j][0]
+            w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+            ha, hb = a[3] - a[1], b[3] - b[1]
+            small = min((a[2] - a[0]) * ha, (b[2] - b[0]) * hb)
+            if w > 0 and h > 0 and w * h > 0.85 * small and min(ha, hb) > 0.75 * max(ha, hb):
+                drop.add(i)
+                break
+    return drop
+
+
 def _device() -> str:
     try:
         import torch
@@ -38,7 +58,7 @@ def _device() -> str:
 
 
 def observations(
-    video: str, *, start_ts: float, weights: str = "yolo11n.pt", conf: float = 0.3,
+    video: str, *, start_ts: float, weights: str = "yolo11s.pt", conf: float = 0.1,
     car_clf: Classifier | None = None, audience_clf: Classifier | None = None,
     live: bool = False, vid_stride: int = 1, imgsz: int = 960, live_fps: float = 6.0,
     headers: dict[str, str] | None = None, view_guard: bool = True,
@@ -57,7 +77,7 @@ def observations(
     from ultralytics import YOLO
 
     model = YOLO(weights)
-    yolo_args = dict(persist=True, tracker="bytetrack.yaml", conf=conf, imgsz=imgsz, classes=list(COCO_CLASSES),
+    yolo_args = dict(persist=True, tracker=str(Path(__file__).with_name("tracker.yaml")), conf=conf, imgsz=imgsz, classes=list(COCO_CLASSES),
               verbose=False, save=False, save_txt=False, save_crop=False, device=_device())
     if live:
         # Живой поток (HLS/RTSP): ffmpeg отдаёт кадры в память с постоянным fps, YOLO трекает по кадру.
@@ -100,9 +120,11 @@ def observations(
         out: list[Observation] = []
         boxes = r.boxes
         if boxes is not None and boxes.id is not None:
-            for xyxy, tid, cls_id in zip(boxes.xyxy.tolist(), boxes.id.int().tolist(), boxes.cls.int().tolist()):
+            found = zip(boxes.xyxy.tolist(), (COCO_CLASSES.get(c, "") for c in boxes.cls.int().tolist()), boxes.conf.tolist())
+            extra = doubles(list(found))
+            for i, (xyxy, tid, cls_id) in enumerate(zip(boxes.xyxy.tolist(), boxes.id.int().tolist(), boxes.cls.int().tolist())):
                 cls = COCO_CLASSES.get(cls_id)
-                if cls is None:
+                if cls is None or i in extra:
                     continue
                 x1, y1, x2, y2 = xyxy
                 kw: dict[str, Any] = {}
@@ -117,5 +139,5 @@ def observations(
                     if label and "_" in label:
                         age, gender = label.split("_", 1)
                         kw = {"age_band": age, "gender": gender, "attr_conf": c}
-                out.append(Observation(ts, int(tid), cls, ((x1 + x2) / 2, y2), **kw))
+                out.append(Observation(ts, int(tid), cls, ((x1 + x2) / 2, y2), h=y2 - y1, **kw))
         yield ts, out
