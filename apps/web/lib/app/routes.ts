@@ -6,8 +6,21 @@ const q = (o: Record<string, string | undefined>) => {
   return s ? `?${s}` : "";
 };
 export const routes = {
-  /** S1–S5: главный чат-интервью. */
+  /** Обзор платформы: форма подбора, камеры, свои места. */
   home: () => "/",
+  /** Подбор без чата: форма и результаты; параметры в URL, поэтому ссылкой можно поделиться. */
+  find: (o: { mode?: "pick" | "address"; format?: string; district?: string; rent?: number } = {}) =>
+    `/find${q({ mode: o.mode === "address" ? "address" : undefined, format: o.format, district: o.district, rent: o.rent ? String(o.rent) : undefined })}`,
+  /** Карта города с оценкой каждого квадрата. */
+  cityMap: (format?: string) => `/map${q({ format })}`,
+  /** Живое распознавание: камера устройства, запись, камера по ссылке. */
+  cameras: () => "/cameras",
+  /** Мои места и замеры. */
+  my: (tab?: "places" | "measurements") => `/my${q({ tab: tab === "measurements" ? tab : undefined })}`,
+  /** S1–S5: чат-помощник (интервью). */
+  chat: () => "/chat",
+  /** Страница места с вкладками. */
+  place: (placeId: string, format?: string, tab?: string) => `/places/${encodeURIComponent(placeId)}${q({ format, tab })}`,
   /** S8: чат места (тред). Без threadId-а в URL контекст передаётся через query при первом открытии. */
   /** format — под какой формат смотрели место (шорт-лист, шторка); неизвестен — не передаём. */
   thread: (threadId: string, ctx?: { placeId: string; measurementId?: string; format?: string }) =>

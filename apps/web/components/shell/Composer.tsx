@@ -143,7 +143,7 @@ export function Composer({ placeholder, value: controlled, onChange, onSubmit, o
 
   if (!dock) return field;
   return (
-    <div ref={dockRef} className="fixed inset-x-0 bottom-0 z-20 will-change-transform">
+    <div ref={dockRef} className="fixed left-[var(--nav-w)] right-0 bottom-0 z-20 will-change-transform">
       <div className="mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-[max(16px,env(safe-area-inset-bottom))]">{field}</div>
     </div>
   );

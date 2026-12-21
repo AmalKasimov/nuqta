@@ -7,15 +7,17 @@ import uz from "../messages/uz.json";
 import ruChat from "../messages/ru/chat.json";
 import ruPlace from "../messages/ru/place.json";
 import ruMeasure from "../messages/ru/measure.json";
+import ruPlatform from "../messages/ru/platform.json";
 import uzChat from "../messages/uz/chat.json";
 import uzPlace from "../messages/uz/place.json";
 import uzMeasure from "../messages/uz/measure.json";
+import uzPlatform from "../messages/uz/platform.json";
 
 import { LOCALE_COOKIE } from "./i18n-locale";
 export { LOCALE_COOKIE, parseLocale } from "./i18n-locale";
 export const dictionaries: Record<Locale, Messages> = {
-  ru: { ...ru, ...ruChat, ...ruPlace, ...ruMeasure },
-  uz: { ...uz, ...uzChat, ...uzPlace, ...uzMeasure },
+  ru: { ...ru, ...ruChat, ...ruPlace, ...ruMeasure, ...ruPlatform },
+  uz: { ...uz, ...uzChat, ...uzPlace, ...uzMeasure, ...uzPlatform },
 };
 
 interface LocaleCtx {

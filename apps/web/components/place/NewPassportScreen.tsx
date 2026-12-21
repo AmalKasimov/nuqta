@@ -6,7 +6,7 @@ import type { GeocodeHit } from "@nuqta/contracts";
 import { Button, Input, cx, dur, ease, useReducedMotion, useT, useToast } from "@nuqta/ui-kit";
 import { CardEnter } from "@/components/motion";
 import { Glow } from "@/components/shell";
-import { PASSPORT_KEY } from "@/components/sidebar/Sidebar";
+import { PASSPORT_KEY } from "@/lib/app/passport";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { ScreenHeader } from "./ScreenHeader";

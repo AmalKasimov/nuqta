@@ -8,7 +8,7 @@ import { Format, type CardAction, type ChatSlotsEvent, type GeocodeHit, type Slo
 import { Composer, Glow, Header, HeroOrb, HeroTitle, ModeSwitch, type Mode } from "@/components/shell";
 import { SkeletonCard } from "@/components/motion";
 import { useApi } from "@/lib/app/ApiProvider";
-import { useShell } from "@/app/(app)/AppShell";
+import { useBack } from "@/lib/app/back";
 import { ChatActionsProvider } from "./ChatActions";
 import { ChatDock } from "./ChatDock";
 import { ChatFeed } from "./ChatFeed";
@@ -35,7 +35,7 @@ export function MainChat() {
   const router = useRouter();
   const toast = useToast();
   const reduced = useReducedMotion();
-  const { openMenu } = useShell();
+  const back = useBack();
   const openThread = useOpenThread();
 
   const state = useRef<MainState>({ slots: { mode: "pick" }, since: null });
@@ -335,7 +335,7 @@ export function MainChat() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
         <Glow active={focused} />
         <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg/85 pb-3 backdrop-blur-md">
-          <Header onMenu={openMenu} />
+          <Header onBack={back} />
           {switchTop && (
             <motion.div layoutId="mode-switch" transition={switchMove} data-block="mode-switch" className="px-[var(--screen-pad)]">
               <ModeSwitch value={mode} onChange={setMode} />

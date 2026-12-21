@@ -14,13 +14,14 @@ const DATA_FILES = [
 
 // Security-заголовки (аудит 20.12, п. 37). CSP под MapLibre + OpenFreeMap: стиль, тайлы, шрифты и спрайты с
 // tiles.openfreemap.org (fetch → connect-src, картинки → img-src), воркер свой (/maplibre/*.mjs) и blob: для старых сборок.
+// 'wasm-unsafe-eval' — только сборка WebAssembly (детектор на вкладке «Камеры»), eval строк не разрешает.
 // Скрипты Next (гидратация) инлайновые → 'unsafe-inline'; 'unsafe-eval' только в dev (React Refresh).
 const TILES = "https://tiles.openfreemap.org";
 const TELEGRAM_FRAMES = "https://web.telegram.org https://*.web.telegram.org https://telegram.org https://*.telegram.org https://t.me";
 const dev = process.env.NODE_ENV !== "production";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${TILES}`,
   "font-src 'self' data:",

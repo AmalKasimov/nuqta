@@ -6,7 +6,7 @@ import { Chip, Input, SegmentedControl, cx, dur, ease, press, useReducedMotion, 
 import { CardEnter } from "@/components/motion";
 import { PersonIcon } from "@/components/icons";
 import { ScreenHeader } from "@/components/place/ScreenHeader";
-import { PASSPORT_KEY } from "@/components/sidebar/Sidebar";
+import { PASSPORT_KEY } from "@/lib/app/passport";
 import { DISTRICTS, PROFILE_FORMATS, profileInitial, useProfile, type Profile } from "@/lib/app/profile";
 import { routes } from "@/lib/app/routes";
 import { resetSession } from "@/lib/app/session";

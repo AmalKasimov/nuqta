@@ -29,6 +29,8 @@ export interface MapViewProps {
   padding?: MapPadding;
   /** Слой сетки 500 м (GeoJSON из api.mapGrid): полупрозрачная заливка по properties.score, под пинами и подписями. */
   grid?: GridGeoJSON | null;
+  /** Тап по квадрату сетки (id ячейки) или мимо сетки (null). */
+  onCell?: (id: string | null) => void;
   /** Вписать точки в кадр (с отступом под подписи пинов) вместо center/zoom: [[lng, lat], …]. */
   fit?: [number, number][];
 }

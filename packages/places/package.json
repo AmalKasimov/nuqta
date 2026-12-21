@@ -15,6 +15,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
-    "./band": "./src/band.ts"
+    "./band": "./src/band.ts",
+    "./point": "./src/point.ts"
   }
 }

@@ -47,7 +47,7 @@ export function resolvePlace(world: World, placeId: string): PlaceRef | null {
 /** Объявления об аренде рядом: в радиусе 1 км, из того же очищенного набора, что медиана (rent.ts cleanRent). */
 const LISTINGS_RADIUS_M = 1000;
 
-export const pointPlaceId = (lat: number, lon: number) => `pt-${lat.toFixed(5)}_${lon.toFixed(5)}`;
+export { pointPlaceId } from "./point";
 export const placeIdForCell = (cellId: string) => `cell-${cellId}`;
 
 function src(world: World, key: keyof World["sources"], lang: Lang): SourceRef {

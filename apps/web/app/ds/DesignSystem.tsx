@@ -187,7 +187,7 @@ function Shell() {
   return (
     <Section title="Оболочка">
       <div className="overflow-hidden rounded-card bg-bg shadow-[0_0_0_1px_var(--color-line)]">
-        <Header onMenu={() => setOpen(true)} />
+        <Header onBack={() => setOpen(true)} />
       </div>
       <ModeSwitch value={mode} onChange={setMode} />
       <Row label="Composer: пустой">

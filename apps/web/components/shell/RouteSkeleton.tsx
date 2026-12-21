@@ -8,7 +8,7 @@ import { Skeleton } from "@nuqta/ui-kit";
 export function RouteSkeleton({ kind }: { kind: "chat" | "thread" | "map" | "screen" }) {
   if (kind === "map") {
     return (
-      <div aria-busy="true" className="fixed inset-0 bg-sunken">
+      <div aria-busy="true" className="fixed inset-y-0 left-[var(--nav-w)] right-0 bg-sunken">
         <div className="nq-skeleton absolute inset-0 bg-sunken" />
         <div className="absolute inset-x-0 bottom-0 mx-auto flex h-[50dvh] max-w-[560px] flex-col gap-4 rounded-t-card bg-surface px-[var(--screen-pad)] pt-6">
           <Skeleton width="35%" height={24} />
@@ -50,7 +50,7 @@ export function RouteSkeleton({ kind }: { kind: "chat" | "thread" | "map" | "scr
         )}
       </div>
       {(kind === "chat" || kind === "thread") && (
-        <div className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="fixed left-[var(--nav-w)] right-0 bottom-0 mx-auto w-full max-w-[560px] px-[var(--screen-pad)] pb-[max(16px,env(safe-area-inset-bottom))]">
           <Skeleton shape="block" height={60} className="rounded-card" />
         </div>
       )}

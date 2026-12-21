@@ -49,7 +49,10 @@ const RANK_BOX = { w: 32, h: 32 };
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export default function MapViewInner({ center, zoom = 14, pins = [], selectedId, onSelect, radiusM, radiusCenter, zone, className, interactive = true, padding, grid, fit }: MapViewProps) {
+/** Один и тот же пустой список: новый на каждый рендер зациклил бы эффект маркеров. */
+const NO_PINS: NonNullable<MapViewProps["pins"]> = [];
+
+export default function MapViewInner({ center, zoom = 14, pins = NO_PINS, selectedId, onSelect, radiusM, radiusCenter, zone, className, interactive = true, padding, grid, fit, onCell }: MapViewProps) {
   const t = useT();
   const locale = useLocale();
   const reduced = useReducedMotion();
@@ -138,7 +141,7 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
           source: "grid",
           paint: {
             "fill-color": cssVar("--color-accent"),
-            "fill-opacity": ["interpolate", ["linear"], ["get", "score"], 0, 0, 50, 0.03, 100, 0.22],
+            "fill-opacity": ["interpolate", ["linear"], ["get", "score"], 0, 0, 50, onCell ? 0.06 : 0.03, 100, onCell ? 0.6 : 0.22],
             "fill-outline-color": cssVar("--color-surface"),
           },
         },
@@ -146,6 +149,26 @@ export default function MapViewInner({ center, zoom = 14, pins = [], selectedId,
       );
     }
   }, [ready, grid]);
+
+  // Тап по квадрату сетки.
+  const cellRef = useRef(onCell);
+  cellRef.current = onCell;
+  const cells = Boolean(onCell);
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || !cells) return;
+    const at = (p: import("maplibre-gl").PointLike) => (m.getLayer("grid-fill") ? m.queryRenderedFeatures(p, { layers: ["grid-fill"] })[0] : undefined);
+    const click = (e: import("maplibre-gl").MapMouseEvent) => cellRef.current?.((at(e.point)?.properties.id as string | undefined) ?? null);
+    const move = (e: import("maplibre-gl").MapMouseEvent) => {
+      m.getCanvas().style.cursor = at(e.point) ? "pointer" : "";
+    };
+    m.on("click", click);
+    m.on("mousemove", move);
+    return () => {
+      m.off("click", click);
+      m.off("mousemove", move);
+    };
+  }, [ready, cells]);
 
   // Ориентиры: приглушённая точка + подпись с зума 13 (мелкие — с 15), ниже пинов и выше сетки; метро — серый кружок с «M».
   useEffect(() => {

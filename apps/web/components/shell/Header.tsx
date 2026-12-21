@@ -4,24 +4,25 @@ import { motion } from "motion/react";
 import { IconButton, press, useT } from "@nuqta/ui-kit";
 import { profileInitial, useProfile } from "@/lib/app/profile";
 import { routes } from "@/lib/app/routes";
-import { MenuIcon, PersonIcon } from "../icons";
+import { BackIcon, PersonIcon } from "../icons";
 
 export interface HeaderProps {
-  onMenu?: () => void;
+  /** На десктопе «назад» не нужен: сайдбар всегда рядом. */
+  onBack?: () => void;
   /** По умолчанию аватар открывает профиль. */
   onAvatar?: () => void;
   /** Буква аватара; по умолчанию первая буква имени из профиля, без имени — силуэт (как «Гость» в профиле). */
   letter?: string;
 }
 
-/** Шапка: меню слева (открывает сайдбар), аватар-буква справа (профиль). Высота 56. */
-export function Header({ onMenu, onAvatar, letter }: HeaderProps) {
+/** Шапка: «назад» слева, аватар-буква справа (профиль). Высота 56. */
+export function Header({ onBack, onAvatar, letter }: HeaderProps) {
   const t = useT();
   const router = useRouter();
   const [profile] = useProfile();
   return (
     <header data-block="header" className="flex h-14 items-center justify-between px-[var(--screen-pad)]">
-      <IconButton icon={<MenuIcon />} label={t("shell.menu")} onClick={onMenu} className="-ml-2.5" />
+      <IconButton icon={<BackIcon />} label={t("place.back")} onClick={onBack} className="-ml-2.5 lg:invisible" />
       <motion.button
         type="button"
         data-block="avatar"

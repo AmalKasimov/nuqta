@@ -1,6 +1,6 @@
-import { MainChat } from "@/components/chat/MainChat";
+import { HomeScreen } from "@/components/platform/HomeScreen";
 
-// S1–S5: главный чат-интервью (fe-a).
+// Главная платформы.
 export default function Page() {
-  return <MainChat />;
+  return <HomeScreen />;
 }

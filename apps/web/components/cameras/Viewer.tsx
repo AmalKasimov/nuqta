@@ -1,0 +1,190 @@
+"use client";
+// Просмотр источника: кадр с рамками слева, счёт и настройки справа (на телефоне — под кадром).
+import { useEffect, useRef, useState } from "react";
+import { Button, IconButton, Spinner, cx, useT } from "@nuqta/ui-kit";
+import { PauseIcon, PlayIcon } from "@/components/icons";
+import { LineChart } from "@/components/measure/LineChart";
+import { Panel } from "@/components/platform/Page";
+import type { Group } from "@/lib/vision/types";
+import { CountLine } from "./CountLine";
+import { clock, flow, type Source } from "./source";
+import { useRecognition, type Recognition } from "./useRecognition";
+
+export function Viewer({ source, onDevice }: { source: Source; onDevice: (deviceId: string) => void }) {
+  const t = useT();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const r = useRecognition(source, canvas, video);
+  const on = r.phase.state === "on";
+  const isFile = source.kind === "file";
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="overflow-hidden rounded-[22px] bg-ink">
+          {/* Высота кадра ограничена экраном: вертикальное видео не уезжает за край. */}
+          <div className="relative mx-auto" style={{ aspectRatio: r.ratio, maxWidth: `calc(max(340px, 100dvh - 300px) * ${r.ratio})` }}>
+            <canvas ref={canvas} role="img" aria-label={t("platform.cam.stage")} className={cx("absolute inset-0 size-full transition-opacity duration-200", on ? "opacity-100" : "opacity-0")} />
+            <video ref={video} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute left-0 top-0 size-px opacity-0" />
+            {on && <CountLine line={r.line} ratio={r.ratio} onChange={r.setLine} />}
+            {on && (
+              <span className="pointer-events-none absolute left-3 top-3 inline-flex h-8 items-center gap-2 rounded-pill bg-surface px-3 text-[14px] font-medium">
+                <span aria-hidden="true" className={cx("size-2 rounded-full", isFile ? "bg-ink-3" : "bg-accent")} />
+                {t(isFile ? "platform.cam.record" : "platform.cam.live")}
+              </span>
+            )}
+            {r.phase.state === "loading" && (
+              <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[15px] text-bg">
+                <Spinner />
+                {t(source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
+              </div>
+            )}
+            {r.phase.state === "error" && (
+              <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-bg">
+                <p className="max-w-[40ch] text-[16px] leading-snug">{t(`platform.cam.err.${r.phase.code}`)}</p>
+                <Button variant="secondary" size="sm" onClick={r.retry}>{t("ui.retry")}</Button>
+              </div>
+            )}
+          </div>
+        </div>
+        {isFile && on && <Player video={video} />}
+        <p className="px-1 text-[14px] leading-snug text-ink-2">
+          {on && r.stats.fps > 0 && <span className="tabular-nums">{t("platform.cam.fps", { n: r.stats.fps < 10 ? r.stats.fps.toFixed(1) : Math.round(r.stats.fps) })}. </span>}
+          {t("platform.cam.privacy")}
+        </p>
+      </div>
+      <aside className="flex min-w-0 flex-col gap-4">
+        <Counts r={r} />
+        <Flow r={r} isFile={isFile} />
+        <Settings r={r} source={source} onDevice={onDevice} />
+      </aside>
+    </div>
+  );
+}
+
+function Player({ video }: { video: React.RefObject<HTMLVideoElement | null> }) {
+  const t = useT();
+  const [s, set] = useState({ t: 0, d: 0, paused: true });
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const read = () => set({ t: v.currentTime, d: Number.isFinite(v.duration) ? v.duration : 0, paused: v.paused });
+    const names = ["timeupdate", "play", "pause", "seeked", "durationchange", "ended"];
+    names.forEach((n) => v.addEventListener(n, read));
+    read();
+    return () => names.forEach((n) => v.removeEventListener(n, read));
+  }, [video]);
+  const toggle = () => {
+    const v = video.current!;
+    if (v.paused) void v.play().catch(() => undefined);
+    else v.pause();
+  };
+  return (
+    <div className="flex items-center gap-3">
+      <IconButton variant="dark" icon={s.paused ? <PlayIcon width={20} height={20} /> : <PauseIcon width={20} height={20} />} label={t(s.paused ? "platform.cam.play" : "platform.cam.pause")} onClick={toggle} />
+      <input
+        type="range"
+        min={0}
+        max={s.d || 1}
+        step={0.1}
+        value={s.t}
+        aria-label={t("platform.cam.seek")}
+        aria-valuetext={clock(s.t)}
+        onChange={(e) => {
+          video.current!.currentTime = Number(e.target.value);
+        }}
+        className="h-11 min-w-0 flex-1 accent-accent"
+      />
+      <span className="text-[14px] tabular-nums text-ink-2">{clock(s.t)} / {clock(s.d)}</span>
+    </div>
+  );
+}
+
+const DOT: Record<Group, string> = { person: "bg-accent", vehicle: "bg-vehicle" };
+
+function Counts({ r }: { r: Recognition }) {
+  const t = useT();
+  const { tally, now } = r.stats;
+  return (
+    <Panel title={t("platform.cam.count")}>
+      <dl className="grid grid-cols-2 gap-4">
+        {(["person", "vehicle"] as const).map((g) => (
+          <div key={g} data-count={g}>
+            <dt className="flex items-center gap-2 text-[15px] text-ink-2">
+              <span aria-hidden="true" className={cx("size-2.5 rounded-full", DOT[g])} />
+              {t(g === "person" ? "platform.cam.people" : "platform.cam.vehicles")}
+            </dt>
+            <dd>
+              <span className="block text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{tally[g].in + tally[g].out}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.in")} {tally[g].in}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.out")} {tally[g].out}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[15px]">
+        <span className="tabular-nums">{t("platform.cam.now")}: <b className="font-medium">{now.person + now.vehicle}</b></span>
+        <button type="button" onClick={r.reset} className="h-9 font-medium text-accent-ink">{t("platform.cam.reset")}</button>
+      </div>
+    </Panel>
+  );
+}
+
+function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
+  const t = useT();
+  const { events, from, t: now } = r.stats;
+  // Запись — время ролика; живая камера — сколько прошло с начала счёта.
+  const at = (x: number) => clock(isFile ? x : Math.max(0, x - from));
+  if (!events.length)
+    return (
+      <Panel title={t("platform.cam.events")}>
+        <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.noEvents")}</p>
+      </Panel>
+    );
+  const f = flow(events, from, now);
+  return (
+    <Panel title={t("platform.cam.flow")}>
+      <LineChart
+        height={110}
+        ariaLabel={t("platform.cam.flowAria")}
+        series={[{ values: f.vehicle, tone: "muted", label: t("platform.cam.vehicles") }, { values: f.person, tone: "accent", label: t("platform.cam.people") }]}
+        xLabels={[{ index: 0, text: at(from) }, { index: f.person.length - 1, text: at(now) }]}
+      />
+      <h3 className="mb-1 mt-5 text-[15px] font-medium">{t("platform.cam.events")}</h3>
+      <ul className="divide-y divide-line text-[15px]">
+        {events.slice(-5).reverse().map((e) => (
+          <li key={`${e.id}-${e.t}`} className="flex items-center gap-2.5 py-2">
+            <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[e.group])} />
+            <span className="min-w-0 flex-1">{t(e.group === "person" ? "platform.cam.kind.person" : "platform.cam.vehicles")} {e.id}</span>
+            <span className="text-ink-2">{t(`platform.cam.${e.dir}`)}</span>
+            <span className="w-12 text-right tabular-nums text-ink-2">{at(e.t)}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onDevice: (id: string) => void }) {
+  const t = useT();
+  return (
+    <Panel title={t("platform.cam.settings")}>
+      <label className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
+        {t("platform.cam.boxes")}
+        <input type="checkbox" checked={r.boxes} onChange={(e) => r.setBoxes(e.target.checked)} className="size-5 accent-accent" />
+      </label>
+      <label className="mt-1 block text-[15px]">
+        <span className="tabular-nums">{t("platform.cam.conf", { n: Math.round(r.conf * 100) })}</span>
+        <input type="range" min={0.25} max={0.8} step={0.05} value={r.conf} onChange={(e) => r.setConf(Number(e.target.value))} className="mt-1 h-9 w-full accent-accent" />
+        <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.confHint")}</span>
+      </label>
+      {source.kind === "device" && r.devices.length > 1 && (
+        <label className="mt-4 block text-[15px]">
+          {t("platform.cam.pick")}
+          <select value={source.deviceId ?? r.devices[0]!.deviceId} onChange={(e) => onDevice(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl bg-sunken px-3 text-[15px]">
+            {r.devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `${t("platform.cam.pick")} ${i + 1}`}</option>)}
+          </select>
+        </label>
+      )}
+    </Panel>
+  );
+}

@@ -6,7 +6,7 @@ import { Format, type PlaceDetail } from "@nuqta/contracts";
 import { Button, IconButton, cx, press, useT, useToast } from "@nuqta/ui-kit";
 import { MapView, placeZone, type GridGeoJSON, type MapPin } from "@/components/map";
 import { BottomSheet, SIDE_SHEET_W, type Snap } from "@/components/shell";
-import { BackIcon } from "@/components/icons";
+import { BackIcon, SearchIcon } from "@/components/icons";
 import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { useBack } from "@/lib/app/back";
@@ -210,7 +210,7 @@ export function PlacesMapScreen() {
   };
   const back = useBack();
   const openThread = useOpenThread();
-  const home = () => router.push(routes.home());
+  const home = () => router.push(routes.find());
 
   // Бейдж формата — только когда оценка посчитана под известный формат (из URL или фильтра).
   const formatLabel = activeFormat ? t(`place.format.${activeFormat}`) : undefined;
@@ -219,7 +219,7 @@ export function PlacesMapScreen() {
   const errored = cur?.status === "error" ? cur : null;
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-sunken">
+    <div className="fixed inset-y-0 left-[var(--nav-w)] right-0 overflow-hidden bg-sunken">
       <div className="absolute inset-0">
         <MapView center={center ?? CITY} zoom={center ? zoom : CITY_ZOOM} fit={fit} pins={pins} selectedId={selected ?? undefined} onSelect={select} padding={padding} grid={grid} zone={zone} className="size-full" />
       </div>
@@ -260,7 +260,7 @@ export function PlacesMapScreen() {
           {...press}
           className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-pill bg-surface pl-3.5 pr-4 text-[15px] font-medium text-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]"
         >
-          <ChatIcon width={18} height={18} className="text-accent" />
+          <SearchIcon width={18} height={18} className="text-accent" />
           {t("place.map.home")}
         </motion.button>
       </div>
@@ -287,7 +287,7 @@ export function PlacesMapScreen() {
           </BottomSheet>
           {sel && (
             <div
-              className={cx("fixed bottom-0 z-50 flex flex-col items-center gap-1 bg-surface px-[var(--screen-pad)] pb-[max(8px,env(safe-area-inset-bottom))] pt-3", wide ? "left-[var(--screen-pad)]" : "inset-x-0 mx-auto w-full max-w-[560px]")}
+              className={cx("fixed bottom-0 z-50 flex flex-col items-center gap-1 bg-surface px-[var(--screen-pad)] pb-[max(8px,env(safe-area-inset-bottom))] pt-3", wide ? "left-[calc(var(--nav-w)+var(--screen-pad))]" : "inset-x-0 mx-auto w-full max-w-[560px]")}
               style={{ minHeight: FOOTER_H, ...(wide ? { width: SIDE_SHEET_W } : {}) }}
             >
               <Button data-block="sheet-cta" variant="primary" size="lg" fullWidth className="text-[17px]" onClick={() => router.push(routes.order(sel.placeId))}>

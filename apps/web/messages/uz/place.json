@@ -24,10 +24,10 @@
       "title": "Xaritadagi joylar",
       "filters": "Joylar filtri",
       "all": "Hammasi",
-      "empty": "Xarita uchun joy yoʻq. Chatda tekshiruvni boshlang",
+      "empty": "Xarita uchun joy yoʻq. Joy tanlashdan boshlang",
       "pinsFailed": "Baʻzi joylar yuklanmadi: {n}",
       "grid": "Baholar toʻri",
-      "home": "Asosiy chatga"
+      "home": "Joy tanlashga"
     },
     "sheet": {
       "components": "Baho nimadan iborat",

@@ -95,7 +95,7 @@ export function BottomSheet({ snap, onSnapChange, children, header, peekHeight =
         onDragStart={() => anim.current?.stop()}
         onDragEnd={onDragEnd}
         style={{ y, height: fullVisible, ...(side ? { width: SIDE_SHEET_W } : {}) }}
-        className={`fixed bottom-0 z-40 flex flex-col rounded-t-card ${side ? "left-[var(--screen-pad)]" : "inset-x-0 mx-auto w-full max-w-[560px]"} bg-surface shadow-[0_-8px_32px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] will-change-transform`}
+        className={`fixed bottom-0 z-40 flex flex-col rounded-t-card ${side ? "left-[calc(var(--nav-w)+var(--screen-pad))]" : "inset-x-0 mx-auto w-full max-w-[560px]"} bg-surface shadow-[0_-8px_32px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] will-change-transform`}
       >
         <div className="shrink-0 touch-none select-none" onPointerDown={(e) => controls.start(e)}>
           <button type="button" onClick={cycle} aria-label={t("sheet.handle")} className="mx-auto flex h-6 w-full items-center justify-center">

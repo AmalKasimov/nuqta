@@ -13,6 +13,8 @@ const PAD = 8;
 function paths(values: (number | null)[], max: number, h: number): string {
   const n = values.length;
   const pt = (i: number) => [(i / Math.max(1, n - 1)) * W, PAD + (1 - (values[i] ?? 0) / max) * (h - PAD * 2)] as const;
+  // Сглаживание не уводит кривую ниже нуля и выше максимума.
+  const inside = (y: number) => Math.min(h - PAD, Math.max(PAD, y));
   const segs: number[][] = [];
   let cur: number[] = [];
   values.forEach((v, i) => {
@@ -31,8 +33,8 @@ function paths(values: (number | null)[], max: number, h: number): string {
           const [x0, y0] = pt(idx[Math.max(0, k - 2)]!);
           const [x1, y1] = pt(idx[k - 1]!);
           const [x3, y3] = pt(idx[Math.min(idx.length - 1, k + 1)]!);
-          const c1x = x1 + (x - x0) / 6, c1y = y1 + (y - y0) / 6;
-          const c2x = x - (x3 - x1) / 6, c2y = y - (y3 - y1) / 6;
+          const c1x = x1 + (x - x0) / 6, c1y = inside(y1 + (y - y0) / 6);
+          const c2x = x - (x3 - x1) / 6, c2y = inside(y - (y3 - y1) / 6);
           return `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
         })
         .join(" "),
