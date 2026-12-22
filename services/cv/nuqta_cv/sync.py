@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import urllib.error
@@ -46,6 +47,7 @@ class Sync:
         self.sent = 0
         self.rejected = False  # ключ или данные не приняты: повтор не поможет
         self._added = 0
+        self._files = threading.Lock()  # очередь трогают два потока: подсчёт кладёт, отправка читает и удаляет
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread = threading.Thread(target=self._loop, name="nuqta-sync", daemon=True)
         self._thread.start()
@@ -55,14 +57,34 @@ class Sync:
         ready = windows(tables)
         for w in ready[self._added:]:
             path = self.dir / f"{w['ts'].replace(':', '')}.json"
-            # Перезапуск посреди окна: огрызок не затирает неотправленное полное окно.
-            if path.exists() and json.loads(path.read_text(encoding="utf-8"))["window"]["coveredPct"] > w["coveredPct"]:
-                continue
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"demo": demo, "window": w}, ensure_ascii=False), encoding="utf-8")
-            tmp.replace(path)
+            with self._files:
+                # Перезапуск посреди окна: огрызок не затирает неотправленное полное окно.
+                old = self._read(path)
+                if old and old[1]["window"]["coveredPct"] > w["coveredPct"]:
+                    continue
+                tmp = path.with_suffix(".tmp")
+                with tmp.open("w", encoding="utf-8") as f:
+                    f.write(json.dumps({"demo": demo, "window": w}, ensure_ascii=False))
+                    f.flush()
+                    os.fsync(f.fileno())  # питание у камеры пропадает без предупреждения
+                tmp.replace(path)
         self._added = len(ready)
         self._wake.set()
+
+    def _read(self, path: Path) -> tuple[bytes, dict] | None:
+        """Окно из очереди. Файла уже нет (доставлен) — None; повреждённый откладываем: он не должен держать остальные."""
+        try:
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            return None
+        try:
+            item = json.loads(raw)
+            item["demo"], item["window"]["coveredPct"]
+        except (ValueError, KeyError, TypeError):
+            path.replace(path.with_suffix(".bad"))
+            self.log(f"файл окна повреждён, отложен: {path.with_suffix('.bad')}")
+            return None
+        return raw, item
 
     def pending(self) -> list[Path]:
         return sorted(self.dir.glob("*.json"))
@@ -89,8 +111,11 @@ class Sync:
 
     def _drain(self) -> None:
         while files := self.pending()[:BATCH]:
-            items = [(f, f.read_bytes()) for f in files]
-            parsed = [json.loads(b) for _, b in items]
+            with self._files:
+                items = [(f, *got) for f in files if (got := self._read(f))]
+            if not items:
+                continue
+            parsed = [item for _, _, item in items]
             demo = parsed[0]["demo"]
             same = [i for i, p in enumerate(parsed) if p["demo"] == demo]
             body = json.dumps({"cameraId": self.camera_id, "demo": demo, "windows": [parsed[i]["window"] for i in same]}).encode()
@@ -104,10 +129,11 @@ class Sync:
                     self.log(f"сайт не принял данные ({e.code}): проверьте замер и ключ. Окна остались в {self.dir}")
                     return
                 raise
-            for i in same:
-                f, sent = items[i]
-                if f.exists() and f.read_bytes() == sent:  # пока слали, окно могли дописать — тогда оно уйдёт ещё раз
-                    f.unlink()
+            with self._files:
+                for i in same:
+                    f, sent, _ = items[i]
+                    if f.exists() and f.read_bytes() == sent:  # пока слали, окно могли дописать — тогда оно уйдёт ещё раз
+                        f.unlink()
             self.sent += ack["accepted"]
             if ack["skipped"]:
                 self.log(f"вне дат замера: {ack['skipped']} окон")

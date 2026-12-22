@@ -214,6 +214,13 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
 
       const other = check<Row>(await db.from("measurement_quality_15m").select("camera_id").eq("measurement_id", id).neq("camera_id", upload.cameraId).limit(1).maybeSingle());
       if (other) throw new DataError("bad_request", `measurement ${id} already has camera ${other.camera_id}`);
+      const base = { ...scheduledMeasurement({ measurementId: id, placeTitle: m.addresses.title, placeId: m.address_id, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on }), cameraId: upload.cameraId };
+      // Замер закрепляется за первой камерой одним условным update: две, начавшие одновременно, обе прошли бы проверку выше.
+      if (old?.cameraId !== upload.cameraId) {
+        const claimed = check<Row[]>(await db.from("measurements").update({ data: { ...(old ?? base), cameraId: upload.cameraId } }).eq("id", id).is("data->>cameraId", null).select("id")) ?? [];
+        const owner = claimed.length ? upload.cameraId : ((await measurementRow(id)).data as MeasurementData | null)?.cameraId;
+        if (owner !== upload.cameraId) throw new DataError("bad_request", `measurement ${id} already has camera ${owner}`);
+      }
       const stored = check<Row[]>(await db.from("measurement_quality_15m").select("ts_15m").eq("measurement_id", id).eq("camera_ok", true).in("ts_15m", inOrder.map((w) => w.ts))) ?? [];
       const good = new Set(stored.map((r) => isoWindow(r.ts_15m)));
       // Камера перезапустилась посреди окна: огрызок не затирает уже принятое полное окно.
@@ -231,7 +238,6 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
         if (cars.length) check(await db.from("agg_cars_15m").upsert(cars));
         check(await db.from("measurement_quality_15m").upsert(write.map((w) => ({ ...key, camera_id: upload.cameraId, ts_15m: w.ts, fps: w.fps, frames_processed_pct: w.framesPct, camera_ok: windowUsable(w) }))));
       }
-      const base = scheduledMeasurement({ measurementId: id, placeTitle: m.addresses.title, placeId: m.address_id, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on });
       const data = measurementFromWindows(base, await cameraWindows(id), upload.demo || (!!old?.camera && old.demo));
       const status = liveStatus(data, nowMs);
       check(await db.from("measurements").update({ data, status, demo: data.demo, calibration: null }).eq("id", id));

@@ -26,6 +26,8 @@ export type MeasurementData = {
   cameraOkPct: number;
   /** Есть, только если окна прислала камера: конец последнего окна (UTC) и сколько их. */
   camera?: { lastWindowAt: string; windows: number };
+  /** Камера, за которой закреплён замер; наружу не отдаётся. */
+  cameraId?: string;
 };
 
 export type { Lang };

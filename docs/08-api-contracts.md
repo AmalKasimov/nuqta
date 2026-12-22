@@ -168,7 +168,7 @@ type PassportDetail = PassportSummary & { formats: { format: Format; score: numb
 
 ### Камера → сервис — добавлено 23.12
 - `POST /api/measurements/:id/camera` (владелец замера, `x-session-id`) → `CameraTokenResponse` с ключом камеры. Ключ — HMAC от id замера: нигде не хранится, действует только для этого замера, отдельно не отзывается. Чужой или демо-замер → 404.
-- `POST /api/measurements/:id/camera/windows`, `Authorization: Bearer <ключ>`, тело `CameraUpload` (окна по 15 минут, только агрегаты) → `CameraUploadResponse`. Повтор того же окна заменяет его, а не прибавляет; неполное окно не затирает хорошее. Неверный ключ → 401 `unauthorized`.
+- `POST /api/measurements/:id/camera/windows`, `Authorization: Bearer <ключ>`, тело `CameraUpload` (окна по 15 минут, только агрегаты) → `CameraUploadResponse`. Повтор того же окна заменяет его, а не прибавляет; неполное окно не затирает хорошее. Неверный ключ → 401 `unauthorized`. Замер закрепляется за первой камерой, приславшей окно; другая камера получает 400, даже если обе начали одновременно.
 - `MeasurementDetail.camera?: { lastWindowAt, windows }` есть, когда камера прислала данные. Статус считается по ним: `running`; `offline` — тишина дольше 45 минут; `done` — срок замера вышел.
 - Час попадает в отчёт, если годны не меньше 3 окон из 4, итог за день — если есть не меньше 14 часов из 17. Иначе прочерк, числа не додумываются.
 - `POST /api/measurements/:id/simulate` после первых данных камеры → 400 `bad_request`: синтетика не затирает настоящий замер.

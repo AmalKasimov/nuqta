@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CameraTokenResponse, CameraUploadResponse, MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse, type CameraWindow } from "@nuqta/contracts";
 import { EVOS_PLACE_ID, measurementDemoEvos } from "@nuqta/fixtures";
 import { ctx, loadRoute, modes, sid } from "../../../_lib/test-utils";
 
-const S = sid("camera-owner");
+const S = randomUUID(); // своя на прогон: лимит запросов в базе общий с прошлыми прогонами
 const req = (body: unknown, headers: Record<string, string> = {}) =>
   new Request("http://x/api", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 const own = { "x-session-id": S };
