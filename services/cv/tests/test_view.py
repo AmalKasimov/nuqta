@@ -36,7 +36,7 @@ def test_reference_is_median_of_warmup_so_a_passing_truck_does_not_poison_it():
     g = ViewGuard(warmup=5)
     for f in (truck, ref, ref, ref, ref):
         assert g.check(f)  # на прогреве всё «годно»
-    assert g.check(ref) and g.last_corr > 0.95
+    assert g.check(ref) and g.last_same > 0.95
     assert not g.check(scene(6))
 
 
@@ -50,3 +50,19 @@ def test_slow_lighting_drift_is_followed_sudden_turn_is_not():
         frame = (base * (1 - mix) + base * shade * mix).clip(0, 255).astype(np.uint8)
         assert g.check(frame)
     assert not g.check(scene(8))
+
+
+def test_turn_over_the_same_square_is_noticed():
+    """Берлингтон, 23.12.2026: камера обходит одну площадь. Свет, мостовая и логотип те же, поэтому кадры в целом похожи."""
+    light = np.linspace(40, 200, 1280, dtype=np.float32)[None, :, None]
+
+    def view(seed: int) -> np.ndarray:
+        img = (light + (scene(seed).astype(np.float32) - 127) * 0.2).clip(0, 255)
+        img[600:700, 40:240] = scene(9)[600:700, 40:240]  # логотип поверх видео
+        return img.astype(np.uint8)
+
+    a, b = view(10), view(11)
+    assert np.corrcoef(a.ravel(), b.ravel())[0, 1] > 0.6  # общая похожесть обманывает
+    g = ViewGuard(warmup=1)
+    assert g.check(a) and g.check(a)
+    assert not g.check(b)
