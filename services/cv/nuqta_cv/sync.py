@@ -133,7 +133,8 @@ class Sync:
                 for i in same:
                     f, sent, _ = items[i]
                     if f.exists() and f.read_bytes() == sent:  # пока слали, окно могли дописать — тогда оно уйдёт ещё раз
-                        f.unlink()
+                        # Сайт что-то пропустил, но не говорит, что именно: пачку не удаляем, а откладываем.
+                        f.replace(f.with_suffix(".skipped")) if ack["skipped"] else f.unlink()
             self.sent += ack["accepted"]
             if ack["skipped"]:
-                self.log(f"вне дат замера: {ack['skipped']} окон")
+                self.log(f"сайт пропустил окон: {ack['skipped']} — вне дат замера или часы камеры спешат. Копии лежат в {self.dir} (*.skipped)")

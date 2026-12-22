@@ -168,3 +168,37 @@ def test_queues_of_two_cameras_and_measurements_do_not_mix(site, tmp_path):
         s.add(table(0, 2), demo=False)
         assert s.close() == 2
     assert len(list(tmp_path.rglob("*.json"))) == 6
+
+
+def test_windows_skipped_by_site_stay_on_disk(tmp_path):
+    """Часы камеры спешат: сайт такое окно не берёт, но данные не пропадают и отправку не держат."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from nuqta_cv.sync import Sync
+
+    posts = []
+
+    class Site(BaseHTTPRequestHandler):
+        def do_POST(self):
+            posts.append(json.loads(self.rfile.read(int(self.headers["content-length"])))["windows"])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"accepted": len(posts[-1]) - 1, "skipped": 1, "status": "running"}).encode())
+
+        def log_message(self, *a):
+            pass
+
+    site = HTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    folder = tmp_path / "m" / "c"
+    folder.mkdir(parents=True)
+    for h in ("08", "23"):
+        (folder / f"2027-03-01T{h}0000Z.json").write_text(json.dumps({"demo": False, "window": {"ts": f"2027-03-01T{h}:00:00Z", "coveredPct": 100}}))
+    log = []
+    sync = Sync(f"http://127.0.0.1:{site.server_port}", "m", "k", "c", tmp_path, retry_s=0.05, log=log.append)
+    assert sync.close() == 0
+    site.shutdown()
+    assert len(posts) == 1 and len(list(folder.glob("*.skipped"))) == 2
+    assert "часы камеры спешат" in log[0]
