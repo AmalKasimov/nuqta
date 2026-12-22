@@ -13,7 +13,7 @@ from .geometry import Point
 
 # Профиль людей/час по часам с 07:00 (форма суточного профиля демо-замера, docs/08 §3).
 HOURLY_PROFILE = [218, 445, 514, 475, 485, 574, 633, 583, 554, 603, 732, 949, 880, 801, 613, 455, 326]
-CAR_SHARES = [("Cobalt", 0.24), ("Spark", 0.21), ("Nexia 3", 0.14), ("Damas", 0.1), ("Gentra", 0.08), ("Matiz", 0.07), ("Malibu", 0.05), ("Tracker", 0.04)]
+CAR_SHARES = [("Cobalt", 0.24), ("Spark", 0.21), ("Nexia 3", 0.14), ("Damas", 0.1), ("Gentra", 0.08), ("Matiz", 0.07), ("Malibu 2", 0.05), ("Tracker", 0.04)]
 AGE_BANDS = ["15-24", "25-44", "45-64", "65+"]
 FPS = 5.0
 

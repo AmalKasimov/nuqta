@@ -56,13 +56,21 @@ def test_windows_reset_track_ids_and_flush(lz):
 def test_cars_low_conf_become_other_and_parked_detected(lz):
     agg = Aggregator("m1", "cam", lz)
     walk(agg, 1, "car", T0, [0, 200], 100, make_model="Cobalt", model_conf=0.9)
-    walk(agg, 2, "car", T0, [0, 200], 100, make_model="Spark", model_conf=0.59)  # < 0,6 → другое
+    walk(agg, 2, "car", T0, [0, 200], 100, make_model="Spark", model_conf=0.49)  # < 0,5 → другое
     walk(agg, 3, "car", T0, [0, 200], 100, make_model="Lamborghini", model_conf=0.99)  # вне справочника → другое
     for i in range(0, 90, 5):  # стоит 90 с на месте
         agg.observe(Observation(T0 + i, 4, "car", (500, 100), make_model="Cobalt", model_conf=0.8))
     t = agg.finish()
     cars = {(r["make_model"], r["parked_or_passing"]): r["count"] for r in t.agg_cars_15m}
     assert cars == {("Cobalt", "passing"): 1, ("Cobalt", "parked"): 1, (OTHER_MODEL, "passing"): 2}
+
+
+def test_one_sure_frame_does_not_name_the_car(lz):
+    agg = Aggregator("m1", "cam", lz)
+    for i in range(10):
+        label, conf = ("Cobalt", 0.99) if i == 4 else (OTHER_MODEL, 0.7)
+        agg.observe(Observation(T0 + i, 1, "car", (500, 100 + 20 * i), make_model=label, model_conf=conf))
+    assert [r["make_model"] for r in agg.finish().agg_cars_15m] == [OTHER_MODEL]
 
 
 def test_people_attributes_threshold_and_cell_suppression(lz):

@@ -6,13 +6,14 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from .car_models import NAMES
 from .config import LinesZones
 from .geometry import Point, crossing, in_polygon, side
 
 BUCKET_S = 900
 OTHER_MODEL = "другое"
 UNKNOWN = "неизвестно"
-CAR_CONF_MIN = 0.6  # ниже — «другое»
+CAR_CONF_MIN = 0.5  # средняя уверенность за весь проезд; ниже — «другое»
 ATTR_CONF_MIN = 0.7  # ниже — «неизвестно»
 MIN_CELL = 5  # ячейки < 5 подавляются
 OK_FRAMES_PCT = 70.0  # час с < 70 % кадров — «нет данных»
@@ -25,7 +26,7 @@ LINE_BAND_PX = 12.0  # гистерезис: пересечение — толь
 LINE_BAND_H = {"person": 0.3}  # и дальше 0,3 роста (≈ полметра): кто топчется у линии, никуда не прошёл
 LINE_BAND_H_VEHICLE = 0.25
 VEHICLES = {"car", "bus", "moto", "truck", "bike"}
-CAR_MODELS = {"Spark", "Cobalt", "Nexia 3", "Damas", "Matiz", "Gentra", "Malibu", "Tracker"}
+CAR_MODELS = set(NAMES)
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,8 @@ class _Track:
     last_ts: float
     first_pos: Point
     last_pos: Point
-    best_model: tuple[str, float] | None = None
+    model_votes: dict[str, float] = field(default_factory=dict)  # марка → сумма уверенностей по кадрам
+    model_frames: int = 0
     best_attr: tuple[str, str, float] | None = None
     zone_entered: dict[str, float] = field(default_factory=dict)  # зона → ts входа (сейчас внутри)
     zones_counted: set[str] = field(default_factory=set)
@@ -129,8 +131,9 @@ class Aggregator:
         tr = self._tracks.get(o.track_id)
         if tr is None:
             tr = self._tracks[o.track_id] = _Track(o.cls, o.ts, o.ts, o.pos, o.pos)
-        if o.make_model is not None and (tr.best_model is None or o.model_conf > tr.best_model[1]):
-            tr.best_model = (o.make_model, o.model_conf)
+        if o.make_model is not None:
+            tr.model_votes[o.make_model] = tr.model_votes.get(o.make_model, 0.0) + o.model_conf
+            tr.model_frames += 1
         if o.age_band is not None and o.gender is not None and (tr.best_attr is None or o.attr_conf > tr.best_attr[2]):
             tr.best_attr = (o.age_band, o.gender, o.attr_conf)
 
@@ -180,8 +183,11 @@ class Aggregator:
                 self._people[(age, gender)] = self._people.get((age, gender), 0) + 1
             elif tr.cls in VEHICLES:
                 model = OTHER_MODEL
-                if tr.cls == "car" and tr.best_model and tr.best_model[1] >= CAR_CONF_MIN and tr.best_model[0] in CAR_MODELS:
-                    model = tr.best_model[0]
+                if tr.cls == "car" and tr.model_votes:
+                    # Среднее за весь проезд, а не лучший кадр: один случайно уверенный кадр не должен давать марку.
+                    best = max(tr.model_votes, key=lambda m: tr.model_votes[m])
+                    if best in CAR_MODELS and tr.model_votes[best] / tr.model_frames >= CAR_CONF_MIN:
+                        model = best
                 moved = ((tr.last_pos[0] - tr.first_pos[0]) ** 2 + (tr.last_pos[1] - tr.first_pos[1]) ** 2) ** 0.5
                 if moved >= PASSING_MIN_DISPLACEMENT_PX:
                     state = "passing"

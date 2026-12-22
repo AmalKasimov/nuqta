@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разметка машин</title>
+<style>
+/*tokens*/
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--color-bg);color:var(--color-ink);font:16px/1.4 Onest,ui-sans-serif,system-ui,sans-serif;padding:24px 20px 48px}
+main{max-width:1040px;margin:0 auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+h1{font-size:30px;font-weight:500;letter-spacing:-.02em;max-width:1040px;margin:0 auto 20px}
+h2{font-size:18px;font-weight:500;margin-bottom:12px}
+section{background:var(--color-surface);border:1px solid var(--color-line);border-radius:22px;padding:20px}
+aside{display:grid;gap:20px}
+p,small{color:var(--color-ink-2);font-size:14px}
+button,.pick{font:inherit;font-weight:500;color:inherit;border:0;border-radius:14px;min-height:48px;padding:0 16px;background:var(--color-sunken);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.pick:hover{background:var(--color-bar)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible,.pick:focus-within{outline:2px solid var(--color-accent-ink);outline-offset:2px}
+.main{background:var(--color-ink);color:var(--color-bg)}.main:hover{background:var(--color-ink-hover)}
+#views{display:flex;gap:8px;min-height:260px;align-items:center;justify-content:center;background:var(--color-sunken);border-radius:16px;padding:12px}
+#views img{flex:0 1 300px;min-width:0;max-height:300px;object-fit:contain;border-radius:10px}
+#find{margin-top:16px}
+#models{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#models button{justify-content:space-between;min-height:56px}
+kbd{font:500 13px ui-sans-serif,system-ui;color:var(--color-ink-2);background:var(--color-surface);border-radius:6px;padding:2px 7px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.link{background:none;min-height:44px;padding:0;color:var(--color-accent-ink)}.link:hover{background:none;text-decoration:underline}
+form,.stack{display:grid;gap:8px}
+input[type=url],input[type=search],select{font:inherit;width:100%;height:48px;border:1px solid var(--color-line);border-radius:14px;padding:0 14px;background:var(--color-surface);color:inherit}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.pick{width:100%;position:relative}
+progress{appearance:none;width:100%;height:6px;border:0;border-radius:9px;overflow:hidden;background:var(--color-sunken);display:block}
+progress::-webkit-progress-bar{background:var(--color-sunken)}progress::-webkit-progress-value{background:var(--color-accent)}progress::-moz-progress-bar{background:var(--color-accent)}
+#counts{display:grid;gap:12px;font-size:15px}
+#counts div{display:grid;grid-template-columns:1fr auto;gap:4px}#counts progress{grid-column:1/3}
+#counts span+span{color:var(--color-ink-2);font-variant-numeric:tabular-nums}
+#error{color:var(--color-danger)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}main.empty aside{order:-1}#models{grid-template-columns:1fr 1fr}#views{min-height:180px}#views img{max-height:200px}kbd{display:none}}
+</style>
+<h1>Разметка машин</h1>
+<main>
+  <section aria-labelledby="ask">
+    <h2 id="ask" aria-live="polite">Загружаем</h2>
+    <div id="views"></div>
+    <input type="search" id="find" placeholder="Марка или модель" aria-label="Найти модель" autocomplete="off">
+    <div id="models"></div>
+    <small id="none" role="status" hidden>Такой модели в списке нет. Нажмите «Другая».</small>
+    <div class="row"><button data-label="другое">Другая <kbd>0</kbd></button><button data-label="bad">Не разобрать <kbd>X</kbd></button></div>
+    <div class="foot"><small id="left"></small><button class="link" id="undo" disabled>Отменить</button></div>
+  </section>
+  <aside>
+    <section>
+      <h2>Собрать машины</h2>
+      <div class="stack" id="start">
+        <label class="pick main">Выбрать запись<input type="file" id="file" accept="video/*,.mkv,.avi"></label>
+        <form id="linkform">
+          <input type="url" id="url" placeholder="Или ссылка на камеру" aria-label="Ссылка на камеру" required pattern="(https?|rtsps?)://.+">
+          <select id="minutes" aria-label="Сколько собирать"><option value="10">10 минут</option><option value="30">30 минут</option><option value="60">1 час</option><option value="120">2 часа</option></select>
+          <button>Собирать с камеры</button>
+        </form>
+      </div>
+      <div class="stack" id="work" hidden><span id="jobname"></span><progress id="done" max="1" value="0"></progress><small id="saved"></small><button id="stop">Остановить</button></div>
+      <p id="error" role="alert" style="margin-top:8px"></p>
+      <p style="margin-top:12px">Видео не сохраняется. Вырезки лежат только на этом компьютере, номера на них не читаются.</p>
+    </section>
+    <section><h2>Сколько набрано</h2><div id="counts"></div></section>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const ERR = {busy: "Сбор уже идёт. Дождитесь конца или остановите его.", bad_file: "Не удалось открыть запись. Сохраните её в MP4 и попробуйте снова.", no_stream: "Видео по ссылке не читается. Подходит прямая трансляция; готовый ролик загрузите файлом.", not_free: "У этого ролика нет открытой лицензии. Возьмите ролик с лицензией Creative Commons или прямую трансляцию.", bad_url: "Это не похоже на ссылку на камеру.", no_host: "Такой адрес не найден. Проверьте ссылку.", private_host: "Этот адрес внутренний, к нему подключиться нельзя."};
+let s = null, shown = null, sending = false, uploading = false;
+const history = [];
+
+async function call(path, body, headers = {}) {
+  const res = await fetch(path, path === "/state" ? {} : {method: "POST", headers: {"x-nuqta": "1", ...headers}, body});
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+function fail(e) { $("error").textContent = ERR[e.message] ?? "Не получилось. Проверьте, что программа запущена, и попробуйте снова."; }
+
+// Моделей сотни: без поиска видны первые восемь (на клавишах 1–8) и те, что уже размечали чаще всего
+function filter() {
+  const q = $("find").value.trim().toLowerCase(), often = new Set(s.models.filter((m) => s.counts[m]).sort((a, b) => s.counts[b] - s.counts[a]).slice(0, 16));
+  let n = 0;
+  for (const b of $("models").children) {
+    b.hidden = q ? n >= 24 || !b.dataset.label.toLowerCase().includes(q) : !(s.models.indexOf(b.dataset.label) < 8 || often.has(b.dataset.label));
+    n += !b.hidden;
+  }
+  $("none").hidden = n > 0;
+}
+function draw() {
+  const car = s.queue[0], job = s.job;
+  if (shown !== (car?.id ?? "")) {
+    shown = car?.id ?? "";
+    $("views").replaceChildren(...(car ? car.files.map((f, i) => Object.assign(new Image(), {src: "/crops/" + f, alt: "Машина, вид " + (i + 1)})) : [Object.assign(document.createElement("p"), {textContent: "Здесь появятся машины. Выберите запись или дайте ссылку на камеру."})]));
+  }
+  for (const next of s.queue.slice(1, 4)) for (const f of next.files) new Image().src = "/crops/" + f;
+  document.querySelector("main").classList.toggle("empty", !car); // на телефоне сначала сбор, пока размечать нечего
+  $("ask").textContent = car ? "Какая это машина?" : "Размечать пока нечего";
+  document.querySelectorAll("[data-label]").forEach((b) => (b.disabled = !car));
+  $("left").textContent = "Осталось машин: " + s.left;
+  $("undo").disabled = !history.length;
+  if (!$("models").children.length)
+    s.models.forEach((m, i) => { const b = document.createElement("button"); b.dataset.label = m; b.disabled = !car; b.append(m, i < 8 ? Object.assign(document.createElement("kbd"), {textContent: i + 1}) : ""); $("models").append(b); });
+  filter();
+  $("counts").replaceChildren(...[...s.models, "другое"].filter((m) => s.counts[m]).sort((a, b) => s.counts[b] - s.counts[a]).map((m) => {
+    const d = document.createElement("div"), a = document.createElement("span"), n = document.createElement("span"), p = document.createElement("progress");
+    a.textContent = m === "другое" ? "Другие модели" : m; n.textContent = `${s.counts[m]} из ${s.target}`; p.max = s.target; p.value = Math.min(s.target, s.counts[m]); p.setAttribute("aria-label", a.textContent);
+    d.append(a, n, p); return d;
+  }));
+  const busy = job.running || uploading;
+  $("start").hidden = busy; $("work").hidden = !busy;
+  if (busy) {
+    $("jobname").textContent = job.running ? job.name : "Открываем запись";
+    if (job.running) $("done").value = job.done; else $("done").removeAttribute("value");
+    $("saved").textContent = "Найдено машин: " + (job.running ? job.saved : 0);
+    $("stop").disabled = !job.running || job.stopping;
+    $("stop").textContent = job.stopping ? "Останавливаем" : "Остановить";
+  }
+  if (job.error) fail(new Error(job.error));
+}
+async function label(value) {
+  const car = s?.queue[0];
+  if (!car || sending) return;
+  sending = true;
+  try { s = await call("/label", JSON.stringify({id: car.id, label: value})); history.push(car.id); $("find").value = ""; $("error").textContent = ""; draw(); } catch (e) { fail(e); }
+  sending = false;
+}
+async function undo() {
+  const id = history.at(-1);
+  if (!id || sending) return;
+  sending = true;
+  try {
+    s = await call("/label", JSON.stringify({id, label: null}));
+    history.pop();
+    draw();
+  } catch (e) { fail(e); }
+  sending = false;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-label]"); if (b) label(b.dataset.label); });
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key >= "1" && e.key <= "8") label(s?.models[e.key - 1]);
+  else if (e.key === "0") label("другое");
+  else if (e.code === "KeyX") label("bad");
+  else if (e.code === "KeyZ") undo();
+});
+$("find").oninput = () => { if (s) filter(); };
+$("find").onkeydown = (e) => { // Enter — первая найденная
+  if (e.key !== "Enter" || !$("find").value.trim()) return;
+  const b = [...$("models").children].find((x) => !x.hidden);
+  if (b) { label(b.dataset.label); e.target.blur(); }
+};
+$("undo").onclick = undo;
+$("stop").onclick = async () => { try { s = await call("/stop", "{}"); draw(); } catch (e) { fail(e); } };
+$("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("error").textContent = ""; uploading = true; draw();
+  try { s = await call("/collect/file", f, {"x-name": encodeURIComponent(f.name)}); } catch (err) { fail(err); }
+  uploading = false; e.target.value = ""; draw();
+};
+$("linkform").onsubmit = async (e) => {
+  e.preventDefault(); $("error").textContent = "";
+  try { s = await call("/collect/link", JSON.stringify({url: $("url").value, minutes: Number($("minutes").value)})); draw(); } catch (err) { fail(err); }
+};
+async function poll() {
+  if (!sending) try { const next = await call("/state"); if (!sending) { s = next; draw(); } } catch (e) { fail(e); }
+  setTimeout(poll, 1500);
+}
+poll();
+</script>

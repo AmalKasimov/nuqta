@@ -46,7 +46,7 @@
 | Проход | ts, track_id (временный, сбрасывается каждые 15 мин), class = person, line_id, direction (L→R / R→L / вход / выход) | детекция + трекинг (YOLO / RF-DETR + ByteTrack), пересечение линии |
 | Заход в зону | ts, track_id, zone_id (вход к нам, кластер общепита, остановка), dwell_s | трек внутри полигона зоны |
 | Человек: грубые признаки | age_band (15–24 / 25–44 / 45–64 / 65+), gender (м/ж), conf | классификатор по силуэту / лицу **на устройстве**; при conf < 0,7 пишется «неизвестно»; кадры не сохраняются |
-| Транспорт | class (car, bus, moto, bike, truck), make_model (Spark, Cobalt, Nexia 3, Damas, Matiz, Gentra, Malibu, Tracker, другое), body, direction, parked / passing | классификатор марки и модели по кузову, **без чтения номеров**; при conf < 0,6 — «другое» |
+| Транспорт | class (car, bus, moto, bike, truck), make_model (Spark, Cobalt, Nexia 3, Damas, Matiz, Gentra, Malibu, Tracker, другое), body, direction, parked / passing | классификатор марки и модели по кузову, **без чтения номеров**; при средней уверенности < 0,5 — «другое» |
 
 ### B3. Что хранится (агрегаты)
 | Таблица | Ключ | Поля |
