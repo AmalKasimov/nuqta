@@ -21,8 +21,8 @@ Founders often pay for the lease and renovation before anyone has checked the lo
 You need Node.js 22 and pnpm 9. No API keys or database are required.
 
 ```bash
-git clone https://github.com/AmalKasimov/nuqta-backend.git
-cd nuqta-backend
+git clone https://github.com/AmalKasimov/nuqta.git
+cd nuqta
 pnpm install
 pnpm dev
 ```
