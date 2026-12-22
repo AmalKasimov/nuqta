@@ -212,6 +212,7 @@ class Aggregator:
         self.tables.measurement_quality_15m.append({
             "measurement_id": self.measurement_id, "camera_id": self.camera_id, "ts_15m": ts, "fps": fps,
             "frames_processed_pct": round(pct, 1), "camera_ok": pct >= OK_FRAMES_PCT,
+            "covered_pct": round(min(100.0, 100.0 * span / self.bucket_s), 1),  # включили посреди окна — окно неполное
         })
         self._tracks.clear()  # track_id живёт только внутри окна
         self._reset_bucket_counters()

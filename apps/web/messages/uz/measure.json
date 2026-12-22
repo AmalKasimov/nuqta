@@ -117,6 +117,19 @@
       "chart": "Soatlar boʻyicha · {segment}, oʻlchov",
       "loading": "Kameraga ulanmoqda…",
       "error": "Kamera yozuvini yuklab boʻlmadi"
+    },
+    "camera": {
+      "last": "Oxirgi ma'lumot: {time}",
+      "title": "Kamera o'rnatuvchi uchun",
+      "text": "Bu buyruqni kamera yonidagi kompyuterda ishga tushiring. Kamera manzili va kadr belgilari faylini qo'ying. Hisob 15–30 daqiqadan keyin shu yerda chiqadi.",
+      "get": "Buyruqni ko'rsatish",
+      "copy": "Nusxalash",
+      "copied": "Buyruq nusxalandi",
+      "copyError": "Nusxalab bo'lmadi. Buyruqni qo'lda belgilang",
+      "error": "Kamera kalitini olib bo'lmadi",
+      "secret": "Buyruqda shu o'lchov kaliti bor. Uni faqat o'rnatuvchiga bering.",
+      "source": "KAMERA_MANZILI",
+      "zones": "BELGILAR.json"
     }
   }
 }

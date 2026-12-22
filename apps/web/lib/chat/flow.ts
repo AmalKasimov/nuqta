@@ -14,7 +14,7 @@ import { EXTEND_3_TO_7_UZS, MIN_DAYS } from "@nuqta/measure";
 import { narrate, whyText } from "./narrate";
 import type { Geocoder } from "./parse";
 import { INTERVIEW } from "./prompts/interview-text";
-import { DISTRICT_LABEL, EXTEND_RE, HOUR_WINDOWS, INTENT, ONE_DAY_RE, OTHER_CITY_RE, PICK_INTENT_RE, PRICE_RE, RESCHEDULE_RE, ordinalIndex } from "./prompts/lexicon";
+import { DISTRICT_LABEL, EXTEND_RE, HOUR_WINDOWS, INTENT, ONE_DAY_RE, PICK_INTENT_RE, PRICE_RE, RESCHEDULE_RE, ordinalIndex, otherCity } from "./prompts/lexicon";
 import { detectDistricts } from "./parse";
 import { knownLandmark, landmarkPhrase } from "@/lib/geo/landmark";
 import { fmtNum, t } from "./prompts/strings";
@@ -357,7 +357,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
   const pending = interviewPending(ctx.history);
   const before: Slots = JSON.parse(JSON.stringify(slots)) as Slots;
   // Считаем только Ташкент: «кофейня в Самарканде» — честно, а не подбор в Ташкенте молча (QA 20.12).
-  if (!inPlace && OTHER_CITY_RE.test(message) && detectDistricts(message).length === 0) return reply([], t(lang, "onlyTashkent"));
+  if (!inPlace && otherCity(message) && detectDistricts(message).length === 0) return reply([], t(lang, "onlyTashkent"));
   slots = extractRules(message, slots, pending);
   // Haiku-слоты — только в интервью главного чата: в чате места и на вопросы после результата хватает правил (аудит #25).
   if (ctx.extract && !inPlace && (pending || !hadResult(ctx.history))) slots = await ctx.extract(message, slots, pending).catch(() => slots);
@@ -386,7 +386,7 @@ async function baseTurn(ctx: FlowCtx, message: string, action: CardAction | unde
   const known = knownLandmark(message);
   const where = known ? undefined : landmarkPhrase(message);
   const pickMode = !wasOwn && !addr && pending !== "address";
-  if ((known || where) && pickMode && detectDistricts(message).length === 0) {
+  if ((known || where) && pickMode && detectDistricts(known ? message.replace(known.phrase, " ") : message).length === 0) {
     // Haiku видел ориентир как «адрес» и ставил режим «мой адрес» — в подборе это район, не точка.
     if (slots.mode === "address") {
       slots = { ...slots };

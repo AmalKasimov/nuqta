@@ -1,7 +1,7 @@
 import type { Lang } from "@nuqta/contracts";
 
 type Dict = {
-  source: string; sourcePending: string; tariff: string;
+  source: string; sourceCamera: string; sourcePending: string; tariff: string;
   passersWeekday: string; passersWeekend: string; peak: string; foodCluster: string; carsPerDay: string; incomeIndex: string;
   perDay: string; carsUnit: string; other: string; price: string;
   /** weekendDropPct: на сколько % в выходные меньше людей, чем в будни (отрицательное — больше); null — выходных не было. */
@@ -16,6 +16,7 @@ type Dict = {
 export const DICT: Record<Lang, Dict> = {
   ru: {
     source: "Замер Nuqta у двери (демо-данные)",
+    sourceCamera: "Замер Nuqta у двери",
     sourcePending: "Замер Nuqta: данных пока нет",
     tariff: "Тариф Nuqta",
     passersWeekday: "Прохожих в будний день",
@@ -47,6 +48,7 @@ export const DICT: Record<Lang, Dict> = {
   },
   uz: {
     source: "Nuqta eshik oldidagi o'lchovi (demo ma'lumotlar)",
+    sourceCamera: "Nuqta eshik oldidagi o'lchovi",
     sourcePending: "Nuqta o'lchovi: hozircha ma'lumot yo'q",
     tariff: "Nuqta tarifi",
     passersWeekday: "Ish kunida o'tuvchilar",
@@ -78,6 +80,7 @@ export const DICT: Record<Lang, Dict> = {
   },
   en: {
     source: "Nuqta measurement at the door (demo data)",
+    sourceCamera: "Nuqta measurement at the door",
     sourcePending: "Nuqta measurement: no data yet",
     tariff: "Nuqta price list",
     passersWeekday: "Passers-by on a weekday",
