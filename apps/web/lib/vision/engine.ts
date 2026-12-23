@@ -6,7 +6,7 @@ import { Tracker } from "./tracker";
 import type { Detection, Frame } from "./types";
 
 export type EngineInfo = { provider: "webgpu" | "wasm" | "server"; quality: Quality };
-export type EngineEvents = { onReady?: (i: EngineInfo) => void; onFrame: (f: Frame) => void; onError: (message: string) => void };
+export type EngineEvents = { /** Сколько процентов распознавания скачано; 100 — осталось запустить. */ onProgress?: (pct: number) => void; onReady?: (i: EngineInfo) => void; onFrame: (f: Frame) => void; onError: (message: string) => void };
 /** precise — YOLO11s, находит вдвое больше людей; fast — YOLO11n для слабых устройств. */
 export type Quality = "precise" | "fast";
 /** С этой уверенности рамку скрываем мозаикой, даже если трек ещё не подтверждён. */
@@ -21,26 +21,35 @@ const FRAME_MS = 33; // чаще 30 раз в секунду смысла нет
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Один воркер на вкладку: модель грузится раз, дальше камеры переключаются мгновенно. */
-type Ready = { provider: "webgpu" | "wasm"; quality: Quality; input: Input };
-type Reply = { data: Float32Array; n: number; ms: number };
+type Ready = { provider: "webgpu" | "wasm"; quality: Quality };
+type Reply = { data: Float32Array; n: number; ms: number; input: Input };
 class Detector {
   private worker = new Worker("/cv/detector.mjs", { type: "module" });
   private waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
   private next = 1;
-  private began = performance.now();
+  /** Когда воркер последний раз подал признак жизни: медленная загрузка — не зависшая. */
+  private heard = performance.now();
+  private pct: number | null = null;
+  private watchers = new Set<(pct: number) => void>();
   private loaded = false;
   /** Загрузка модели висит без ошибки: ждать её дальше нет смысла. */
   get hung() {
-    return !this.loaded && performance.now() - this.began > LOAD_MS;
+    return !this.loaded && performance.now() - this.heard > LOAD_MS;
   }
   ready: Promise<Ready>;
   constructor(quality: Quality) {
     this.ready = new Promise((ok, fail) => {
       this.worker.onmessage = (e: MessageEvent) => {
-        const m = e.data as { type: string; id?: number; message: string } & Ready & Reply;
+        const m = e.data as { type: string; id?: number; message: string; pct: number } & Ready & Reply;
+        this.heard = performance.now();
+        if (m.type === "progress") {
+          this.pct = m.pct;
+          for (const w of this.watchers) w(m.pct);
+          return;
+        }
         if (m.type === "ready") {
           this.loaded = true;
-          return ok({ provider: m.provider, quality: m.quality, input: m.input });
+          return ok({ provider: m.provider, quality: m.quality });
         }
         const w = m.id === undefined ? undefined : this.waiting.get(m.id);
         if (m.id !== undefined) this.waiting.delete(m.id);
@@ -56,6 +65,12 @@ class Detector {
       };
       this.worker.postMessage({ type: "init", quality });
     });
+  }
+  /** Загрузка могла начаться раньше: новому зрителю сразу говорим, сколько уже есть. */
+  watch(w: (pct: number) => void): () => void {
+    if (!this.loaded && this.pct !== null) w(this.pct);
+    this.watchers.add(w);
+    return () => void this.watchers.delete(w);
   }
   run(bitmap: ImageBitmap): Promise<Reply> {
     const id = this.next++;
@@ -113,7 +128,8 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   let used: Detector | null = null;
   (async () => {
     const det = (used = detector(quality));
-    const { provider, quality: real, input } = await det.ready;
+    const unwatch = det.watch((pct) => alive && ev.onProgress?.(pct));
+    const { provider, quality: real } = await det.ready.finally(unwatch);
     if (!alive) return;
     ev.onReady?.({ provider, quality: real });
     let last = -1, seen = -1;
@@ -143,7 +159,7 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
       });
       running = null;
       if (!alive) return;
-      const dets = decode(r.data, r.n, w, h, input);
+      const dets = decode(r.data, r.n, w, h, r.input);
       tracker.ratio = w / h;
       ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found: dets.filter((d) => d.conf >= HIDE_CONF), t, ms: r.ms });
       await pause(Math.max(0, FRAME_MS - (performance.now() - began)));

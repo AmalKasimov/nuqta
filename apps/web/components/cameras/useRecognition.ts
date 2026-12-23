@@ -42,6 +42,7 @@ function palette(el: HTMLElement): Palette {
 export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasElement | null>, video: RefObject<HTMLVideoElement | null>) {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ state: "loading" });
+  const [loaded, setLoaded] = useState<number | null>(null);
   const [stats, setStats] = useState<Stats>(EMPTY);
   const [ratio, setRatio] = useState(16 / 9);
   const [line, setLineState] = useState<Line>((source.kind === "link" && source.line) || DEFAULT_LINE);
@@ -130,6 +131,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       reset();
     }
 
+    setLoaded(null);
     const onFrame = (f: Frame) => {
       if (failed) return;
       frameAt = Date.now();
@@ -229,6 +231,10 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       if (isLive) await el.play().catch(() => undefined);
       if (!alive) return;
       engine.current = startLocal(el, isLive, live.current.conf, quality, {
+        onProgress: (pct) => {
+          frameAt = Date.now(); // файлы идут, пусть и медленно: это не обрыв камеры
+          setLoaded(pct);
+        },
         onReady: (i) => {
           setInfo(i);
           void el.play().catch(() => undefined);
@@ -278,6 +284,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
 
   return {
     phase,
+    loaded,
     stats,
     ratio,
     line,

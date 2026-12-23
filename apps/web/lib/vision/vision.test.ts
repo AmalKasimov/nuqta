@@ -41,6 +41,12 @@ describe("decode", () => {
     expect(f.padY).toBe(0);
     expect(f.padX).toBeCloseTo((IN.w - 720 * (IN.h / 1280)) / 2);
   });
+  it("portrait video in a portrait input keeps its place and size", () => {
+    const [d] = decode(raw([{ cx: 136, cy: 720, w: 54.4, h: 192, cls: 0, p: 0.8 }]), N, 720, 1280, { w: 544, h: 960 }, 0.35);
+    expect(d!.x + d!.w / 2).toBeCloseTo(134 / 540, 3); // поля по 2 px
+    expect(d!.y + d!.h / 2).toBeCloseTo(0.75);
+    expect(d!.h).toBeCloseTo(0.2);
+  });
   it("one vehicle seen as car and truck is one box; a person in front of it stays", () => {
     const d = decode(raw([
       { cx: 300, cy: 200, w: 100, h: 60, cls: 2, p: 0.7 },

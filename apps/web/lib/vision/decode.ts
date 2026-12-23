@@ -1,7 +1,7 @@
 // Разбор выхода YOLO [1, 84, N]: 4 координаты (cx, cy, w, h в пикселях входа) + 80 классов COCO → рамки в долях кадра.
 import type { Box, Detection, Kind } from "./types";
 
-/** Размер входа модели: у точной и быстрой он разный (public/cv/detector.mjs). */
+/** Размер входа модели: форма зависит от кадра (public/cv/detector.mjs). */
 export type Input = { w: number; h: number };
 /** Нижний порог: слабые рамки нужны трекеру, чтобы не терять полузакрытых людей. */
 export const LOW_CONF = 0.1;
