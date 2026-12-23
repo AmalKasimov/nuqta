@@ -1,10 +1,16 @@
 // Воркер детектора: кадр → YOLO (ONNX Runtime Web) → сырой выход. Работает на устройстве, кадры никуда не отправляются.
 // Файл лежит в public и грузится как есть: Turbopack ломает воркеры, которые сами подгружают .wasm (как у MapLibre).
 // Точная (YOLO11s) на живых уличных камерах находит вдвое больше людей, чем быстрая на входе 640 (services/cv/README.md).
+// Файлы остаются в хранилище браузера (STORE), поэтому новая модель — всегда новое имя.
+// bytes — размер на диске: сервер сжимает ответ, и по его заголовку долю загрузки не узнать (files.test.ts сверяет).
 const MODELS = {
-  precise: { file: "yolo11s-960x544-v2.onnx", w: 960, h: 544 },
-  fast: { file: "yolo11n-960x544-v2.onnx", w: 960, h: 544 },
-  cpu: { file: "yolo11n-640x384-v2.onnx", w: 640, h: 384 },
+  precise: { file: "yolo11s-960x544-v2.onnx", bytes: 19144758, w: 960, h: 544 },
+  fast: { file: "yolo11n-960x544-v2.onnx", bytes: 5475829, w: 960, h: 544 },
+  cpu: { file: "yolo11n-640x384-v2.onnx", bytes: 5419089, w: 640, h: 384 },
+};
+const RUNTIME = {
+  webgpu: { script: "ort.webgpu.min.mjs", file: "ort-wasm-simd-threaded.asyncify.wasm", bytes: 28747738 },
+  wasm: { script: "ort.wasm.min.mjs", file: "ort-wasm-simd-threaded.wasm", bytes: 14848852 },
 };
 let W, H, canvas, ctx, input;
 let ort, session, provider;
@@ -13,7 +19,7 @@ let ort, session, provider;
 class NetError extends Error {}
 /** Обрываем не по общему времени, а когда столько не пришло ни байта: медленная сеть может честно качать минуты. */
 const SILENT_MS = 20_000;
-async function download(url) {
+async function download(url, onBytes) {
   const stop = new AbortController();
   let timer;
   const heard = () => {
@@ -32,6 +38,7 @@ async function download(url) {
       heard();
       parts.push(value);
       size += value.length;
+      onBytes(size);
     }
     const all = new Uint8Array(size);
     let at = 0;
@@ -47,20 +54,62 @@ async function download(url) {
     clearTimeout(timer);
   }
 }
-const load = (url) => download(url).catch((e) => {
-  if (e instanceof NetError) return download(url);
-  throw e;
-});
+/** Своё хранилище, а не кеш страниц: файл в 28 МБ браузер туда не берёт и качает при каждом запуске. */
+const STORE = "nuqta-cv";
+async function load(url, size, onBytes) {
+  // Хранилища может не быть (приватное окно) или в нём нет места: тогда просто качаем.
+  const store = await self.caches?.open(STORE).catch(() => null);
+  const kept = await store?.match(url).then((x) => x?.arrayBuffer()).catch(() => null);
+  if (kept?.byteLength === size) {
+    onBytes(size);
+    return new Uint8Array(kept);
+  }
+  const bytes = await download(url, onBytes).catch((e) => {
+    if (e instanceof NetError) return download(url, onBytes);
+    throw e;
+  });
+  if (bytes.length === size) await store?.put(url, new Response(bytes)).catch(() => undefined);
+  return bytes;
+}
+/** Файлы прошлых версий больше не понадобятся. */
+async function sweep(urls) {
+  const store = await self.caches?.open(STORE);
+  for (const q of (await store?.keys()) ?? []) if (!urls.includes(new URL(q.url).pathname + new URL(q.url).search)) await store.delete(q);
+}
+/** Доля загрузки по всем файлам сразу. Шлём, когда сменился процент, а не на каждый кусок. */
+function progress(total) {
+  const got = {};
+  let shown = -1;
+  return (name) => (bytes) => {
+    got[name] = bytes;
+    const pct = Math.min(100, Math.floor((Object.values(got).reduce((a, b) => a + b, 0) / total) * 100));
+    if (pct === shown) return;
+    shown = pct;
+    self.postMessage({ type: "progress", pct });
+  };
+}
 
 async function open(kind, model) {
   ({ w: W, h: H } = model);
   canvas = new OffscreenCanvas(W, H);
   ctx = canvas.getContext("2d", { willReadFrequently: true });
   input = new Float32Array(3 * W * H);
-  ort = await import(kind === "webgpu" ? "/ort/ort.webgpu.min.mjs" : "/ort/ort.wasm.min.mjs");
+  const runtime = RUNTIME[kind];
+  const before = ort;
+  ort = await import(`/ort/${runtime.script}`);
   ort.env.wasm.wasmPaths = "/ort/";
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  const s = await ort.InferenceSession.create(await load(`/models/${model.file}`), { executionProviders: [kind], graphOptimizationLevel: "all" });
+  // Движок и модель качаем вместе: сам движок начал бы загрузку только после модели.
+  const started = ort === before; // вторая модель на том же движке: он уже запущен
+  const part = progress(model.bytes + (started ? 0 : runtime.bytes));
+  const engineUrl = (x) => `/ort/${x.file}?v=${ort.env.versions.web}`;
+  const [bytes, wasm] = await Promise.all([
+    load(`/models/${model.file}`, model.bytes, part("model")),
+    started ? null : load(engineUrl(runtime), runtime.bytes, part("runtime")),
+  ]);
+  if (wasm) ort.env.wasm.wasmBinary = wasm;
+  void sweep([...Object.values(MODELS).map((x) => `/models/${x.file}`), ...Object.values(RUNTIME).map(engineUrl)]).catch(() => undefined);
+  const s = await ort.InferenceSession.create(bytes, { executionProviders: [kind], graphOptimizationLevel: "all" });
   // Прогрев: первый проход компилирует шейдеры; если видеокарта не справилась — узнаем здесь, а не на живом кадре.
   await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, H, W]) });
   return s;

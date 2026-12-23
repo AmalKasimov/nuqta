@@ -39,7 +39,15 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
             {r.phase.state === "loading" && (
               <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[15px] text-bg">
                 <Spinner />
-                {t(r.phase.again ? "platform.cam.reconnecting" : source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
+                {t(r.phase.again ? "platform.cam.reconnecting" : source.kind === "link" ? "platform.cam.connecting" : r.loaded === 100 ? "platform.cam.starting" : "platform.cam.loading")}
+                {r.loaded !== null && r.loaded < 100 && (
+                  <div className="flex w-full max-w-[240px] flex-col gap-2" aria-live="off">
+                    <div role="progressbar" aria-label={t("platform.cam.loadingLabel")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.loaded} className="h-1.5 overflow-hidden rounded-pill bg-bg/25">
+                      <div className="h-full origin-left rounded-pill bg-bg transition-transform duration-300" style={{ transform: `scaleX(${r.loaded / 100})` }} />
+                    </div>
+                    <span className="tabular-nums">{r.loaded}%</span>
+                  </div>
+                )}
               </div>
             )}
             {r.phase.state === "error" && (
