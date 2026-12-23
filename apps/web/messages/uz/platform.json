@@ -151,6 +151,59 @@
       "preciseHint": "Koʻproq odam topadi, lekin qurilmani koʻproq yuklaydi.",
       "preciseSlow": "Qurilmaga ogʻir, shuning uchun tez model ishlayapti.",
       "parties": "Guruh boʻlib oʻtganlar: {n}, ulardagi odamlar: {m}"
+    },
+    "calc": {
+      "title": "Nuqtaga nechta chek kerak",
+      "lead": "O‘z raqamlaringizni kiriting va joy qancha savdoda ijarani qoplashini biling. Shartnoma imzolashdan oldin.",
+      "money": "Pul",
+      "people": "Eshik oldidagi odamlar",
+      "peopleText": "Ishlayotgan nuqtangiz bo‘lsa, yangi joyni u bilan solishtiring. O‘tkinchilarni bir xil soat va kunlarda sanang.",
+      "need": "Zarar ko‘rmaslik uchun kuniga cheklar",
+      "perCheck": "Bitta chekdan qoladi",
+      "som": "{n} so‘m",
+      "needShare": "O‘tkinchilarning shuncha qismi xarid qilishi kerak",
+      "up15": "Ijara 1,5 baravar oshsa, cheklar",
+      "up2": "Ijara ikki baravar oshsa, cheklar",
+      "ownShare": "Nuqtangizda xarid qiladi",
+      "ownText": "Yangi joyda ham shunday tez-tez xarid qilishsa, kuniga taxminan {expected} ta chek chiqadi. {caution}% kamroq bo‘lsa, {cautious} ta.",
+      "maxRent": "Shunda ham qoplanadigan ijara: oyiga {n} so‘mgacha.",
+      "noRent": "Bunda joy hech qanday ijarani qoplamaydi.",
+      "v": {
+        "holds": "Yangi joyga nuqtangizdagidan kamroq ulush yetadi",
+        "thin": "Nuqtangizdagi bilan deyarli bir xil ulush kerak",
+        "fails": "Nuqtangizdagidan ko‘proq ulush kerak"
+      },
+      "share": "Hisobni ulashish",
+      "copied": "Havola nusxalandi",
+      "copyFailed": "Havolani nusxalab bo‘lmadi",
+      "wait": "«Pul» bo‘limini to‘ldiring, javob shu yerda chiqadi.",
+      "invalid": "Raqamlarni tekshiring: tannarx va soliq birga 100% dan kam, ish kunlari 31 dan oshmasligi kerak.",
+      "ownWrong": "O‘tkinchilar soni cheklardan kam bo‘lmasligi kerak",
+      "note": "Bu sizning raqamlaringiz bo‘yicha hisob, tushum prognozi emas. Savdoga peshlavha, qo‘shnilar va menyu ham ta’sir qiladi. Ta’mirlash va dastlabki zararli oylar kirmagan.",
+      "next": "Manzilni tekshirish",
+      "homeTitle": "Joy ijarani qoplaydimi?",
+      "homeText": "Zarar ko‘rmaslik uchun kuniga nechta chek kerakligini hisoblang.",
+      "homeGo": "Hisoblash",
+      "f": {
+        "check": "O‘rtacha chek, so‘m",
+        "costPct": "Tannarx, chekdan %",
+        "taxPct": "Aylanma solig‘i, %",
+        "daysOpen": "Oyiga ish kunlari",
+        "rent": "Oylik ijara, so‘m",
+        "staff": "Oylik maoshlar, so‘m",
+        "other": "Boshqa oylik xarajatlar, so‘m",
+        "passers": "Yangi joyda kuniga o‘tkinchilar",
+        "ownChecks": "Nuqtangizda kuniga cheklar",
+        "ownPassers": "Nuqtangizda kuniga o‘tkinchilar"
+      },
+      "h": {
+        "costPct": "Mahsulot, stakan, qadoq",
+        "taxPct": "YaTT uchun odatda 1%, asosiy stavka 4%. Buxgalterdan aniqlang",
+        "other": "Elektr, suv, internet, reklama",
+        "passers": "Eshik oldidan o‘tgan hamma",
+        "ownChecks": "Yetkazib berishsiz: u o‘tkinchilarga bog‘liq emas",
+        "ownPassers": "Faqat mehmonlar emas, o‘tgan hamma"
+      }
     }
   }
 }

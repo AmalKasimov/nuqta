@@ -151,6 +151,59 @@
       "preciseHint": "Finds more people but puts more load on the device.",
       "preciseSlow": "The device is struggling, so the fast model is running.",
       "parties": "Groups that passed: {n}, people in them: {m}"
+    },
+    "calc": {
+      "title": "How many receipts an outlet needs",
+      "lead": "Enter your own numbers and see what sales cover the rent. Before you sign.",
+      "money": "Money",
+      "people": "People at the door",
+      "peopleText": "If you already run an outlet, compare the new place with it. Count passers-by on the same days and hours.",
+      "need": "Receipts a day to avoid a loss",
+      "perCheck": "Left from one receipt",
+      "som": "{n} UZS",
+      "needShare": "Share of passers-by who must buy",
+      "up15": "Receipts if rent goes up 1.5 times",
+      "up2": "Receipts if rent doubles",
+      "ownShare": "Share who buy at your outlet",
+      "ownText": "If people buy as often at the new place, expect about {expected} receipts a day. If {caution}% less often, {cautious}.",
+      "maxRent": "Rent still covered in that case: up to {n} UZS a month.",
+      "noRent": "In that case the place covers no rent at all.",
+      "v": {
+        "holds": "The new place needs a smaller share of passers-by than your outlet gets",
+        "thin": "It needs almost the same share of passers-by as your outlet gets",
+        "fails": "It needs a bigger share of passers-by than your outlet gets"
+      },
+      "share": "Share this calculation",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
+      "wait": "Fill in the Money section and the answer will appear here.",
+      "invalid": "Check the numbers: cost and tax together must be under 100%, and working days 31 at most.",
+      "ownWrong": "Passers-by cannot be fewer than receipts",
+      "note": "This is a calculation from your numbers, not a revenue forecast. Signage, neighbours and the menu matter too. Fit-out and the first loss-making months are not included.",
+      "next": "Check an address",
+      "homeTitle": "Will the place cover its rent?",
+      "homeText": "Work out how many receipts a day you need to avoid a loss.",
+      "homeGo": "Calculate",
+      "f": {
+        "check": "Average receipt, UZS",
+        "costPct": "Cost of goods, % of receipt",
+        "taxPct": "Turnover tax, %",
+        "daysOpen": "Working days a month",
+        "rent": "Rent a month, UZS",
+        "staff": "Wages a month, UZS",
+        "other": "Everything else a month, UZS",
+        "passers": "Passers-by a day at the new place",
+        "ownChecks": "Receipts a day at your outlet",
+        "ownPassers": "Passers-by a day at your outlet"
+      },
+      "h": {
+        "costPct": "Food, cups, packaging",
+        "taxPct": "Usually 1% for sole traders, 4% base rate. Check with your accountant",
+        "other": "Power, water, internet, ads",
+        "passers": "Everyone who walks past the door",
+        "ownChecks": "Without delivery: it does not depend on passers-by",
+        "ownPassers": "Everyone who walks past, not only guests"
+      }
     }
   }
 }
