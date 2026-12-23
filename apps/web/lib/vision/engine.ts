@@ -2,6 +2,7 @@
 // Источники кадров с рамками. Local — видео в браузере (камера устройства или файл), детектор в воркере на этом же
 // устройстве. Remote — уличная камера по ссылке: кадры и рамки присылает services/cv/serve.py, лица уже скрыты там.
 import { decode, dedupe, type Input } from "./decode";
+import { toHide } from "./hide";
 import { Tracker } from "./tracker";
 import type { Detection, Frame } from "./types";
 
@@ -9,8 +10,6 @@ export type EngineInfo = { provider: "webgpu" | "wasm" | "server"; quality: Qual
 export type EngineEvents = { /** Сколько процентов распознавания скачано; 100 — осталось запустить. */ onProgress?: (pct: number) => void; onReady?: (i: EngineInfo) => void; onFrame: (f: Frame) => void; onError: (message: string) => void };
 /** precise — YOLO11s, находит вдвое больше людей; fast — YOLO11n для слабых устройств. */
 export type Quality = "precise" | "fast";
-/** С этой уверенности рамку скрываем мозаикой, даже если трек ещё не подтверждён. */
-const HIDE_CONF = 0.15;
 export interface Engine {
   stop(): void;
   setMinConf(v: number): void;
@@ -72,11 +71,12 @@ class Detector {
     this.watchers.add(w);
     return () => void this.watchers.delete(w);
   }
-  run(bitmap: ImageBitmap): Promise<Reply> {
+  /** half — тот же кадр вдвое мельче: второй взгляд на сомнительную машину (hide.ts). */
+  run(bitmap: ImageBitmap, half = false): Promise<Reply> {
     const id = this.next++;
     return new Promise((ok, fail) => {
       this.waiting.set(id, { ok, fail });
-      this.worker.postMessage({ type: "run", id, bitmap }, [bitmap]);
+      this.worker.postMessage({ type: "run", id, bitmap, half }, [bitmap]);
     });
   }
   dispose() {
@@ -151,17 +151,21 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
         hold.height = h;
       }
       ctx.drawImage(video, 0, 0, w, h);
-      const bitmap = await createImageBitmap(hold);
-      running = { det, since: performance.now() };
-      const r = await det.run(bitmap).catch((e: unknown) => {
+      const look = async (half: boolean) => {
+        const bitmap = await createImageBitmap(hold);
+        running = { det, since: performance.now() };
+        const r = await det.run(bitmap, half).finally(() => (running = null));
+        return { dets: decode(r.data, r.n, w, h, r.input), ms: r.ms };
+      };
+      const { dets, ms } = await look(false).catch((e: unknown) => {
         drop(det);
         throw e;
       });
-      running = null;
       if (!alive) return;
-      const dets = decode(r.data, r.n, w, h, r.input);
+      const found = await toHide(dets, async () => (await look(true)).dets);
+      if (!alive) return;
       tracker.ratio = w / h;
-      ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found: dets.filter((d) => d.conf >= HIDE_CONF), t, ms: r.ms });
+      ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found, t, ms });
       await pause(Math.max(0, FRAME_MS - (performance.now() - began)));
     }
   })().catch((e: unknown) => alive && ev.onError(e instanceof Error ? e.message : String(e)));
