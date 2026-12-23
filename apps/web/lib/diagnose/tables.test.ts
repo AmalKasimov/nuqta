@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { startTally, enter, mark, resume, tick, toCsv, finish } from "@/lib/tally/tally";
-import { compare, readTables, total, type Table } from "./tables";
+import { startTally, enter, mark, resume, tick, toCsv, type Tally } from "@/lib/tally/tally";
+import { common, compare, readTables, spans, total, type Table } from "./tables";
 
 const CAM = "ts_15m,people,minutes_observed,entered,left\n";
 const HAND = "ts_15m,people,minutes_observed,entered\n";
@@ -20,6 +20,15 @@ describe("count tables", () => {
     const full = `${CAM}${q(0)},10,15,1,0\n`;
     expect(readTables([full, full], "camera")).toBe("twice");
   });
+  it("two outlets are compared only over the time both cameras watched", () => {
+    const row = (n: number, min = 15) => `${q(n)},100,${min},10,9\n`;
+    const a = ok(readTables([CAM + row(0) + row(1) + row(2) + row(4)], "camera"));
+    const b = ok(readTables([CAM + row(1) + row(2) + row(3) + row(4) + row(5, 6)], "camera"));
+    const c = common(a, b);
+    expect([total(c.a), total(c.b)]).toEqual([{ people: 300, entered: 30, minutes: 45 }, { people: 300, entered: 30, minutes: 45 }]);
+    expect(spans(c.a).map((s) => s.map((x) => new Date(x).toISOString()))).toEqual([[q(1), q(3)], [q(4), q(5)]]);
+    expect(common(a, ok(readTables([CAM + row(9)], "camera"))).a.rows).toEqual([]);
+  });
   it("tells the two kinds of tables apart", () => {
     expect(readTables([`ts_15m,people,minutes_observed\n${q(0)},10,15\n`], "camera")).toBe("needDoor");
     expect(readTables([`${CAM}${q(0)},10,15,1,0\n`], "hand")).toBe("notHand");
@@ -27,9 +36,12 @@ describe("count tables", () => {
   });
   it("reads the file the hand counter really writes", () => {
     const t0 = Date.parse(q(0));
-    let t = startTally("a", "", t0);
-    t = tick(enter(mark(t, t0 + 60_000, 3), t0 + 120_000), t0 + 15 * 60_000);
-    t = finish(resume(t, t0 + 30 * 60_000), t0 + 45 * 60_000);
+    const watch = (x: Tally, min: number) => {
+      for (let now = x.seen[x.seen.length - 1]![1]; now <= t0 + min * 60_000; now += 1000) x = tick(x, now);
+      return x;
+    };
+    let t = watch(enter(mark(watch(startTally("a", "", t0), 1), t0 + 60_000, 3), t0 + 60_000), 15);
+    t = watch(resume(t, t0 + 30 * 60_000), 45);
     const x = ok(readTables([toCsv(t)], "hand"));
     expect(x.hasEntered).toBe(true);
     expect(x.rows.map((r) => [r.people, r.entered, r.minutes])).toEqual([[4, 1, 15], [0, 0, 15]]);

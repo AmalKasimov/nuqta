@@ -53,6 +53,24 @@ export function readTables(files: string[], kind: Kind): Table | TableProblem {
 
 export const total = (x: Table) => x.rows.reduce((a, r) => ({ people: a.people + r.people, entered: a.entered + r.entered, minutes: a.minutes + r.minutes }), { people: 0, entered: 0, minutes: 0 });
 
+/** Полные отрезки, которые были у обеих камер: точки сравниваем только за одно и то же время. */
+export function common(a: Table, b: Table): { a: Table; b: Table } {
+  const full = (x: Table) => new Set(x.rows.filter((r) => r.minutes >= FULL_MIN).map((r) => r.ts));
+  const fa = full(a), fb = full(b);
+  const cut = (x: Table): Table => ({ ...x, rows: x.rows.filter((r) => fa.has(r.ts) && fb.has(r.ts)) });
+  return { a: cut(a), b: cut(b) };
+}
+/** Отрезки подряд — одним промежутком [от, до]: за эти часы и нужны чеки. */
+export function spans(x: Table): [number, number][] {
+  const out: [number, number][] = [];
+  for (const { ts } of x.rows) {
+    const last = out[out.length - 1];
+    if (last && last[1] === ts) last[1] = ts + WINDOW_MIN * 60_000;
+    else out.push([ts, ts + WINDOW_MIN * 60_000]);
+  }
+  return out;
+}
+
 /** Одни и те же отрезки у камеры и у человека. entered — только если человек отмечал вошедших. */
 export function compare(camera: Table, hand: Table) {
   const by = new Map(hand.rows.filter((r) => r.minutes >= FULL_MIN).map((r) => [r.ts, r]));

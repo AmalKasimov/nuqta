@@ -40,10 +40,28 @@ describe("outlet diagnosis", () => {
   it("a real drop survives the camera check, with a wider interval", () => {
     const c = { camera: 200, hand: 300 };
     const plain = diagnose(o(3000, 75, 50), o(3000, 150, 100)) as Diagnosis;
-    const fixed = diagnose({ ...o(3000, 75, 50), check: c }, { ...o(3000, 150, 100), check: c }) as Diagnosis;
+    const door = { camera: 18, hand: 20 };
+    const fixed = diagnose({ ...o(3000, 75, 50), check: c, door }, { ...o(3000, 150, 100), check: c, door }) as Diagnosis;
     expect(fixed.loss).toBe("entry");
     expect(fixed.steps[1]!.high).toBeGreaterThan(plain.steps[1]!.high);
-    expect(fixed.steps[2]).toEqual(plain.steps[2]);
+    expect(fixed.steps[2]!.high).toBeGreaterThan(plain.steps[2]!.high);
+  });
+  it("a camera that misses more people at one door is not a loss", () => {
+    // Обе точки одинаковы: 3000 прохожих, 300 вошли, 190 купили. У слабой камера увидела 60% вошедших, у второй 90%.
+    const check = { camera: 300, hand: 300 };
+    const weak = { ...o(3000, 180, 175), check }, other = { ...o(3000, 270, 175), check };
+    const raw = diagnose(weak, other) as Diagnosis;
+    expect([raw.loss, raw.unchecked]).toEqual([null, "entry"]);
+    const few = { camera: 5, hand: 8 };
+    expect((diagnose({ ...weak, door: few }, { ...other, door: few }) as Diagnosis).unchecked).toBe("entry");
+    const fixed = diagnose({ ...weak, door: { camera: 18, hand: 30 } }, { ...other, door: { camera: 27, hand: 30 } }) as Diagnosis;
+    expect([fixed.loss, fixed.unchecked]).toEqual([null, null]);
+    expect(fixed.steps[1]!.ratio).toBeCloseTo(1, 6);
+    expect(fixed.steps[2]!.ratio).toBeCloseTo(1, 6);
+  });
+  it("few passers is a verdict even without a door check", () => {
+    const check = { camera: 300, hand: 300 };
+    expect(diagnose({ ...o(1000, 100, 65), check }, { ...o(2500, 250, 160), check })).toMatchObject({ loss: "passers", unchecked: null });
   });
   it("the camera check needs both outlets and enough people", () => {
     const a = o(3000, 75, 50), b = o(3000, 150, 100);

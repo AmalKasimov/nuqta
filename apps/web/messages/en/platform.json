@@ -231,7 +231,8 @@
       "calcLink": "Count passers-by yourself",
       "in": "Came in",
       "inN": "Came in: {n}",
-      "rule4": "If someone goes into the outlet, tap “Came in”. They count as a passer-by too."
+      "rule4": "If someone goes into the outlet, tap “Came in”. They count as a passer-by too.",
+      "door": "I also mark people who enter"
     },
     "diagnose": {
       "title": "Where the outlet loses customers",
@@ -246,7 +247,9 @@
         "entered": "Came in",
         "checks": "Receipts without delivery",
         "camera": "Counted by the camera",
-        "hand": "Counted by a person"
+        "hand": "Counted by a person",
+        "doorCamera": "Entered, camera count",
+        "doorHand": "Entered, hand count"
       },
       "rule1": "Count both outlets on the same days and hours.",
       "rule2": "Leave staff and couriers out of those who came in.",
@@ -255,7 +258,7 @@
       "invalid": "Check the numbers: no more people came in than passed, and no more receipts than people who came in.",
       "few": "Not enough data. Each outlet needs at least 20 people who came in and 5 receipts.",
       "checkTitle": "Used a camera? Check it",
-      "checkLead": "A camera does not see everyone, and it misses a different share at each outlet. Count passers by hand 6 times for 15 minutes at each outlet and compare with the camera for the same minutes.",
+      "checkLead": "A camera does not see everyone, and misses a different share at each outlet. Count by hand 6 times for 15 minutes at each outlet. If fewer than 20 people enter in that time, keep counting.",
       "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
       "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
       "gap": "If this step matched the other outlet, there would be {a} to {b} receipts in the same hours, not {now}. This is the size of the gap, not a forecast.",
@@ -272,15 +275,15 @@
       "file": {
         "camera": "Use camera table",
         "hand": "Use hand count",
-        "watched": "The camera counted for {h} h {m} min.",
         "matched": "Matching 15-minute windows: {n}.",
-        "door": "Entered in them: camera {c}, person {h}.",
         "noMatch": "No full 15-minute windows in common. Start the hand count exactly at :00, :15, :30 or :45.",
         "needCamera": "Now add the camera table for this outlet.",
         "badTable": "This file does not fit. Use a table downloaded from Nuqta.",
         "needDoor": "The table has no entrants. Switch the camera to Entrance.",
         "notHand": "This is a camera table. A hand count is needed.",
-        "twice": "Windows repeat. The same file may have been chosen twice."
+        "twice": "Windows repeat. The same file may have been chosen twice.",
+        "hours": "Used in the comparison: {hours}. Take receipts for the same time.",
+        "noCommon": "The two cameras share no full 15-minute windows. Count both outlets on the same days and hours."
       },
       "step": "Step",
       "s": {
@@ -292,13 +295,15 @@
         "passers": "Few people pass by",
         "entry": "People pass but do not come in",
         "purchase": "People come in but do not buy",
-        "none": "No reliable difference"
+        "none": "No reliable difference",
+        "unchecked": "Too early for a verdict"
       },
       "do": {
         "passers": "A new sign is unlikely to help. Discuss the rent and look at what delivery brings.",
         "entry": "Start with the sign, the window and the entrance.",
         "purchase": "Check the queue, menu, prices and stock.",
-        "none": "The difference may be chance. Count for a few more days, or compare the average receipt and costs."
+        "none": "The difference may be chance. Count for a few more days, or compare the average receipt and costs.",
+        "unchecked": "The step “{step}” seems to lag, but the camera may have missed some entrants. Mark at least 20 entrants by hand at each outlet over the same minutes."
       },
       "note": "This shows where to look for the cause; it does not prove it. A few days reveal only a large difference. To see if a change helped, compare receipts for a month before and after."
     }

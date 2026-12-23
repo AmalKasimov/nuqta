@@ -4,17 +4,20 @@
 export const WINDOW_MS = 15 * 60_000;
 export const TALLY_KEY = "nq_tally";
 const MAX_SESSIONS = 20;
+/** Экран обновляет время раз в секунду. Перерыв длиннее — телефон спал: это время не наблюдали. */
+const GAP_MS = 5_000;
 
 /** seen — промежутки, когда экран счёта был открыт [от, до]; marks — нажатия [время, сколько людей]. */
-export type Tally = { id: string; place: string; seen: [number, number][]; marks: [number, number][]; /** Вошедшие: каждый есть и в marks, поэтому вошедших не больше, чем прошедших. */ ins?: [number, number][]; done: boolean };
+export type Tally = { id: string; place: string; seen: [number, number][]; marks: [number, number][]; /** Вошедшие: каждый есть и в marks, поэтому вошедших не больше, чем прошедших. */ ins?: [number, number][]; /** Вошедших отмечают: ноль тогда — тоже результат. */ door?: boolean; done: boolean };
 export type TallyWindow = { ts: string; people: number; minutes: number; entered: number };
 
-export const startTally = (id: string, place: string, now: number): Tally => ({ id, place: place.trim().slice(0, 120), seen: [[now, now]], marks: [], done: false });
+export const startTally = (id: string, place: string, now: number, door = false): Tally => ({ id, place: place.trim().slice(0, 120), seen: [[now, now]], marks: [], ...(door && { door }), done: false });
 
 /** Время идёт, экран открыт. */
 export function tick(t: Tally, now: number): Tally {
   const last = t.seen[t.seen.length - 1];
   if (t.done || !last || now <= last[1]) return t;
+  if (now - last[1] > GAP_MS) return { ...t, seen: [...t.seen, [now, now]] };
   return { ...t, seen: [...t.seen.slice(0, -1), [last[0], now]] };
 }
 /** Экран снова открыли: перерыв в наблюдение не входит. */
@@ -50,7 +53,7 @@ export function windows(t: Tally): TallyWindow[] {
 
 /** CSV для сверки с камерой: время в UTC, как у окон камеры. Вошедшие — только если их отмечали: ноль и «не считали» это разное. */
 export function toCsv(t: Tally) {
-  const withIn = entered(t) > 0;
+  const withIn = t.door || entered(t) > 0;
   const rows = windows(t).map((w) => `${w.ts},${w.people},${w.minutes}${withIn ? `,${w.entered}` : ""}`);
   return [`ts_15m,people,minutes_observed${withIn ? ",entered" : ""}`, ...rows].join("\n") + "\n";
 }
@@ -62,7 +65,7 @@ export function parseTallies(raw: string | null): Tally[] {
     if (!Array.isArray(v)) return [];
     return v.filter((x): x is Tally => {
       const o = x as Partial<Tally> | null;
-      return !!o && typeof o.id === "string" && typeof o.place === "string" && typeof o.done === "boolean" && isPairs(o.seen) && isPairs(o.marks) && (o.ins === undefined || isPairs(o.ins));
+      return !!o && typeof o.id === "string" && typeof o.place === "string" && typeof o.done === "boolean" && isPairs(o.seen) && isPairs(o.marks) && (o.ins === undefined || isPairs(o.ins)) && (o.door === undefined || typeof o.door === "boolean");
     });
   } catch {
     return [];

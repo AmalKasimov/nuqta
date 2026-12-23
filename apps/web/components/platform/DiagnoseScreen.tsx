@@ -7,22 +7,24 @@ import { ArrowRightIcon } from "@/components/icons";
 import { routes } from "@/lib/app/routes";
 import { parseNum } from "@/lib/calc/breakeven";
 import { diagnose, gap, type Outlet } from "@/lib/diagnose/diagnose";
-import { compare, readTables, total, type Kind, type Table } from "@/lib/diagnose/tables";
+import { common, compare, readTables, spans, total, type Kind, type Table } from "@/lib/diagnose/tables";
 import { worth } from "@/lib/diagnose/worth";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
 const CHECK = ["camera", "hand"] as const;
-type Form = Record<(typeof FIELDS)[number] | (typeof CHECK)[number], string>;
-const EMPTY: Form = { passers: "", entered: "", checks: "", camera: "", hand: "" };
+const DOOR = ["doorCamera", "doorHand"] as const;
+type Form = Record<(typeof FIELDS)[number] | (typeof CHECK)[number] | (typeof DOOR)[number], string>;
+const EMPTY: Form = { passers: "", entered: "", checks: "", camera: "", hand: "", doorCamera: "", doorHand: "" };
 const PLACEHOLDER: Record<"weak" | "other", Form> = {
-  weak: { passers: "3 000", entered: "90", checks: "60", camera: "270", hand: "300" },
-  other: { passers: "3 200", entered: "190", checks: "125", camera: "250", hand: "310" },
+  weak: { passers: "3 000", entered: "90", checks: "60", camera: "270", hand: "300", doorCamera: "11", doorHand: "12" },
+  other: { passers: "3 200", entered: "190", checks: "125", camera: "250", hand: "310", doorCamera: "18", doorHand: "20" },
 };
 const num = (s: string) => parseNum(s) ?? NaN;
 const toOutlet = (f: Form): Outlet => ({
   passers: num(f.passers), entered: num(f.entered), checks: num(f.checks),
   check: CHECK.some((k) => f[k].trim() !== "") ? { camera: num(f.camera), hand: num(f.hand) } : undefined,
+  door: DOOR.some((k) => f[k].trim() !== "") ? { camera: num(f.doorCamera), hand: num(f.doorHand) } : undefined,
 });
 
 /** Два числа из кассы до всякого замера. */
@@ -45,6 +47,14 @@ function Worth() {
 
 type Tables = Partial<Record<Kind, Table>>;
 type Side = "weak" | "other";
+/** Что из таблиц камер идёт в расчёт: общие полные отрезки, а пока таблица одна — её полные отрезки. */
+function watched({ weak: { camera: a }, other: { camera: b } }: Record<Side, Tables>): Partial<Record<Side, Table>> {
+  if (a && b) {
+    const c = common(a, b);
+    return { weak: c.a, other: c.b };
+  }
+  return { ...(a && { weak: common(a, a).a }), ...(b && { other: common(b, b).b }) };
+}
 
 function FileButton({ label, onFiles }: { label: string; onFiles: (texts: string[]) => void }) {
   return (
@@ -76,32 +86,41 @@ export function DiagnoseScreen() {
     const read = readTables(texts, kind);
     if (typeof read === "string") return setWrong({ side, kind, code: read });
     setWrong(null);
-    const now = { ...tables[side], [kind]: read };
-    setTables({ ...tables, [side]: now });
-    const next = { ...forms[side] };
+    const now = { ...tables, [side]: { ...tables[side], [kind]: read } };
+    setTables(now);
+    const next = { ...forms };
     if (kind === "camera") {
-      const sum = total(read);
-      next.passers = String(sum.people);
-      next.entered = String(sum.entered);
+      // Новая таблица меняет общие часы, поэтому числа обновляются у обеих точек, а чеки за прежние часы стираются.
+      const was = watched(tables), is = watched(now);
+      for (const s of ["weak", "other"] as const) {
+        const x = is[s];
+        if (!x) continue;
+        const sum = total(x), same = JSON.stringify(was[s] && spans(was[s])) === JSON.stringify(spans(x));
+        next[s] = { ...next[s], passers: x.rows.length ? String(sum.people) : "", entered: x.rows.length ? String(sum.entered) : "", ...(!same && { checks: "" }) };
+      }
     }
-    if (now.camera && now.hand) {
-      const c = compare(now.camera, now.hand);
-      next.camera = c.windows ? String(c.camera) : "";
-      next.hand = c.windows ? String(c.hand) : "";
+    const { camera, hand } = now[side];
+    if (camera && hand) {
+      const c = compare(camera, hand);
+      const door = c.windows ? c.entered : null;
+      next[side] = { ...next[side], camera: c.windows ? String(c.camera) : "", hand: c.windows ? String(c.hand) : "", doorCamera: door ? String(door.camera) : "", doorHand: door ? String(door.hand) : "" };
     }
-    setForms({ ...forms, [side]: next });
+    setForms(next);
   };
   const files = (side: Side, kind: Kind) => {
     const { camera, hand } = tables[side];
-    const minutes = kind === "camera" && camera ? Math.round(total(camera).minutes) : null;
+    const used = kind === "camera" ? watched(tables)[side] : undefined;
+    const time = (x: number) => new Date(x).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    const day = (x: number) => new Date(x).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU", { day: "2-digit", month: "2-digit" });
+    const hours = used && spans(used).map(([from, to]) => `${day(from)} ${time(from)}–${time(to)}`).join(", ");
     const c = kind === "hand" && hand && camera ? compare(camera, hand) : null;
     return (
       <div className="flex flex-col gap-2">
         <FileButton label={t(`platform.diagnose.file.${kind}`)} onFiles={load(side, kind)} />
         {wrong?.side === side && wrong.kind === kind && <p role="alert" className="text-[14px] leading-snug text-danger">{t(`platform.diagnose.file.${wrong.code}`)}</p>}
-        {minutes !== null && <p className="text-[14px] leading-snug text-ink-2">{t("platform.diagnose.file.watched", { h: Math.floor(minutes / 60), m: minutes % 60 })}</p>}
+        {used && <p data-testid={`hours-${side}`} className="text-[14px] leading-snug text-ink-2">{hours ? t("platform.diagnose.file.hours", { hours }) : t("platform.diagnose.file.noCommon")}</p>}
         {kind === "hand" && hand && !camera && <p className="text-[14px] leading-snug text-ink-2">{t("platform.diagnose.file.needCamera")}</p>}
-        {c && <p className="text-[14px] leading-snug text-ink-2">{c.windows ? t("platform.diagnose.file.matched", { n: c.windows }) : t("platform.diagnose.file.noMatch")}{c.entered && c.windows > 0 && ` ${t("platform.diagnose.file.door", { c: c.entered.camera, h: c.entered.hand })}`}</p>}
+        {c && <p className="text-[14px] leading-snug text-ink-2">{c.windows ? t("platform.diagnose.file.matched", { n: c.windows }) : t("platform.diagnose.file.noMatch")}</p>}
       </div>
     );
   };
@@ -132,7 +151,7 @@ export function DiagnoseScreen() {
               {(["weak", "other"] as const).map((side) => (
                 <fieldset key={side} className="flex min-w-0 flex-col gap-4">
                   <legend className="mb-3 text-[15px] font-medium">{t(`platform.diagnose.${side}`)}</legend>
-                  {CHECK.map((k) => input(side, k))}
+                  {[...CHECK, ...DOOR].map((k) => input(side, k))}
                   {files(side, "hand")}
                 </fieldset>
               ))}
@@ -149,8 +168,8 @@ export function DiagnoseScreen() {
             ) : (
               <>
                 <div data-testid="diagnosis" className={cx("rounded-row p-4", result.loss ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-ink")}>
-                  <p className="text-[17px] font-bold leading-snug">{t(`platform.diagnose.v.${result.loss ?? "none"}`)}</p>
-                  <p className="mt-2 text-[15px] leading-snug">{t(`platform.diagnose.do.${result.loss ?? "none"}`)}</p>
+                  <p className="text-[17px] font-bold leading-snug">{result.unchecked ? t("platform.diagnose.v.unchecked") : t(`platform.diagnose.v.${result.loss ?? "none"}`)}</p>
+                  <p className="mt-2 text-[15px] leading-snug">{result.unchecked ? t("platform.diagnose.do.unchecked", { step: t(`platform.diagnose.s.${result.unchecked}`) }) : t(`platform.diagnose.do.${result.loss ?? "none"}`)}</p>
                   {size && <p data-testid="gap" className="mt-2 text-[15px] leading-snug">{t("platform.diagnose.gap", { now: formatInt(num(forms.weak.checks), locale), a: formatInt(size.from, locale), b: formatInt(size.to, locale) })}</p>}
                 </div>
                 <table className="mt-4 w-full text-[15px]">

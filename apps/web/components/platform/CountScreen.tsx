@@ -21,6 +21,7 @@ export function CountScreen() {
   const locale = useLocale();
   const [list, setList] = useState<Tally[]>([]);
   const [place, setPlace] = useState("");
+  const [door, setDoor] = useState(true);
   const [unsaved, setUnsaved] = useState(false);
   const live = useRef<Tally[]>([]);
   const active = list.find((x) => !x.done) ?? null;
@@ -106,7 +107,7 @@ export function CountScreen() {
           <button type="button" onClick={() => tap(1)} className="h-[34dvh] min-h-[200px] touch-manipulation select-none rounded-card bg-accent text-[30px] font-medium text-on-accent transition-colors duration-150 active:bg-accent-press">
             {t("platform.count.one")}
           </button>
-          <Button variant="dark" size="lg" fullWidth className="touch-manipulation" onClick={tapIn}>{t("platform.count.in")}</Button>
+          {(active.door || entered(active) > 0) && <Button variant="dark" size="lg" fullWidth className="touch-manipulation" onClick={tapIn}>{t("platform.count.in")}</Button>}
           <div className="grid grid-cols-3 gap-3">
             <Button variant="secondary" size="lg" className="touch-manipulation" onClick={() => tap(2)}>+2</Button>
             <Button variant="secondary" size="lg" className="touch-manipulation" onClick={() => tap(3)}>+3</Button>
@@ -124,7 +125,11 @@ export function CountScreen() {
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
         <Panel>
           <Input label={t("platform.count.place")} placeholder={t("platform.count.placePh")} maxLength={120} autoComplete="off" value={place} onChange={(e) => setPlace(e.target.value)} />
-          <Button size="lg" fullWidth className="mt-4" onClick={() => commit(startTally(crypto.randomUUID(), place, Date.now()))}>{t("platform.count.start")}</Button>
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-[15px]">
+            <input type="checkbox" checked={door} onChange={(e) => setDoor(e.target.checked)} className="size-5 shrink-0 accent-accent" />
+            {t("platform.count.door")}
+          </label>
+          <Button size="lg" fullWidth className="mt-2" onClick={() => commit(startTally(crypto.randomUUID(), place, Date.now(), door))}>{t("platform.count.start")}</Button>
           <ul className="mt-5 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug text-ink-2">
             {["rule1", "rule4", "rule2", "rule3"].map((k) => <li key={k}>{t(`platform.count.${k}`)}</li>)}
           </ul>

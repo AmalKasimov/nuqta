@@ -231,7 +231,8 @@
       "calcLink": "O‘tkinchilarni o‘zingiz sanang",
       "in": "Ichkariga kirdi",
       "inN": "Kirdi: {n}",
-      "rule4": "Odam nuqtaga kirsa, «Ichkariga kirdi» tugmasini bosing. U o‘tkinchi sifatida ham sanaladi."
+      "rule4": "Odam nuqtaga kirsa, «Ichkariga kirdi» tugmasini bosing. U o‘tkinchi sifatida ham sanaladi.",
+      "door": "Kirganlarni ham belgilayman"
     },
     "diagnose": {
       "title": "Nuqta xaridorni qayerda yo‘qotyapti",
@@ -246,7 +247,9 @@
         "entered": "Kirdi",
         "checks": "Yetkazib berishsiz cheklar",
         "camera": "Kamera sanadi",
-        "hand": "Odam sanadi"
+        "hand": "Odam sanadi",
+        "doorCamera": "Kamera boʻyicha kirganlar",
+        "doorHand": "Odam sanogʻi boʻyicha kirganlar"
       },
       "rule1": "Ikkala nuqtani bir xil kun va soatlarda sanang.",
       "rule2": "Xodim va kuryerlarni kirganlarga qo‘shmang.",
@@ -255,7 +258,7 @@
       "invalid": "Sonlarni tekshiring: kirganlar o‘tganlardan, cheklar esa kirganlardan ko‘p bo‘lmaydi.",
       "few": "Ma’lumot kam. Har bir nuqtada kamida 20 kishi kirgan va 5 chek bo‘lishi kerak.",
       "checkTitle": "Kamera bilan sanadingizmi? Solishtiring",
-      "checkLead": "Kamera hammani ko‘rmaydi va har bir nuqtada turlicha o‘tkazib yuboradi. Har bir nuqtada o‘tganlarni 15 daqiqadan 6 marta qo‘lda sanang va shu daqiqalardagi kamera hisobi bilan solishtiring.",
+      "checkLead": "Kamera hammani koʻrmaydi va turli nuqtalarda turlicha oʻtkazib yuboradi. Har bir nuqtada qoʻlda 6 marta 15 daqiqadan sanang. Agar bu vaqtda 20 kishidan kam kirsa, sanashda davom eting.",
       "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
       "gap": "Bu qadam ikkinchi nuqtadagidek boʻlsa, shu soatlarda cheklar {now} emas, {a} dan {b} gacha boʻlardi. Bu farq hajmi, prognoz emas.",
@@ -272,15 +275,15 @@
       "file": {
         "camera": "Kamera jadvalidan olish",
         "hand": "Qoʻlda sanoqdan olish",
-        "watched": "Kamera {h} soat {m} daqiqa sanadi.",
         "matched": "Mos 15 daqiqalik oraliqlar: {n}.",
-        "door": "Shu vaqtda kirganlar: kamera {c}, odam {h}.",
         "noMatch": "Umumiy toʻliq 15 daqiqalik oraliq yoʻq. Qoʻlda sanoqni aynan :00, :15, :30 yoki :45 da boshlang.",
         "needCamera": "Endi shu nuqtaning kamera jadvalini qoʻshing.",
         "badTable": "Fayl mos emas. Nuqtadan yuklab olingan jadval kerak.",
         "needDoor": "Jadvalda kirganlar yoʻq. Kamerada «Kirish» rejimini yoqing.",
         "notHand": "Bu kamera jadvali, qoʻlda sanoq kerak.",
-        "twice": "Oraliqlar takrorlangan. Fayl ikki marta tanlangan boʻlishi mumkin."
+        "twice": "Oraliqlar takrorlangan. Fayl ikki marta tanlangan boʻlishi mumkin.",
+        "hours": "Hisobga kiradi: {hours}. Cheklarni ham shu vaqt uchun oling.",
+        "noCommon": "Ikki kamerada umumiy toʻliq 15 daqiqalik oraliq yoʻq. Ikkala nuqtani bir xil kun va soatlarda sanang."
       },
       "step": "Bosqich",
       "s": {
@@ -292,13 +295,15 @@
         "passers": "Yonidan kam odam o‘tadi",
         "entry": "Odamlar o‘tadi, lekin kirmaydi",
         "purchase": "Odamlar kiradi, lekin xarid qilmaydi",
-        "none": "Ishonchli farq ko‘rinmayapti"
+        "none": "Ishonchli farq ko‘rinmayapti",
+        "unchecked": "Xulosa chiqarishga hali erta"
       },
       "do": {
         "passers": "Yangi peshlavha yordam berishi qiyin. Ijarani muhokama qiling va yetkazib berish qancha berayotganini ko‘ring.",
         "entry": "Peshlavha, vitrina va kirish joyidan boshlang.",
         "purchase": "Navbat, menyu, narx va mahsulot borligini tekshiring.",
-        "none": "Farq tasodifiy bo‘lishi mumkin. Yana bir necha kun sanang yoki o‘rtacha chek va xarajatlarni solishtiring."
+        "none": "Farq tasodifiy bo‘lishi mumkin. Yana bir necha kun sanang yoki o‘rtacha chek va xarajatlarni solishtiring.",
+        "unchecked": "Aftidan, «{step}» bosqichi orqada, lekin kamera kirganlarning bir qismini oʻtkazib yuborgan boʻlishi mumkin. Har bir nuqtada oʻsha daqiqalarda kamida 20 kirgan odamni qoʻlda belgilang."
       },
       "note": "Hisob sababni qayerdan izlashni ko‘rsatadi, lekin uni isbotlamaydi. Bir necha kunda faqat katta farq ko‘rinadi. O‘zgarish yordam berganini bir oy oldingi va keyingi cheklardan bilib oling."
     }
