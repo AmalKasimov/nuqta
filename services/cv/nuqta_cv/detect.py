@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .aggregate import Observation
+from .crops import Seen, clear, usable
 
 # COCO: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
 COCO_CLASSES = {0: "person", 1: "bike", 2: "car", 3: "moto", 5: "bus", 7: "truck"}
@@ -29,6 +30,13 @@ def yolo_classifier(weights: str) -> Classifier:
     return run
 
 
+def car_classifier(weights: str) -> Classifier:
+    """Модель марок из train_cars.py."""
+    from .car_net import Classifier as CarClassifier
+
+    return CarClassifier(weights, _device())
+
+
 def doubles(boxes: list[tuple[list[float], str, float]]) -> set[int]:
     """Номера лишних рамок: машина обведена целиком и до столба. То же правило, что dedupe в apps/web/lib/vision/decode.ts."""
     drop: set[int] = set()
@@ -46,6 +54,16 @@ def doubles(boxes: list[tuple[list[float], str, float]]) -> set[int]:
                 drop.add(i)
                 break
     return drop
+
+
+def car_crop(frame: Any, car: Seen, others: list[Seen]) -> Any | None:
+    """Чёткая вырезка для модели марок: сначала марка, размытие потом. Живёт только в памяти, до ответа модели.
+    Обрезанную краем, закрытую и мелкую машину не спрашиваем."""
+    h, w = frame.shape[:2]
+    if not usable(car, others, w, h):
+        return None
+    x1, y1, x2, y2 = (int(v) for v in car.box)
+    return clear(frame[y1:y2, x1:x2])
 
 
 def _device() -> str:
@@ -120,21 +138,21 @@ def observations(
         out: list[Observation] = []
         boxes = r.boxes
         if boxes is not None and boxes.id is not None:
-            found = zip(boxes.xyxy.tolist(), (COCO_CLASSES.get(c, "") for c in boxes.cls.int().tolist()), boxes.conf.tolist())
-            extra = doubles(list(found))
+            found = list(zip(boxes.xyxy.tolist(), (COCO_CLASSES.get(c, "") for c in boxes.cls.int().tolist()), boxes.conf.tolist()))
+            extra = doubles(found)
+            seen = [Seen(k, c, tuple(b)) for b, k, c in found] if car_clf else []
             for i, (xyxy, tid, cls_id) in enumerate(zip(boxes.xyxy.tolist(), boxes.id.int().tolist(), boxes.cls.int().tolist())):
                 cls = COCO_CLASSES.get(cls_id)
                 if cls is None or i in extra:
                     continue
                 x1, y1, x2, y2 = xyxy
                 kw: dict[str, Any] = {}
-                crop = None
-                if (cls == "car" and car_clf) or (cls == "person" and audience_clf):
-                    crop = r.orig_img[max(int(y1), 0):int(y2), max(int(x1), 0):int(x2)]
-                if cls == "car" and car_clf and crop is not None and crop.size:
-                    label, c = car_clf(crop)
-                    kw = {"make_model": label, "model_conf": c}
-                elif cls == "person" and audience_clf and crop is not None and crop.size:
+                if cls == "car" and car_clf:
+                    crop = car_crop(r.orig_img, seen[i], [o for j, o in enumerate(seen) if j != i and j not in extra])
+                    if crop is not None:
+                        label, c = car_clf(crop)
+                        kw = {"make_model": label, "model_conf": c}
+                elif cls == "person" and audience_clf and (crop := r.orig_img[max(int(y1), 0):int(y2), max(int(x1), 0):int(x2)]).size:
                     label, c = audience_clf(crop)
                     if label and "_" in label:
                         age, gender = label.split("_", 1)

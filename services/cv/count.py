@@ -32,8 +32,9 @@ def run(args: argparse.Namespace, on_window=None) -> tuple[Tables, dict]:
         from nuqta_cv import detect, stream
 
         src = stream.resolve_source(args.stream)
+        car = detect.car_classifier(args.car_weights) if args.car_weights else None
         frames = detect.observations(src.url, start_ts=time.time(), weights=args.weights, live=True, imgsz=args.imgsz,
-                                     live_fps=args.fps, headers=src.headers, view_guard=not args.no_view_guard,
+                                     live_fps=args.fps, headers=src.headers, car_clf=car, view_guard=not args.no_view_guard,
                                      reopen=lambda: (lambda s: (s.url, s.headers))(stream.resolve_source(args.stream)))
         demo, source = False, f"stream:{src.provider}:{args.stream}"
         print(f"поток открыт ({src.provider}): {args.stream}", flush=True)
@@ -49,7 +50,7 @@ def run(args: argparse.Namespace, on_window=None) -> tuple[Tables, dict]:
         from nuqta_cv import detect
 
         start_ts = datetime.fromisoformat(args.start).timestamp() if args.start else os.path.getmtime(args.video)
-        car = detect.yolo_classifier(args.car_weights) if args.car_weights else None
+        car = detect.car_classifier(args.car_weights) if args.car_weights else None
         aud = detect.yolo_classifier(args.audience_weights) if args.audience_weights else None
         frames = detect.observations(args.video, start_ts=start_ts, weights=args.weights, car_clf=car, audience_clf=aud, vid_stride=args.vid_stride, imgsz=args.imgsz,
                                      view_guard=not args.no_view_guard)
@@ -88,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--format", choices=["json", "csv", "both"], default="json")
     p.add_argument("--start", help="ISO-время начала видео (по умолчанию mtime файла)")
     p.add_argument("--weights", default="yolo11s.pt")
-    p.add_argument("--car-weights", help="classify-веса марки/модели; без них все машины «другое»")
+    p.add_argument("--car-weights", help="веса марки/модели из train_cars.py; без них все машины «другое»")
     p.add_argument("--audience-weights", help="classify-веса «возраст_пол»; без них аудитория «неизвестно»")
     p.add_argument("--stream", help="живая камера: страница с плеером, YouTube, m3u8 или rtsp")
     p.add_argument("--minutes", type=float, help="остановиться через N минут (по умолчанию — до Ctrl+C / конца видео)")
