@@ -260,7 +260,7 @@
       "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
       "worth": {
         "title": "Is it worth measuring",
-        "lead": "Enter the number of receipts without delivery for the same month.",
+        "lead": "Enter the number of receipts without delivery for the same month. Compare with your strongest outlet of the same format.",
         "yes": "Yes. The gap is large, and a measurement will most likely show where the outlet loses customers.",
         "maybe": "Maybe. A measurement shows the cause only if there is one. With several causes there may be no answer.",
         "no": "Not yet. In 3 days a gap like this is often hard to tell from chance. Compare the average receipt and costs first.",

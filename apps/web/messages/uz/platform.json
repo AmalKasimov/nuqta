@@ -260,7 +260,7 @@
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
       "worth": {
         "title": "Oʻlchash kerakmi",
-        "lead": "Bir xil oy uchun yetkazib berishsiz cheklar sonini kiriting.",
+        "lead": "Bir xil oy uchun yetkazib berishsiz cheklar sonini kiriting. Solishtirish uchun shu formatdagi eng kuchli nuqtani oling.",
         "yes": "Kerak. Farq katta, oʻlchov nuqta xaridorni qayerda yoʻqotayotganini koʻrsatishi ehtimoli yuqori.",
         "maybe": "Balki. Sabab bitta boʻlsa, oʻlchov uni koʻrsatadi. Sabab bir nechta boʻlsa, javob chiqmasligi mumkin.",
         "no": "Hozircha kerak emas. 3 kunda bunday farqni tasodifdan ajratish qiyin. Avval oʻrtacha chek va xarajatlarni solishtiring.",
