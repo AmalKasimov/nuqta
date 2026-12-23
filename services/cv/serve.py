@@ -63,7 +63,7 @@ def hide_identity(frame, tracks) -> None:
         elif t["kind"] == "bike":
             continue
         else:
-            a = (x + bw * 0.05, y + bh * 0.5, x + bw * 0.95, y + bh * 0.95)
+            a = (x, y + bh * 0.35, x + bw, y + bh)  # как hiddenArea в apps/web/lib/vision/hide.ts
         x1, y1, x2, y2 = max(0, int(a[0] * w)), max(0, int(a[1] * h)), min(w, int(a[2] * w) + 1), min(h, int(a[3] * h) + 1)
         if x2 - x1 < 3 or y2 - y1 < 3:
             continue

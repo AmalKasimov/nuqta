@@ -1,5 +1,6 @@
 // Рисование кадра: картинка → скрытые лица и номера → рамки. Линию счёта рисует Stage поверх. Скрытие идёт до рамок и не отключается (docs/13 §1).
-import { groupOf, type Detection, type Frame, type Track } from "./types";
+import { hiddenArea } from "./hide";
+import { groupOf, type Frame, type Track } from "./types";
 
 export type Palette = { person: string; vehicle: string; onColor: string };
 export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
@@ -13,17 +14,6 @@ function mosaic(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, w
   tiny.height = 5;
   tiny.getContext("2d")!.drawImage(f.image, x, y, w, h, 0, 0, 5, 5);
   ctx.drawImage(tiny, 0, 0, 5, 5, x, y, w, h);
-}
-
-/** Области, где бывает лицо (верх рамки человека) и номер (низ рамки машины), в долях кадра. */
-export function hiddenArea(t: Detection) {
-  if (t.kind === "person") {
-    // Человек обрезан снизу кадром (близко к камере): голова занимает больше рамки.
-    const share = t.y + t.h > 0.97 ? 0.5 : 0.24;
-    return { x: t.x, y: Math.max(0, t.y - t.h * 0.02), w: t.w, h: t.h * share };
-  }
-  if (t.kind === "bike") return null;
-  return { x: t.x + t.w * 0.05, y: t.y + t.h * 0.5, w: t.w * 0.9, h: t.h * 0.45 };
 }
 
 export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOptions) {

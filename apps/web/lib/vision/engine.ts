@@ -2,7 +2,7 @@
 // Источники кадров с рамками. Local — видео в браузере (камера устройства или файл), детектор в воркере на этом же
 // устройстве. Remote — уличная камера по ссылке: кадры и рамки присылает services/cv/serve.py, лица уже скрыты там.
 import { decode, dedupe, type Input } from "./decode";
-import { toHide } from "./hide";
+import { LOOKS, toHide } from "./hide";
 import { Tracker } from "./tracker";
 import type { Detection, Frame } from "./types";
 
@@ -21,7 +21,9 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Один воркер на вкладку: модель грузится раз, дальше камеры переключаются мгновенно. */
 type Ready = { provider: "webgpu" | "wasm"; quality: Quality };
-type Reply = { data: Float32Array; n: number; ms: number; input: Input };
+type Look = { data: Float32Array; n: number; input: Input };
+/** looks — тот же кадр мельче, в порядке scales; null — проход не удался. */
+type Reply = Look & { ms: number; looks: (Look | null)[] };
 class Detector {
   private worker = new Worker("/cv/detector.mjs", { type: "module" });
   private waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
@@ -71,12 +73,12 @@ class Detector {
     this.watchers.add(w);
     return () => void this.watchers.delete(w);
   }
-  /** half — тот же кадр вдвое мельче: второй взгляд на сомнительную машину (hide.ts). */
-  run(bitmap: ImageBitmap, half = false): Promise<Reply> {
+  /** scales — во сколько раз мельче посмотреть на этот же кадр ещё (hide.ts). */
+  run(bitmap: ImageBitmap, scales: number[]): Promise<Reply> {
     const id = this.next++;
     return new Promise((ok, fail) => {
       this.waiting.set(id, { ok, fail });
-      this.worker.postMessage({ type: "run", id, bitmap, half }, [bitmap]);
+      this.worker.postMessage({ type: "run", id, bitmap, scales }, [bitmap]);
     });
   }
   dispose() {
@@ -151,21 +153,19 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
         hold.height = h;
       }
       ctx.drawImage(video, 0, 0, w, h);
-      const look = async (half: boolean) => {
-        const bitmap = await createImageBitmap(hold);
-        running = { det, since: performance.now() };
-        const r = await det.run(bitmap, half).finally(() => (running = null));
-        return { dets: decode(r.data, r.n, w, h, r.input), ms: r.ms };
-      };
-      const { dets, ms } = await look(false).catch((e: unknown) => {
+      const bitmap = await createImageBitmap(hold);
+      running = { det, since: performance.now() };
+      const r = await det.run(bitmap, LOOKS.map((l) => l.scale)).catch((e: unknown) => {
         drop(det);
         throw e;
       });
+      running = null;
       if (!alive) return;
-      const found = await toHide(dets, async () => (await look(true)).dets);
-      if (!alive) return;
+      const boxes = (l: Look) => decode(l.data, l.n, w, h, l.input);
+      const dets = boxes(r);
+      const found = toHide(dets, r.looks.map((l) => l && boxes(l)));
       tracker.ratio = w / h;
-      ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found, t, ms });
+      ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found, t, ms: r.ms });
       await pause(Math.max(0, FRAME_MS - (performance.now() - began)));
     }
   })().catch((e: unknown) => alive && ev.onError(e instanceof Error ? e.message : String(e)));

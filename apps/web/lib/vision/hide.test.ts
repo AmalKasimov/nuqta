@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { toHide } from "./hide";
+import { describe, expect, it } from "vitest";
+import { hiddenArea, toHide } from "./hide";
 import type { Detection } from "./types";
 
 const box = (kind: Detection["kind"], conf: number, w: number, h: number): Detection => ({ kind, conf, x: 0, y: 0, w, h });
@@ -7,22 +7,33 @@ const front = box("truck", 0.2, 0.72, 0.94);
 const person = box("person", 0.16, 0.05, 0.2);
 
 describe("toHide", () => {
-  it("a shop front taken for a truck is not hidden, people next to it are", async () => {
-    expect(await toHide([front, person], async () => [])).toEqual([person]);
+  it("a shop front taken for a truck is not hidden, people next to it are", () => {
+    expect(toHide([front, person], [[], []])).toEqual([person]);
   });
-  it("a real vehicle close up stays hidden when the second look sees it, even weakly", async () => {
-    expect(await toHide([front], async () => [box("car", 0.15, 0.6, 0.7)])).toEqual([front]);
+  it("a doubtful vehicle close up stays hidden when the second look sees it, even weakly", () => {
+    expect(toHide([front], [[box("car", 0.15, 0.6, 0.7)], []])).toContain(front);
   });
-  it("a small car behind the glass does not count as the big one", async () => {
-    expect(await toHide([front], async () => [box("car", 0.9, 0.1, 0.1)])).toEqual([]);
+  it("a small car behind the glass does not confirm the big one", () => {
+    expect(toHide([front], [[box("car", 0.9, 0.1, 0.1)], []])).toEqual([]);
   });
-  it("if the second look fails, everything stays hidden", async () => {
-    expect(await toHide([front], async () => { throw new Error("gpu"); })).toEqual([front]);
+  it("if the extra looks failed, everything stays hidden", () => {
+    expect(toHide([front, person], [null, null])).toEqual([front, person]);
   });
-  it("sure or small vehicles never need a second look", async () => {
-    const look = vi.fn(async () => []);
-    const cars = [box("truck", 0.36, 0.8, 0.9), box("car", 0.16, 0.3, 0.3)];
-    expect(await toHide(cars, look)).toEqual(cars);
-    expect(look).not.toHaveBeenCalled();
+  it("a vehicle too close for the main look is hidden by either extra look", () => {
+    const near = box("car", 0.8, 0.9, 0.9);
+    expect(toHide([], [[near], []])).toEqual([near]);
+    expect(toHide([], [[], [near]])).toEqual([near]);
+  });
+  it("the extra looks do not add small vehicles or people", () => {
+    expect(toHide([], [[box("car", 0.9, 0.2, 0.2), box("person", 0.9, 0.5, 0.9)], [box("car", 0.9, 0.3, 0.3)]])).toEqual([]);
+  });
+});
+
+describe("hiddenArea", () => {
+  it("covers a plate anywhere from the bonnet to the bottom of the vehicle", () => {
+    const a = hiddenArea({ ...box("car", 0.9, 0.4, 0.5), x: 0.1, y: 0.2 })!;
+    expect(a.y).toBeLessThan(0.2 + 0.5 * 0.39);
+    expect(a.y + a.h).toBeCloseTo(0.7);
+    expect([a.x, a.w]).toEqual([0.1, 0.4]);
   });
 });

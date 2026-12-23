@@ -1,27 +1,38 @@
 // Что прятать мозаикой сверх подтверждённых треков: лица и номера у всех найденных рамок, даже слабых (docs/13 §1).
+// Машину вплотную или обрезанную краем кадра модель на обычном входе не узнаёт, а издали узнаёт. Поэтому каждый кадр
+// смотрим ещё два раза, мельче в 2 и в 4 раза, и до показа. Без этого было закрыто меньше половины номеров
+// (замер — services/cv/README.md).
 import { groupOf, type Detection } from "./types";
 
 /** С этой уверенности рамку скрываем, даже если трек ещё не подтверждён. */
 export const HIDE_CONF = 0.15;
-/**
- * Витрину целиком точная модель принимает за грузовик (уверенность 0,1–0,25), и мозаика закрывала треть кадра. Просто
- * не прятать слабые большие рамки нельзя: настоящая машина вплотную узнаётся так же неуверенно, и открылась бы часть
- * номеров. Поэтому смотрим второй раз на уменьшенный кадр: машина узнаётся уверенно, витрина пропадает
- * (замер — services/cv/README.md).
- */
+/** Во сколько раз мельче смотрим и с какой доли кадра верим рамке: мелкие машины видны и так, а издали они сливаются в одну. */
+export const LOOKS = [{ scale: 2, area: 0.05 }, { scale: 4, area: 0.1 }] as const;
+/** Витрину целиком точная модель принимает за грузовик (0,1–0,25). Огромную и сомнительную машину взгляд 1/2 должен подтвердить. */
 const HUGE = 0.4;
 const SURE = 0.35;
-/** На втором взгляде машина занимает почти столько же; берём с запасом: сомнение — в пользу скрытия. */
+/** Сомнение — в пользу скрытия: подтверждает и слабая рамка вдвое меньше. */
 const SEEN = 0.2;
 
 const area = (d: Detection) => d.w * d.h;
-const doubtful = (d: Detection) => groupOf(d.kind) === "vehicle" && area(d) >= HUGE && d.conf < SURE;
+const vehicles = (dets: Detection[], min: number) => dets.filter((d) => groupOf(d.kind) === "vehicle" && d.conf >= HIDE_CONF && area(d) >= min);
 
-/** look — рамки того же кадра, уменьшенного вдвое. Не получилось посмотреть — прячем всё. */
-export async function toHide(dets: Detection[], look: () => Promise<Detection[]>): Promise<Detection[]> {
-  const found = dets.filter((d) => d.conf >= HIDE_CONF);
-  if (!found.some(doubtful)) return found;
-  const again = await look().catch(() => null);
-  const vehicle = !again || again.some((d) => groupOf(d.kind) === "vehicle" && d.conf >= HIDE_CONF && area(d) >= SEEN);
-  return vehicle ? found : found.filter((d) => !doubtful(d));
+/** looks — рамки того же кадра в порядке LOOKS; null — посмотреть не удалось, тогда прячем всё сомнительное. */
+export function toHide(dets: Detection[], looks: (Detection[] | null)[]): Detection[] {
+  const half = looks[0];
+  const confirmed = !half || vehicles(half, SEEN).length > 0;
+  const found = dets.filter((d) => d.conf >= HIDE_CONF && (confirmed || !(groupOf(d.kind) === "vehicle" && area(d) >= HUGE && d.conf < SURE)));
+  return [...found, ...LOOKS.flatMap((l, i) => vehicles(looks[i] ?? [], l.area))];
+}
+
+/** Области, где бывает лицо (верх рамки человека) и номер (рамка машины ниже капота), в долях кадра. */
+export function hiddenArea(t: Detection) {
+  if (t.kind === "person") {
+    // Человек обрезан снизу кадром (близко к камере): голова занимает больше рамки.
+    const share = t.y + t.h > 0.97 ? 0.5 : 0.24;
+    return { x: t.x, y: Math.max(0, t.y - t.h * 0.02), w: t.w, h: t.h * share };
+  }
+  if (t.kind === "bike") return null;
+  // Номер бывает на 0,39–0,88 высоты рамки (services/cv/README.md), у обрезанной машины — до самого края.
+  return { x: t.x, y: t.y + t.h * 0.35, w: t.w, h: t.h * 0.65 };
 }
