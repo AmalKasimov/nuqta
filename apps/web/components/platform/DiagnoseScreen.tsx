@@ -21,7 +21,8 @@ const PLACEHOLDER: Record<"weak" | "other", Form> = {
   other: { passers: "3 200", entered: "190", checks: "125", camera: "250", hand: "310", doorCamera: "18", doorHand: "20" },
 };
 const num = (s: string) => parseNum(s) ?? NaN;
-const toOutlet = (f: Form): Outlet => ({
+const toOutlet = (f: Form, byCamera: boolean): Outlet => ({
+  byCamera,
   passers: num(f.passers), entered: num(f.entered), checks: num(f.checks),
   check: CHECK.some((k) => f[k].trim() !== "") ? { camera: num(f.camera), hand: num(f.hand) } : undefined,
   door: DOOR.some((k) => f[k].trim() !== "") ? { camera: num(f.doorCamera), hand: num(f.doorHand) } : undefined,
@@ -142,7 +143,7 @@ export function DiagnoseScreen() {
     );
   };
   const filled = [forms.weak, forms.other].every((f) => FIELDS.every((k) => f[k].trim() !== ""));
-  const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak), toOutlet(forms.other)) : null), [filled, forms]);
+  const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak, !!tables.weak.camera), toOutlet(forms.other, !!tables.other.camera)) : null), [filled, forms, tables]);
   const size = result && typeof result === "object" ? gap(result, num(forms.weak.checks)) : null;
   const input = (side: "weak" | "other", k: keyof Form) => (
     <Input key={k} label={t(`platform.diagnose.f.${k}`)} placeholder={PLACEHOLDER[side][k]} inputMode="numeric" autoComplete="off" maxLength={9} value={forms[side][k]} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], [k]: e.target.value } })} />
@@ -201,7 +202,7 @@ export function DiagnoseScreen() {
                     {result.steps.map((s) => (
                       <tr key={s.step}>
                         <td className="py-2 leading-snug">{t(`platform.diagnose.s.${s.step}`)}</td>
-                        {[s.weak, s.other].map((x, i) => <td key={i} className={cx("py-2 pl-3 text-right font-medium", i === 0 && s.behind && "text-danger")}>{s.step === "passers" ? formatInt(x, locale) : pct(x)}</td>)}
+                        {[s.weak, s.other].map((x, i) => <td key={i} className={cx("py-2 pl-3 text-right font-medium", i === 0 && s.behind && "text-danger")}>{s.step === "passers" ? formatInt(x, locale) : x > 1 ? "—" : pct(x)}</td>)}
                       </tr>
                     ))}
                   </tbody>

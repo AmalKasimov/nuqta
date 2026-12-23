@@ -2,8 +2,8 @@
 // Вывод делаем, только если разница больше случайной: иначе говорим, что её не видно.
 
 type Check = { camera: number; hand: number };
-/** check и door — сверка камеры: сколько прохожих и вошедших за одни и те же отрезки насчитали камера и человек. */
-export type Outlet = { passers: number; entered: number; checks: number; check?: Check; door?: Check };
+/** check и door — сверка камеры: сколько прохожих и вошедших за одни и те же отрезки насчитали камера и человек. byCamera — числа взяты из таблицы камеры. */
+export type Outlet = { passers: number; entered: number; checks: number; check?: Check; door?: Check; byCamera?: boolean };
 export type Step = "passers" | "entry" | "purchase";
 export type StepResult = {
   step: Step;
@@ -17,9 +17,9 @@ export type StepResult = {
   behind: boolean;
 };
 /** unchecked — отстаёт вход или покупка, но вошедших по камере не сверили: это догадка, а не вывод. */
-/** buysLess — чеков на прохожего меньше: для этого вошедшие не нужны, поэтому верно и без сверки двери. */
+/** buysLess — чеков на прохожего меньше: для этого вошедшие не нужны, поэтому верно и без сверки двери. Если и прохожих надёжно меньше, не ставим: «людей хватает» было бы неправдой. */
 export type Diagnosis = { steps: StepResult[]; loss: Step | null; unchecked: Step | null; buysLess: boolean };
-export type Problem = "invalid" | "few" | "checkBoth" | "checkFew";
+export type Problem = "invalid" | "few" | "checkBoth" | "checkFew" | "needCheck" | "needDoor";
 
 /** Запас сверх чистой случайности: разные часы и дни, ошибка счёта. Допущение, подобранное на модели, не измерено в Ташкенте. */
 export const SPREAD = 0.15;
@@ -42,6 +42,8 @@ export function diagnose(weak: Outlet, other: Outlet): Diagnosis | Problem {
 
   // Камеры на двух точках пропускают разную долю прохожих. Без поправки эта разница выглядит как потеря на входе.
   if (!weak.check !== !other.check) return "checkBoth";
+  // Без сверки числа камеры ничего не говорят даже о прохожих: каждая камера теряет свою долю.
+  if (!weak.check && [weak, other].some((o) => o.byCamera || o.door)) return "needCheck";
   for (const { check } of [weak, other]) {
     if (!check) continue;
     if (![check.camera, check.hand].every(whole)) return "checkBoth";
@@ -52,7 +54,10 @@ export function diagnose(weak: Outlet, other: Outlet): Diagnosis | Problem {
   const doubt = (c?: Check) => (c ? (Math.abs(c.hand - c.camera) + 1) / (c.hand * c.camera) : 0);
   const [dw, dof] = doorOk ? [weak.door, other.door] : [];
   const kw = scale(weak.check), ko = scale(other.check), ew = scale(dw), eo = scale(dof);
-  if (weak.entered * ew > weak.passers * kw || other.entered * eo > other.passers * ko || weak.checks > weak.entered * ew || other.checks > other.entered * eo) return "invalid";
+  if (weak.entered * ew > weak.passers * kw || other.entered * eo > other.passers * ko) return "invalid";
+  // Чеков больше, чем вошедших: при ручном счёте это ошибка ввода, а несверенная камера могла просто потерять людей у двери.
+  const lost = weak.checks > weak.entered * ew || other.checks > other.entered * eo;
+  if (lost && (!weak.check || doorOk)) return "invalid";
   const checked = doubt(weak.check) + doubt(other.check);
   const doors = doubt(dw) + doubt(dof);
 
@@ -73,7 +78,8 @@ export function diagnose(weak: Outlet, other: Outlet): Diagnosis | Problem {
   const worst = steps.filter((x) => x.behind).sort((a, b) => a.ratio - b.ratio)[0];
   // Камера теряет и вошедших, причём по-разному. Без сверки двери эта разница выглядит как потеря на входе или на кассе.
   const unchecked = weak.check && !doorOk && worst && worst.step !== "passers" ? worst.step : null;
-  const buysLess = step("purchase", weak.checks, weak.passers, other.checks, other.passers, [1 / kw, 1 / ko], checked).behind;
+  const buysLess = step("purchase", weak.checks, weak.passers, other.checks, other.passers, [1 / kw, 1 / ko], checked).behind && !steps[0]!.behind;
+  if (lost && !buysLess && worst?.step !== "passers") return "needDoor";
   return { steps, buysLess, loss: unchecked ? null : (worst?.step ?? null), unchecked };
 }
 

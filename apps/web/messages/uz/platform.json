@@ -261,6 +261,8 @@
       "checkLead": "Kamera hammani koʻrmaydi va turli nuqtalarda turlicha oʻtkazib yuboradi. Har bir nuqtada qoʻlda 6 marta 15 daqiqadan sanang. Agar bu vaqtda 20 kishidan kam kirsa, sanashda davom eting.",
       "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
+      "needCheck": "Bu sonlarni kamera sanagan, u esa hammani ko‘rmaydi. Ikkala nuqtani qo‘lda sanab solishtiring, busiz xulosa qilishga erta.",
+      "needDoor": "Cheklar kirganlardan ko‘p: kamera eshik oldida bir qism odamni o‘tkazib yuborgan. Har bir nuqtada o‘sha daqiqalarda kamida 20 kirgan odamni qo‘lda belgilang.",
       "gap": "Bu qadam ikkinchi nuqtadagidek boʻlsa, shu soatlarda cheklar {now} emas, {a} dan {b} gacha boʻlardi. Bu farq hajmi, prognoz emas.",
       "worth": {
         "title": "Oʻlchash kerakmi",

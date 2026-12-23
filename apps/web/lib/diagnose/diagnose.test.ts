@@ -77,6 +77,26 @@ describe("outlet diagnosis", () => {
     expect(diagnose({ ...a, check: { camera: NaN, hand: 100 } }, { ...b, check: { camera: 90, hand: 100 } })).toBe("checkBoth");
     expect(diagnose({ ...o(200, 150, 100), check: { camera: 200, hand: 100 } }, { ...b, check: { camera: 90, hand: 100 } })).toBe("invalid");
   });
+  it("camera numbers without a hand check give no verdict", () => {
+    const cam = (x: Outlet) => ({ ...x, byCamera: true });
+    // Чеков на прохожего поровну: слабая камера могла просто потерять вошедших.
+    expect(diagnose(cam(o(3000, 180, 150)), cam(o(3000, 360, 150)))).toBe("needCheck");
+    expect(diagnose(cam(o(1000, 100, 65)), o(2500, 250, 160))).toBe("needCheck");
+    expect(diagnose({ ...o(3000, 180, 150), door: { camera: 18, hand: 30 } }, o(3000, 360, 150))).toBe("needCheck");
+  });
+  it("does not say enough people pass when passers lag too", () => {
+    const check = { camera: 300, hand: 300 };
+    const d = diagnose({ ...o(1800, 60, 40), check }, { ...o(3000, 300, 200), check }) as Diagnosis;
+    expect(d.steps[0]!.behind).toBe(true);
+    expect([d.unchecked, d.buysLess]).toEqual(["entry", false]);
+  });
+  it("more receipts than entrants is the camera's fault until the door is checked", () => {
+    const check = { camera: 300, hand: 300 }, door = { camera: 20, hand: 20 };
+    const weak = { ...o(3000, 50, 60), check }, other = { ...o(3000, 220, 180), check };
+    expect(diagnose(weak, other)).toMatchObject({ loss: null, unchecked: "entry", buysLess: true });
+    expect(diagnose({ ...weak, door }, { ...other, door })).toBe("invalid");
+    expect(diagnose({ ...o(3000, 150, 160), check }, { ...o(3000, 160, 170), check })).toBe("needDoor");
+  });
   it("shows the size of the gap in receipts, and none without a loss", () => {
     const d = diagnose(o(3000, 75, 50), o(3000, 150, 100)) as Diagnosis;
     const g = gap(d, 50)!;

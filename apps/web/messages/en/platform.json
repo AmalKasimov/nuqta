@@ -261,6 +261,8 @@
       "checkLead": "A camera does not see everyone, and misses a different share at each outlet. Count by hand 6 times for 15 minutes at each outlet. If fewer than 20 people enter in that time, keep counting.",
       "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
       "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
+      "needCheck": "A camera counted these numbers, and it does not see everyone. Check both outlets by hand first, it is too early for a verdict.",
+      "needDoor": "There are more receipts than people who came in, so the camera missed some at the door. Mark at least 20 people coming in at each outlet by hand over the same minutes.",
       "gap": "If this step matched the other outlet, there would be {a} to {b} receipts in the same hours, not {now}. This is the size of the gap, not a forecast.",
       "worth": {
         "title": "Is it worth measuring",
