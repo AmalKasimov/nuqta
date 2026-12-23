@@ -90,7 +90,7 @@ function progress(total) {
   };
 }
 
-/** Форм входа за сеанс две-три (кадр, второй взгляд, поворот телефона): держим готовыми последние. */
+/** Форм входа за сеанс две-три (кадр и два взгляда мельче, после поворота телефона ещё три): держим готовыми. */
 const forms = new Map();
 function resize(w, h) {
   if (w === W && h === H) return;
@@ -98,7 +98,7 @@ function resize(w, h) {
   const form = forms.get(key) ?? { ctx: new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true }), input: new Float32Array(3 * w * h) };
   forms.delete(key);
   forms.set(key, form);
-  if (forms.size > 4) forms.delete(forms.keys().next().value);
+  if (forms.size > 6) forms.delete(forms.keys().next().value);
   W = w;
   H = h;
   ({ ctx, input } = form);
@@ -170,15 +170,14 @@ async function init(want) {
   return "fast";
 }
 
-async function run(bitmap, half) {
-  // half — вдвое меньше по каждой стороне: второй взгляд на сомнительную машину (lib/vision/hide.ts).
-  resize(...shape(bitmap.width, bitmap.height, half ? area / 4 : area));
+/** scale — во сколько раз мельче обычного входа смотрим. */
+async function look(bitmap, scale) {
+  resize(...shape(bitmap.width, bitmap.height, area / scale ** 2));
   const k = Math.min(W / bitmap.width, H / bitmap.height);
   const w = bitmap.width * k, h = bitmap.height * k;
   ctx.fillStyle = "rgb(114,114,114)"; // tokens-ok: поля входа YOLO, не интерфейс
   ctx.fillRect(0, 0, W, H);
   ctx.drawImage(bitmap, (W - w) / 2, (H - h) / 2, w, h);
-  bitmap.close();
   const px = ctx.getImageData(0, 0, W, H).data;
   const n = W * H;
   for (let i = 0, j = 0; i < n; i++, j += 4) {
@@ -190,6 +189,14 @@ async function run(bitmap, half) {
   const out = res[session.outputNames[0]];
   return { data: new Float32Array(await out.getData()), n: out.dims[2], input: { w: W, h: H } };
 }
+/** Обычный проход и мелкие: машину вплотную видно только издали (lib/vision/hide.ts). Мелкий не удался — null, кадр не теряем. */
+async function run(bitmap, scales) {
+  const main = await look(bitmap, 1);
+  const looks = [];
+  for (const s of scales) looks.push(await look(bitmap, s).catch(() => null));
+  bitmap.close();
+  return { ...main, looks };
+}
 
 self.onmessage = async (e) => {
   try {
@@ -198,8 +205,8 @@ self.onmessage = async (e) => {
       self.postMessage({ type: "ready", provider, quality });
     } else {
       const t0 = performance.now();
-      const { data, n, input: used } = await run(e.data.bitmap, e.data.half);
-      self.postMessage({ type: "result", id: e.data.id, data, n, input: used, ms: performance.now() - t0 }, [data.buffer]);
+      const r = await run(e.data.bitmap, e.data.scales);
+      self.postMessage({ type: "result", id: e.data.id, ...r, ms: performance.now() - t0 }, [r, ...r.looks].filter(Boolean).map((x) => x.data.buffer));
     }
   } catch (err) {
     self.postMessage({ type: "error", id: e.data.id, message: String(err?.message ?? err) });
