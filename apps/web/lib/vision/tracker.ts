@@ -20,6 +20,10 @@ const STILL_MOVE = 0.15;
 const STILL_REACH = 0.25;
 /** И рамка должна совпасть с ним наполовину: крупный прохожий накрывает мелкую фигуру в витрине на 15–40%. */
 const STILL_OVER = 0.5;
+/** Рост человека между кадрами не меняется в разы. Иначе номер того, кого заслонили, уходит к заслонившему — лишний проход. */
+const SAME_SIZE = 1.7;
+/** Как далеко, в долях роста, ищем человека, чья рамка уже не перекрывает прежнюю: дальше номер достаётся соседу. */
+const REACH = 0.4;
 
 const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
@@ -63,16 +67,18 @@ export class Tracker {
       for (const d of dets) {
         if (groupOf(d.kind) !== groupOf(s.kind)) continue;
         const over = iou(guess, d);
+        const size = Math.max(d.h / s.h, s.h / d.h);
+        // Машину у края кадра или за столбом видно частью: её рамка меняется в разы и сама по себе.
+        if (d.kind === "person" && size > SAME_SIZE + gap * 0.3) continue;
         if (over > (still ? STILL_OVER : strong ? 0.15 : 0.35)) {
           pairs.push({ s, d, score: 1 + over });
           continue;
         }
         if (!strong) continue;
         const c = center(d);
-        const size = d.h / s.h;
-        const reach = still ? s.h * STILL_REACH : Math.max(s.h, d.h) * (0.5 + Math.min(gap, 1.5) * 0.5);
+        const reach = still ? s.h * STILL_REACH : Math.max(s.h, d.h) * (REACH + Math.min(gap, 1.5) * 0.5);
         const dist = Math.hypot((g.x - c.x) * this.ratio, g.y - c.y);
-        if (dist < reach && size > 0.6 && size < 1.7) pairs.push({ s, d, score: (1 - dist / reach) * (1 - gap / KEEP_S) });
+        if (dist < reach && size < SAME_SIZE) pairs.push({ s, d, score: (1 - dist / reach) * (1 - gap / KEEP_S) });
       }
     }
     pairs.sort((a, b) => b.score - a.score);
