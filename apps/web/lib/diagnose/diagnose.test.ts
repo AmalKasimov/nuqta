@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnose, type Diagnosis, type Outlet } from "./diagnose";
+import { diagnose, gap, type Diagnosis, type Outlet } from "./diagnose";
 
 const o = (passers: number, entered: number, checks: number): Outlet => ({ passers, entered, checks });
 const loss = (a: Outlet, b: Outlet) => (diagnose(a, b) as Diagnosis).loss;
@@ -52,6 +52,14 @@ describe("outlet diagnosis", () => {
     expect(diagnose({ ...a, check: { camera: 0, hand: 100 } }, { ...b, check: { camera: 90, hand: 100 } })).toBe("checkFew");
     expect(diagnose({ ...a, check: { camera: NaN, hand: 100 } }, { ...b, check: { camera: 90, hand: 100 } })).toBe("checkBoth");
     expect(diagnose({ ...o(200, 150, 100), check: { camera: 200, hand: 100 } }, { ...b, check: { camera: 90, hand: 100 } })).toBe("invalid");
+  });
+  it("shows the size of the gap in receipts, and none without a loss", () => {
+    const d = diagnose(o(3000, 75, 50), o(3000, 150, 100)) as Diagnosis;
+    const g = gap(d, 50)!;
+    expect(g.from).toBeGreaterThan(50);
+    expect(g.from).toBeLessThan(100);
+    expect(g.to).toBeGreaterThan(100);
+    expect(gap(diagnose(o(3000, 150, 100), o(3000, 150, 100)) as Diagnosis, 100)).toBeNull();
   });
   it("too few people or impossible numbers give no verdict", () => {
     expect(diagnose(o(500, 19, 19), o(3000, 150, 100))).toBe("few");

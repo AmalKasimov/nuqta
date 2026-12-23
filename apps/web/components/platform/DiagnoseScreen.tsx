@@ -6,7 +6,7 @@ import { Input, cx, formatInt, useLocale, useT } from "@nuqta/ui-kit";
 import { ArrowRightIcon } from "@/components/icons";
 import { routes } from "@/lib/app/routes";
 import { parseNum } from "@/lib/calc/breakeven";
-import { diagnose, type Outlet } from "@/lib/diagnose/diagnose";
+import { diagnose, gap, type Outlet } from "@/lib/diagnose/diagnose";
 import { compare, readTables, total, type Kind, type Table } from "@/lib/diagnose/tables";
 import { worth } from "@/lib/diagnose/worth";
 import { Page, Panel } from "./Page";
@@ -107,6 +107,7 @@ export function DiagnoseScreen() {
   };
   const filled = [forms.weak, forms.other].every((f) => FIELDS.every((k) => f[k].trim() !== ""));
   const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak), toOutlet(forms.other)) : null), [filled, forms]);
+  const size = result && typeof result === "object" ? gap(result, num(forms.weak.checks)) : null;
   const input = (side: "weak" | "other", k: keyof Form) => (
     <Input key={k} label={t(`platform.diagnose.f.${k}`)} placeholder={PLACEHOLDER[side][k]} inputMode="numeric" autoComplete="off" maxLength={9} value={forms[side][k]} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], [k]: e.target.value } })} />
   );
@@ -150,6 +151,7 @@ export function DiagnoseScreen() {
                 <div data-testid="diagnosis" className={cx("rounded-row p-4", result.loss ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-ink")}>
                   <p className="text-[17px] font-bold leading-snug">{t(`platform.diagnose.v.${result.loss ?? "none"}`)}</p>
                   <p className="mt-2 text-[15px] leading-snug">{t(`platform.diagnose.do.${result.loss ?? "none"}`)}</p>
+                  {size && <p data-testid="gap" className="mt-2 text-[15px] leading-snug">{t("platform.diagnose.gap", { now: formatInt(num(forms.weak.checks), locale), a: formatInt(size.from, locale), b: formatInt(size.to, locale) })}</p>}
                 </div>
                 <table className="mt-4 w-full text-[15px]">
                   <thead>

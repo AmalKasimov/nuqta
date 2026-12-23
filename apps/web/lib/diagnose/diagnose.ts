@@ -65,3 +65,9 @@ export function diagnose(weak: Outlet, other: Outlet): Diagnosis | Problem {
   const worst = steps.filter((x) => x.behind).sort((a, b) => a.ratio - b.ratio)[0];
   return { steps, loss: worst?.step ?? null };
 }
+
+/** Сколько чеков было бы за те же часы, если бы отстающий шаг был как у второй точки. Размер разрыва, а не прогноз. */
+export function gap(d: Diagnosis, checks: number): { from: number; to: number } | null {
+  const s = d.steps.find((x) => x.step === d.loss);
+  return s ? { from: Math.round(checks / s.high), to: Math.round(checks / s.low) } : null;
+}

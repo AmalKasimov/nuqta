@@ -258,6 +258,7 @@
       "checkLead": "Kamera hammani ko‘rmaydi va har bir nuqtada turlicha o‘tkazib yuboradi. Har bir nuqtada o‘tganlarni 15 daqiqadan 6 marta qo‘lda sanang va shu daqiqalardagi kamera hisobi bilan solishtiring.",
       "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
+      "gap": "Bu qadam ikkinchi nuqtadagidek boʻlsa, shu soatlarda cheklar {now} emas, {a} dan {b} gacha boʻlardi. Bu farq hajmi, prognoz emas.",
       "worth": {
         "title": "Oʻlchash kerakmi",
         "lead": "Bir xil oy uchun yetkazib berishsiz cheklar sonini kiriting. Solishtirish uchun shu formatdagi eng kuchli nuqtani oling.",
