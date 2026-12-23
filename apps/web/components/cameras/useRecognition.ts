@@ -2,16 +2,17 @@
 // Источник → движок → холст и счёт. Сырое видео на экран не попадает: видно только кадр со скрытыми лицами.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "@nuqta/ui-kit";
-import { DEFAULT_LINE, LineCounter, emptyTally, type Crossing, type Tally } from "@/lib/vision/counter";
+import { DEFAULT_LINE, LineCounter, PASS_LINE, emptyTally, type Crossing, type Tally } from "@/lib/vision/counter";
 import { GroupFinder, type Parties } from "@/lib/vision/groups";
 import { drawFrame, type Palette } from "@/lib/vision/draw";
 import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
 
-export type Stats = { tally: Tally; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
+/** passed — прохожие через вторую линию, только в режиме двери. */
+export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
 export type Phase = { state: "loading" } | { state: "on" } | { state: "error"; code: string };
-const EMPTY: Stats = { tally: emptyTally(), now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
+const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
 const HOT_S = 0.6;
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
 
@@ -27,6 +28,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const [stats, setStats] = useState<Stats>(EMPTY);
   const [ratio, setRatio] = useState(16 / 9);
   const [line, setLineState] = useState<Line>((source.kind === "link" && source.line) || DEFAULT_LINE);
+  const [passLine, setPassLineState] = useState<Line>(PASS_LINE);
   const [boxes, setBoxes] = useState(true);
   const [conf, setConfState] = useState(0.35);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -38,6 +40,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const engine = useRef<Engine | null>(null);
   const counter = useRef<LineCounter>(null as unknown as LineCounter);
   counter.current ??= new LineCounter(line);
+  const passers = useRef<LineCounter>(null as unknown as LineCounter);
+  passers.current ??= new LineCounter(PASS_LINE);
   const groups = useRef<GroupFinder>(null as unknown as GroupFinder);
   groups.current ??= new GroupFinder();
   const events = useRef<Crossing[]>([]);
@@ -45,8 +49,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const live = useRef({ boxes, conf, t });
   live.current = { boxes, conf, t };
 
-  const reset = useCallback((next?: Line) => {
+  const reset = useCallback((next?: Line, pass?: Line) => {
     counter.current.reset(next);
+    passers.current.reset(pass);
     groups.current.resetPasses();
     events.current = [];
     from.current = null;
@@ -79,11 +84,13 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         c.height = f.height;
         setRatio(f.width / f.height);
         counter.current.reset(undefined, f.width / f.height);
+        passers.current.reset(undefined, f.width / f.height);
         groups.current = new GroupFinder(f.width / f.height);
       }
       // Запись отмотали назад: считаем заново, иначе одни и те же люди посчитаются дважды.
       if (f.t < last - 0.05) {
         counter.current.reset();
+        passers.current.reset();
         events.current = [];
         from.current = null;
         hot.clear();
@@ -91,6 +98,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       last = f.t;
       from.current ??= f.t;
       const crossed = counter.current.update(f.tracks, f.t);
+      passers.current.update(f.tracks, f.t);
       const together = groups.current.update(f.tracks, crossed, f.t);
       for (const x of crossed) hot.set(x.id, f.t);
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
@@ -107,7 +115,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         shownAt = wall;
         const person = f.tracks.filter((x) => groupOf(x.kind) === "person").length;
         const { person: p, vehicle: v } = counter.current.tally;
-        setStats({ tally: { person: { ...p }, vehicle: { ...v } }, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
+        setStats({ tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
     };
 
@@ -171,6 +179,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     stats,
     ratio,
     line,
+    passLine,
     boxes,
     conf,
     devices,
@@ -185,6 +194,11 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     setLine: useCallback((l: Line) => {
       setLineState(l);
       reset(l);
+    }, [reset]),
+    // Прохожих и вошедших сравниваем за одни и те же минуты: двигаем любую линию — счёт с нуля у обеих.
+    setPassLine: useCallback((l: Line) => {
+      setPassLineState(l);
+      reset(undefined, l);
     }, [reset]),
     reset: useCallback(() => reset(), [reset]),
     retry: useCallback(() => setNonce((n) => n + 1), []),

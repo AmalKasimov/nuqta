@@ -18,6 +18,8 @@ const FORGET_S = 10;
 export const DEFAULT_LINE: Line = { a: { x: 0.5, y: 0.08 }, b: { x: 0.5, y: 0.96 } };
 /** Порог двери, снятой снаружи: внутрь — вверх по кадру. */
 export const DOOR_LINE: Line = { a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true };
+/** Вторая линия в режиме двери: поперёк тротуара рядом с ней, считает прохожих за те же минуты. */
+export const PASS_LINE: Line = { a: { x: 0.25, y: 0.55 }, b: { x: 0.25, y: 0.95 } };
 
 const cross = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
 /** Расстояние до прямой со знаком: плюс — слева от a→b. */

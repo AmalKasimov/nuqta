@@ -26,7 +26,8 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
           <div className="relative mx-auto" style={{ aspectRatio: r.ratio, maxWidth: `calc(max(340px, 100dvh - 300px) * ${r.ratio})` }}>
             <canvas ref={canvas} role="img" aria-label={t("platform.cam.stage")} className={cx("absolute inset-0 size-full transition-opacity duration-200", on ? "opacity-100" : "opacity-0")} />
             <video ref={video} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute left-0 top-0 size-px opacity-0" />
-            {on && <CountLine line={r.line} ratio={r.ratio} onChange={r.setLine} />}
+            {on && <CountLine line={r.line} ratio={r.ratio} label={t(r.line.door ? "platform.cam.doorIn" : "platform.cam.in")} onChange={r.setLine} />}
+            {on && r.line.door && <CountLine both line={r.passLine} ratio={r.ratio} label={t("platform.cam.passed")} onChange={r.setPassLine} />}
             {on && (
               <span className="pointer-events-none absolute left-3 top-3 inline-flex h-8 items-center gap-2 rounded-pill bg-surface px-3 text-[14px] font-medium">
                 <span aria-hidden="true" className={cx("size-2 rounded-full", isFile ? "bg-ink-3" : "bg-accent")} />
@@ -104,7 +105,7 @@ const DOT: Record<Group, string> = { person: "bg-accent", vehicle: "bg-vehicle" 
 
 function Counts({ r }: { r: Recognition }) {
   const t = useT();
-  const { tally, now, repeats, parties } = r.stats;
+  const { tally, passed, now, repeats, parties } = r.stats;
   const door = !!r.line.door;
   return (
     <Panel title={t("platform.cam.count")}>
@@ -130,6 +131,12 @@ function Counts({ r }: { r: Recognition }) {
             </dd>
           </div>
         ))}
+        {door && (
+          <div data-count="passed">
+            <dt className="text-[15px] text-ink-2">{t("platform.cam.passed")}</dt>
+            <dd className="text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{passed}</dd>
+          </div>
+        )}
       </dl>
       {parties.groups > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.parties", { n: parties.groups, m: parties.people })}</p>}
       {repeats > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.repeats", { n: repeats })}</p>}
