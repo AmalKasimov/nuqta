@@ -258,6 +258,16 @@
       "checkLead": "A camera does not see everyone, and it misses a different share at each outlet. Count passers by hand 6 times for 15 minutes at each outlet and compare with the camera for the same minutes.",
       "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
       "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
+      "worth": {
+        "title": "Is it worth measuring",
+        "lead": "Enter the number of receipts without delivery for the same month.",
+        "yes": "Yes. The gap is large, and a measurement will most likely show where the outlet loses customers.",
+        "maybe": "Maybe. A measurement shows the cause only if there is one. With several causes there may be no answer.",
+        "no": "Not yet. In 3 days a gap like this is often hard to tell from chance. Compare the average receipt and costs first.",
+        "notWeaker": "By receipts this outlet is not weaker. Check the average receipt, rent and costs.",
+        "few": "Too few receipts to compare. Use an outlet with more than 100 a month.",
+        "bad": "Enter whole numbers."
+      },
       "file": {
         "camera": "Use camera table",
         "hand": "Use hand count",

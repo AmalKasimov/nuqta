@@ -258,6 +258,16 @@
       "checkLead": "Kamera hammani ko‘rmaydi va har bir nuqtada turlicha o‘tkazib yuboradi. Har bir nuqtada o‘tganlarni 15 daqiqadan 6 marta qo‘lda sanang va shu daqiqalardagi kamera hisobi bilan solishtiring.",
       "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
+      "worth": {
+        "title": "Oʻlchash kerakmi",
+        "lead": "Bir xil oy uchun yetkazib berishsiz cheklar sonini kiriting.",
+        "yes": "Kerak. Farq katta, oʻlchov nuqta xaridorni qayerda yoʻqotayotganini koʻrsatishi ehtimoli yuqori.",
+        "maybe": "Balki. Sabab bitta boʻlsa, oʻlchov uni koʻrsatadi. Sabab bir nechta boʻlsa, javob chiqmasligi mumkin.",
+        "no": "Hozircha kerak emas. 3 kunda bunday farqni tasodifdan ajratish qiyin. Avval oʻrtacha chek va xarajatlarni solishtiring.",
+        "notWeaker": "Cheklar boʻyicha bu nuqta kuchsiz emas. Oʻrtacha chek, ijara va xarajatlarni tekshiring.",
+        "few": "Solishtirish uchun cheklar kam. Oyiga 100 dan koʻp chek boʻlgan nuqtani oling.",
+        "bad": "Butun son kiriting."
+      },
       "file": {
         "camera": "Kamera jadvalidan olish",
         "hand": "Qoʻlda sanoqdan olish",

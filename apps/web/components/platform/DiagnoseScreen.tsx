@@ -8,6 +8,7 @@ import { routes } from "@/lib/app/routes";
 import { parseNum } from "@/lib/calc/breakeven";
 import { diagnose, type Outlet } from "@/lib/diagnose/diagnose";
 import { compare, readTables, total, type Kind, type Table } from "@/lib/diagnose/tables";
+import { worth } from "@/lib/diagnose/worth";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
@@ -23,6 +24,24 @@ const toOutlet = (f: Form): Outlet => ({
   passers: num(f.passers), entered: num(f.entered), checks: num(f.checks),
   check: CHECK.some((k) => f[k].trim() !== "") ? { camera: num(f.camera), hand: num(f.hand) } : undefined,
 });
+
+/** Два числа из кассы до всякого замера. */
+function Worth() {
+  const t = useT();
+  const [v, setV] = useState({ weak: "", other: "" });
+  const answer = v.weak.trim() && v.other.trim() ? (worth(num(v.weak), num(v.other)) ?? "bad") : null;
+  return (
+    <Panel title={t("platform.diagnose.worth.title")} className="mb-4 lg:mb-5">
+      <p className="max-w-[60ch] text-[15px] leading-snug text-ink-2">{t("platform.diagnose.worth.lead")}</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:max-w-[640px]">
+        {(["weak", "other"] as const).map((k) => (
+          <Input key={k} label={t(`platform.diagnose.${k}`)} placeholder={k === "weak" ? "1 400" : "3 100"} inputMode="numeric" autoComplete="off" maxLength={9} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+        ))}
+      </div>
+      <p aria-live="polite" data-testid="worth" className="mt-4 max-w-[60ch] text-[15px] font-medium leading-snug empty:hidden">{answer && t(`platform.diagnose.worth.${answer}`)}</p>
+    </Panel>
+  );
+}
 
 type Tables = Partial<Record<Kind, Table>>;
 type Side = "weak" | "other";
@@ -95,6 +114,7 @@ export function DiagnoseScreen() {
 
   return (
     <Page title={t("platform.diagnose.title")} lead={t("platform.diagnose.lead")}>
+      <Worth />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-5">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {(["weak", "other"] as const).map((side) => (
