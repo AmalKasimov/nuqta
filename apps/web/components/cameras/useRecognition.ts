@@ -5,6 +5,7 @@ import { useT } from "@nuqta/ui-kit";
 import { DEFAULT_LINE, LineCounter, PASS_LINE, emptyTally, type Crossing, type Tally } from "@/lib/vision/counter";
 import { GroupFinder, type Parties } from "@/lib/vision/groups";
 import { drawFrame, type Palette } from "@/lib/vision/draw";
+import { LOG_KEY, keepLog, logFrame, parseLogs, startLog, type CamLog } from "@/lib/vision/log";
 import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
@@ -13,8 +14,17 @@ import { cameraError, linkError, type Source } from "./source";
 export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
 export type Phase = { state: "loading" } | { state: "on" } | { state: "error"; code: string };
 const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
+const SAVE_MS = 10_000;
 const HOT_S = 0.6;
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
+
+const readLogs = () => {
+  try {
+    return parseLogs(window.localStorage.getItem(LOG_KEY));
+  } catch {
+    return [];
+  }
+};
 
 function palette(el: HTMLElement): Palette {
   const s = getComputedStyle(el);
@@ -45,25 +55,46 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const groups = useRef<GroupFinder>(null as unknown as GroupFinder);
   groups.current ??= new GroupFinder();
   const events = useRef<Crossing[]>([]);
+  // Таблица по 15 минут — только у живых камер: у записи неизвестно, в котором часу она снята.
+  const isLiveSource = source.kind !== "file";
+  const log = useRef<CamLog | null>(null);
+  const [logs, setLogs] = useState<CamLog[]>([]);
+  const [logId, setLogId] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
+  const saveLog = useCallback(() => {
+    if (!log.current) return;
+    const next = keepLog(readLogs(), log.current);
+    setLogs(structuredClone(next));
+    try {
+      window.localStorage.setItem(LOG_KEY, JSON.stringify(next));
+      setUnsaved(false);
+    } catch {
+      setUnsaved(true);
+    }
+  }, []);
   const from = useRef<number | null>(null);
   const live = useRef({ boxes, conf, t });
   live.current = { boxes, conf, t };
 
   const reset = useCallback((next?: Line, pass?: Line) => {
+    // Линию сдвинули или счёт обнулили: прежняя таблица сохраняется, новая начинается отдельно.
+    saveLog();
     counter.current.reset(next);
+    log.current = isLiveSource ? startLog(crypto.randomUUID(), Date.now(), counter.current.door) : null;
+    setLogId(log.current?.id ?? null);
     passers.current.reset(pass);
     groups.current.resetPasses();
     events.current = [];
     from.current = null;
     setStats((s) => ({ ...EMPTY, now: s.now, fps: s.fps, from: s.t, t: s.t }));
-  }, []);
+  }, [isLiveSource, saveLog]);
 
   useEffect(() => {
     let alive = true;
     let stream: MediaStream | null = null;
     let url: string | null = null;
     let colors: Palette | null = null;
-    let last = -Infinity, shownAt = 0, prevWall = 0, fps = 0, drawn = false;
+    let last = -Infinity, shownAt = 0, prevWall = 0, fps = 0, drawn = false, savedAt = Date.now();
     const hot = new Map<number, number>();
     const el = video.current!;
     const fail = (code: string) => {
@@ -98,7 +129,17 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       last = f.t;
       from.current ??= f.t;
       const crossed = counter.current.update(f.tracks, f.t);
-      passers.current.update(f.tracks, f.t);
+      const passed = passers.current.update(f.tracks, f.t);
+      if (log.current) {
+        const people = (l: Crossing[]) => l.filter((x) => x.group === "person");
+        const own = people(crossed), entered = own.filter((x) => x.dir === "in").length;
+        const door = log.current.door;
+        logFrame(log.current, Date.now(), { people: door ? people(passed).length : own.length, entered: door ? entered : 0, left: door ? own.length - entered : 0 });
+        if (Date.now() - savedAt > SAVE_MS) {
+          savedAt = Date.now();
+          saveLog();
+        }
+      }
       const together = groups.current.update(f.tracks, crossed, f.t);
       for (const x of crossed) hot.set(x.id, f.t);
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
@@ -160,8 +201,24 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       });
     })();
 
+    // Экран не должен гаснуть, пока камера считает; закрыли вкладку — последние секунды сохраняем.
+    let lock: WakeLockSentinel | undefined;
+    const awake = async () => {
+      if (!isLiveSource || document.hidden) return;
+      const got = await navigator.wakeLock?.request("screen").catch(() => undefined);
+      if (alive) lock = got;
+      else void got?.release();
+    };
+    void awake();
+    document.addEventListener("visibilitychange", awake);
+    window.addEventListener("pagehide", saveLog);
+
     return () => {
       alive = false;
+      document.removeEventListener("visibilitychange", awake);
+      window.removeEventListener("pagehide", saveLog);
+      void lock?.release();
+      saveLog();
       engine.current?.stop();
       engine.current = null;
       stream?.getTracks().forEach((x) => x.stop());
@@ -172,7 +229,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       el.load();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [source, nonce, quality, canvas, video, reset]);
+  }, [source, nonce, quality, canvas, video, reset, isLiveSource, saveLog]);
 
   return {
     phase,
@@ -180,6 +237,10 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     ratio,
     line,
     passLine,
+    logs,
+    logId,
+    unsaved,
+    isLiveSource,
     boxes,
     conf,
     devices,

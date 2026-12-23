@@ -44,6 +44,9 @@ export class LineCounter {
   constructor(line: Line = DEFAULT_LINE, private ratio = 16 / 9) {
     this.reset(line, ratio);
   }
+  get door() {
+    return !!this.raw.door;
+  }
   private at = (p: Point): Point => ({ x: p.x * this.ratio, y: p.y });
 
   /** Новая линия — счёт с нуля: старые проходы к ней не относятся. */
