@@ -244,7 +244,9 @@
       "f": {
         "passers": "Yonidan o‘tdi",
         "entered": "Kirdi",
-        "checks": "Yetkazib berishsiz cheklar"
+        "checks": "Yetkazib berishsiz cheklar",
+        "camera": "Kamera sanadi",
+        "hand": "Odam sanadi"
       },
       "rule1": "Ikkala nuqtani bir xil kun va soatlarda sanang.",
       "rule2": "Xodim va kuryerlarni kirganlarga qo‘shmang.",
@@ -252,6 +254,10 @@
       "wait": "Ikkala nuqtaning sonlarini kiriting.",
       "invalid": "Sonlarni tekshiring: kirganlar o‘tganlardan, cheklar esa kirganlardan ko‘p bo‘lmaydi.",
       "few": "Ma’lumot kam. Har bir nuqtada kamida 20 kishi kirgan va 5 chek bo‘lishi kerak.",
+      "checkTitle": "Kamera bilan sanadingizmi? Solishtiring",
+      "checkLead": "Kamera hammani ko‘rmaydi va har bir nuqtada turlicha o‘tkazib yuboradi. Har bir nuqtada o‘tganlarni 15 daqiqadan 6 marta qo‘lda sanang va shu daqiqalardagi kamera hisobi bilan solishtiring.",
+      "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
+      "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
       "step": "Bosqich",
       "s": {
         "passers": "Yonidan o‘tdi",

@@ -244,7 +244,9 @@
       "f": {
         "passers": "Passed by",
         "entered": "Came in",
-        "checks": "Receipts without delivery"
+        "checks": "Receipts without delivery",
+        "camera": "Counted by the camera",
+        "hand": "Counted by a person"
       },
       "rule1": "Count both outlets on the same days and hours.",
       "rule2": "Leave staff and couriers out of those who came in.",
@@ -252,6 +254,10 @@
       "wait": "Fill in the numbers for both outlets.",
       "invalid": "Check the numbers: no more people came in than passed, and no more receipts than people who came in.",
       "few": "Not enough data. Each outlet needs at least 20 people who came in and 5 receipts.",
+      "checkTitle": "Used a camera? Check it",
+      "checkLead": "A camera does not see everyone, and it misses a different share at each outlet. Count passers by hand 6 times for 15 minutes at each outlet and compare with the camera for the same minutes.",
+      "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
+      "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
       "step": "Step",
       "s": {
         "passers": "Passed by",

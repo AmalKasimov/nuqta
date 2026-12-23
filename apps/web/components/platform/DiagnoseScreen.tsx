@@ -10,13 +10,18 @@ import { diagnose, type Outlet } from "@/lib/diagnose/diagnose";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
-type Form = Record<(typeof FIELDS)[number], string>;
-const EMPTY: Form = { passers: "", entered: "", checks: "" };
+const CHECK = ["camera", "hand"] as const;
+type Form = Record<(typeof FIELDS)[number] | (typeof CHECK)[number], string>;
+const EMPTY: Form = { passers: "", entered: "", checks: "", camera: "", hand: "" };
 const PLACEHOLDER: Record<"weak" | "other", Form> = {
-  weak: { passers: "3 000", entered: "90", checks: "60" },
-  other: { passers: "3 200", entered: "190", checks: "125" },
+  weak: { passers: "3 000", entered: "90", checks: "60", camera: "270", hand: "300" },
+  other: { passers: "3 200", entered: "190", checks: "125", camera: "250", hand: "310" },
 };
-const toOutlet = (f: Form): Outlet => ({ passers: parseNum(f.passers) ?? NaN, entered: parseNum(f.entered) ?? NaN, checks: parseNum(f.checks) ?? NaN });
+const num = (s: string) => parseNum(s) ?? NaN;
+const toOutlet = (f: Form): Outlet => ({
+  passers: num(f.passers), entered: num(f.entered), checks: num(f.checks),
+  check: CHECK.some((k) => f[k].trim() !== "") ? { camera: num(f.camera), hand: num(f.hand) } : undefined,
+});
 
 export function DiagnoseScreen() {
   const t = useT();
@@ -24,6 +29,9 @@ export function DiagnoseScreen() {
   const [forms, setForms] = useState({ weak: EMPTY, other: EMPTY });
   const filled = [forms.weak, forms.other].every((f) => FIELDS.every((k) => f[k].trim() !== ""));
   const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak), toOutlet(forms.other)) : null), [filled, forms]);
+  const input = (side: "weak" | "other", k: keyof Form) => (
+    <Input key={k} label={t(`platform.diagnose.f.${k}`)} placeholder={PLACEHOLDER[side][k]} inputMode="numeric" autoComplete="off" maxLength={9} value={forms[side][k]} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], [k]: e.target.value } })} />
+  );
   const pct = (x: number) => `${(x * 100).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { maximumFractionDigits: 1 })}%`;
 
   return (
@@ -33,12 +41,21 @@ export function DiagnoseScreen() {
           {(["weak", "other"] as const).map((side) => (
             <Panel key={side} title={t(`platform.diagnose.${side}`)}>
               <div className="flex flex-col gap-4">
-                {FIELDS.map((k) => (
-                  <Input key={k} label={t(`platform.diagnose.f.${k}`)} placeholder={PLACEHOLDER[side][k]} inputMode="numeric" autoComplete="off" maxLength={9} value={forms[side][k]} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], [k]: e.target.value } })} />
-                ))}
+                {FIELDS.map((k) => input(side, k))}
               </div>
             </Panel>
           ))}
+          <Panel title={t("platform.diagnose.checkTitle")} className="sm:col-span-2">
+            <p className="max-w-[60ch] text-[15px] leading-snug text-ink-2">{t("platform.diagnose.checkLead")}</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {(["weak", "other"] as const).map((side) => (
+                <fieldset key={side} className="flex min-w-0 flex-col gap-4">
+                  <legend className="mb-3 text-[15px] font-medium">{t(`platform.diagnose.${side}`)}</legend>
+                  {CHECK.map((k) => input(side, k))}
+                </fieldset>
+              ))}
+            </div>
+          </Panel>
           <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug text-ink-2 sm:col-span-2">
             {["rule1", "rule2", "rule3"].map((k) => <li key={k}>{t(`platform.diagnose.${k}`)}</li>)}
           </ul>
