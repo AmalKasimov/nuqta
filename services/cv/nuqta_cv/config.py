@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .geometry import Point
@@ -43,3 +43,18 @@ def load_lines_zones(path: str | Path) -> LinesZones:
     if not lines and not zones:
         raise ValueError("lines_zones: need at least one line or zone")
     return LinesZones(lines, zones, int(frame.get("width", 1280)), int(frame.get("height", 720)))
+
+
+EDGE = 0.06  # конец линии ближе к краю кадра — считаем, что она идёт до края
+BEYOND = 0.15
+
+
+def to_edge(ln: Line, width: int, height: int) -> Line:
+    """Конец у самого края продлеваем за край: у близких людей ноги обрезаны кадром, и они прошли бы «под» линией."""
+    def end(p: Point, other: Point) -> Point:
+        x, y, ox, oy = p[0] / width, p[1] / height, other[0] / width, other[1] / height
+        if min(x, y, 1 - x, 1 - y) > EDGE:
+            return p
+        k = BEYOND / (((x - ox) ** 2 + (y - oy) ** 2) ** 0.5 or 1.0)
+        return ((x + (x - ox) * k) * width, (y + (y - oy) * k) * height)
+    return replace(ln, a=end(ln.a, ln.b), b=end(ln.b, ln.a))

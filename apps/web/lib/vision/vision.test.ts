@@ -213,3 +213,22 @@ describe("LineCounter", () => {
     expect(c.tally.person).toEqual({ in: 0, out: 0 });
   });
 });
+
+describe("line near the frame edge", () => {
+  const close = (x: number): Track => ({ kind: "person", conf: 0.9, x: x - 0.1, y: 0.17, w: 0.2, h: 0.83, id: 1 });
+  const pass = (bottom: number) => {
+    const c = new LineCounter({ a: { x: 0.5, y: 0.08 }, b: { x: 0.5, y: bottom } });
+    [0.9, 0.7, 0.3, 0.1].forEach((x, i) => c.update([close(x)], i * 0.2));
+    return c.tally.person.in + c.tally.person.out;
+  };
+  it("counts a close person whose feet are cut off by the frame, but not one who walks around a short line", () => {
+    expect(pass(0.96)).toBe(1);
+    expect(pass(0.65)).toBe(0);
+  });
+  it("still counts them after the frame changes shape", () => {
+    const c = new LineCounter();
+    c.resize(4 / 3);
+    [0.9, 0.7, 0.3, 0.1].forEach((x, i) => c.update([close(x)], i * 0.2));
+    expect(c.tally.person.in + c.tally.person.out).toBe(1);
+  });
+});

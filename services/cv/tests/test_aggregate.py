@@ -1,6 +1,7 @@
 from nuqta_cv.aggregate import (
     ATTR_CONF_MIN, OTHER_MODEL, UNKNOWN, Aggregator, Observation, percentile,
 )
+from nuqta_cv.config import Line, LinesZones
 from nuqta_cv.derived import hourly, passers, zone_share
 
 T0 = 1_800_000_000 // 900 * 900  # начало окна
@@ -163,3 +164,14 @@ def test_fast_object_whose_track_ends_inside_the_band_still_counts(lz):
     t = agg.finish()
     assert {r["direction"]: r["count"] for r in crossing_row(t, "car")} == {"L2R": 1}
     assert {r["direction"]: r["count"] for r in crossing_row(t, "person")} == {"L2R": 1}
+
+
+def test_close_person_with_feet_cut_off_is_counted():
+    """Линия почти до низа кадра: близкий человек, чьи ноги обрезаны краем, — тоже проход. Обошёл короткую линию — нет."""
+    def total(bottom):
+        agg = Aggregator("m1", "cam", LinesZones([Line("sidewalk", "", (960, 86), (960, bottom))], [], 1920, 1080))
+        for i, x in enumerate([1700, 1300, 600, 200]):
+            agg.observe(Observation(T0 + i, 1, "person", (x, 1078), h=900))
+        return passers(agg.finish(), "sidewalk")
+    assert total(1037) == 1
+    assert total(700) == 0
