@@ -21,8 +21,8 @@ const FRAME_MS = 33; // чаще 30 раз в секунду смысла нет
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Один воркер на вкладку: модель грузится раз, дальше камеры переключаются мгновенно. */
-type Ready = { provider: "webgpu" | "wasm"; quality: Quality; input: Input };
-type Reply = { data: Float32Array; n: number; ms: number };
+type Ready = { provider: "webgpu" | "wasm"; quality: Quality };
+type Reply = { data: Float32Array; n: number; ms: number; input: Input };
 class Detector {
   private worker = new Worker("/cv/detector.mjs", { type: "module" });
   private waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
@@ -49,7 +49,7 @@ class Detector {
         }
         if (m.type === "ready") {
           this.loaded = true;
-          return ok({ provider: m.provider, quality: m.quality, input: m.input });
+          return ok({ provider: m.provider, quality: m.quality });
         }
         const w = m.id === undefined ? undefined : this.waiting.get(m.id);
         if (m.id !== undefined) this.waiting.delete(m.id);
@@ -129,7 +129,7 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   (async () => {
     const det = (used = detector(quality));
     const unwatch = det.watch((pct) => alive && ev.onProgress?.(pct));
-    const { provider, quality: real, input } = await det.ready.finally(unwatch);
+    const { provider, quality: real } = await det.ready.finally(unwatch);
     if (!alive) return;
     ev.onReady?.({ provider, quality: real });
     let last = -1, seen = -1;
@@ -159,7 +159,7 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
       });
       running = null;
       if (!alive) return;
-      const dets = decode(r.data, r.n, w, h, input);
+      const dets = decode(r.data, r.n, w, h, r.input);
       tracker.ratio = w / h;
       ev.onFrame({ image: hold, width: w, height: h, tracks: tracker.update(dets, t, conf), found: dets.filter((d) => d.conf >= HIDE_CONF), t, ms: r.ms });
       await pause(Math.max(0, FRAME_MS - (performance.now() - began)));
