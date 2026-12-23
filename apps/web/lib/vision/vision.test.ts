@@ -134,6 +134,19 @@ describe("Tracker", () => {
     for (let i = 0; i < 40; i++) for (const x of tr.update(i >= 10 && i < 30 ? [] : [person(0.4)], i * 0.1)) ids.add(x.id);
     expect(ids.size).toBe(1);
   });
+  it("the number of a small distant person does not jump to a tall one who walks in front", () => {
+    const tr = new Tracker();
+    const far: Detection = { kind: "person", conf: 0.9, x: 0.46, y: 0.4, w: 0.08, h: 0.3 };
+    const near = (x: number): Detection => ({ kind: "person", conf: 0.9, x, y: 0.32, w: 0.13, h: 0.55 });
+    let id = 0;
+    // Дальний идёт, но медленно, стоящим его не назвать.
+    for (let i = 0; i < 10; i++) id = tr.update([{ ...far, x: 0.4 + i * 0.006 }], i * 0.1)[0]?.id ?? id;
+    const ids = new Set<number>();
+    for (let i = 0; i < 6; i++) for (const x of tr.update([near(0.43 + i * 0.03)], 1 + i * 0.1)) ids.add(x.id);
+    expect(id).toBeGreaterThan(0);
+    expect([...ids]).toHaveLength(1);
+    expect(ids.has(id)).toBe(false);
+  });
 });
 
 describe("LineCounter", () => {
