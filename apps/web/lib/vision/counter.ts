@@ -2,6 +2,7 @@
 // 1) Вокруг линии нейтральная полоса шириной с рост самого объекта (доля): кто мнётся в ней, никуда не прошёл.
 //    Проход — только из-за полосы с одной стороны за полосу с другой.
 // 2) Один человек — один проход: пошёл обратно или ходит туда-сюда — это «повтор», в поток не идёт.
+//    У двери иначе: зашёл и вышел — два разных события, выход считаем. А вышел и вернулся — не новый покупатель.
 import { groupOf, type Group, type Line, type Point, type Track } from "./types";
 
 export type Crossing = { id: number; group: Group; dir: "in" | "out"; t: number };
@@ -39,7 +40,7 @@ function segmentsMeet(l: Line, p: Point, q: Point): boolean {
 }
 
 /** side — сторона, на которой объект точно был; through — перешёл ли сам отрезок, а не обошёл его. */
-type State = { p: Point; side: 1 | -1 | 0; through: boolean; counted: boolean; t: number };
+type State = { p: Point; side: 1 | -1 | 0; through: boolean; counted: { in: boolean; out: boolean }; t: number };
 
 export class LineCounter {
   private seen = new Map<number, State>();
@@ -87,7 +88,7 @@ export class LineCounter {
       const now = d > 0 ? 1 : -1;
       const s = this.seen.get(tr.id);
       if (!s) {
-        this.seen.set(tr.id, { p, side: clear ? now : 0, through: false, counted: false, t });
+        this.seen.set(tr.id, { p, side: clear ? now : 0, through: false, counted: { in: false, out: false }, t });
         continue;
       }
       if (cross(this.line.a, this.line.b, s.p) * cross(this.line.a, this.line.b, p) <= 0) s.through = segmentsMeet(this.line, s.p, p);
@@ -97,10 +98,11 @@ export class LineCounter {
       s.t = t;
       if (!clear && !leap) continue;
       if (s.side && s.side !== now && s.through) {
-        if (s.counted) this.repeats++;
+        const dir = now < 0 ? "in" : "out";
+        if (s.counted.out || (this.raw.door && group === "person" ? s.counted[dir] : s.counted.in)) this.repeats++;
         else {
-          s.counted = true;
-          const c: Crossing = { id: tr.id, group, dir: now < 0 ? "in" : "out", t };
+          s.counted[dir] = true;
+          const c: Crossing = { id: tr.id, group, dir, t };
           this.tally[group][c.dir]++;
           out.push(c);
         }
