@@ -258,6 +258,19 @@
       "checkLead": "A camera does not see everyone, and it misses a different share at each outlet. Count passers by hand 6 times for 15 minutes at each outlet and compare with the camera for the same minutes.",
       "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
       "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
+      "file": {
+        "camera": "Use camera table",
+        "hand": "Use hand count",
+        "watched": "The camera counted for {h} h {m} min.",
+        "matched": "Matching 15-minute windows: {n}.",
+        "door": "Entered in them: camera {c}, person {h}.",
+        "noMatch": "No full 15-minute windows in common. Start the hand count exactly at :00, :15, :30 or :45.",
+        "needCamera": "Now add the camera table for this outlet.",
+        "badTable": "This file does not fit. Use a table downloaded from Nuqta.",
+        "needDoor": "The table has no entrants. Switch the camera to Entrance.",
+        "notHand": "This is a camera table. A hand count is needed.",
+        "twice": "Windows repeat. The same file may have been chosen twice."
+      },
       "step": "Step",
       "s": {
         "passers": "Passed by",

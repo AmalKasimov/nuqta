@@ -258,6 +258,19 @@
       "checkLead": "Kamera hammani ko‘rmaydi va har bir nuqtada turlicha o‘tkazib yuboradi. Har bir nuqtada o‘tganlarni 15 daqiqadan 6 marta qo‘lda sanang va shu daqiqalardagi kamera hisobi bilan solishtiring.",
       "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
       "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
+      "file": {
+        "camera": "Kamera jadvalidan olish",
+        "hand": "Qoʻlda sanoqdan olish",
+        "watched": "Kamera {h} soat {m} daqiqa sanadi.",
+        "matched": "Mos 15 daqiqalik oraliqlar: {n}.",
+        "door": "Shu vaqtda kirganlar: kamera {c}, odam {h}.",
+        "noMatch": "Umumiy toʻliq 15 daqiqalik oraliq yoʻq. Qoʻlda sanoqni aynan :00, :15, :30 yoki :45 da boshlang.",
+        "needCamera": "Endi shu nuqtaning kamera jadvalini qoʻshing.",
+        "badTable": "Fayl mos emas. Nuqtadan yuklab olingan jadval kerak.",
+        "needDoor": "Jadvalda kirganlar yoʻq. Kamerada «Kirish» rejimini yoqing.",
+        "notHand": "Bu kamera jadvali, qoʻlda sanoq kerak.",
+        "twice": "Oraliqlar takrorlangan. Fayl ikki marta tanlangan boʻlishi mumkin."
+      },
       "step": "Bosqich",
       "s": {
         "passers": "Yonidan o‘tdi",

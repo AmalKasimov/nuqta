@@ -7,6 +7,7 @@ import { ArrowRightIcon } from "@/components/icons";
 import { routes } from "@/lib/app/routes";
 import { parseNum } from "@/lib/calc/breakeven";
 import { diagnose, type Outlet } from "@/lib/diagnose/diagnose";
+import { compare, readTables, total, type Kind, type Table } from "@/lib/diagnose/tables";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
@@ -23,10 +24,68 @@ const toOutlet = (f: Form): Outlet => ({
   check: CHECK.some((k) => f[k].trim() !== "") ? { camera: num(f.camera), hand: num(f.hand) } : undefined,
 });
 
+type Tables = Partial<Record<Kind, Table>>;
+type Side = "weak" | "other";
+
+function FileButton({ label, onFiles }: { label: string; onFiles: (texts: string[]) => void }) {
+  return (
+    <label className="inline-flex h-11 cursor-pointer items-center self-start rounded-full border border-line bg-surface px-4 text-[15px] font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+      {label}
+      <input
+        type="file"
+        multiple
+        accept=".csv,text/csv"
+        className="sr-only"
+        onChange={async (e) => {
+          const box = e.currentTarget;
+          const texts = await Promise.all([...(box.files ?? [])].map((f) => f.text()));
+          box.value = "";
+          if (texts.length) onFiles(texts);
+        }}
+      />
+    </label>
+  );
+}
+
 export function DiagnoseScreen() {
   const t = useT();
   const locale = useLocale();
   const [forms, setForms] = useState({ weak: EMPTY, other: EMPTY });
+  const [tables, setTables] = useState<Record<Side, Tables>>({ weak: {}, other: {} });
+  const [wrong, setWrong] = useState<{ side: Side; kind: Kind; code: string } | null>(null);
+  const load = (side: Side, kind: Kind) => (texts: string[]) => {
+    const read = readTables(texts, kind);
+    if (typeof read === "string") return setWrong({ side, kind, code: read });
+    setWrong(null);
+    const now = { ...tables[side], [kind]: read };
+    setTables({ ...tables, [side]: now });
+    const next = { ...forms[side] };
+    if (kind === "camera") {
+      const sum = total(read);
+      next.passers = String(sum.people);
+      next.entered = String(sum.entered);
+    }
+    if (now.camera && now.hand) {
+      const c = compare(now.camera, now.hand);
+      next.camera = c.windows ? String(c.camera) : "";
+      next.hand = c.windows ? String(c.hand) : "";
+    }
+    setForms({ ...forms, [side]: next });
+  };
+  const files = (side: Side, kind: Kind) => {
+    const { camera, hand } = tables[side];
+    const minutes = kind === "camera" && camera ? Math.round(total(camera).minutes) : null;
+    const c = kind === "hand" && hand && camera ? compare(camera, hand) : null;
+    return (
+      <div className="flex flex-col gap-2">
+        <FileButton label={t(`platform.diagnose.file.${kind}`)} onFiles={load(side, kind)} />
+        {wrong?.side === side && wrong.kind === kind && <p role="alert" className="text-[14px] leading-snug text-danger">{t(`platform.diagnose.file.${wrong.code}`)}</p>}
+        {minutes !== null && <p className="text-[14px] leading-snug text-ink-2">{t("platform.diagnose.file.watched", { h: Math.floor(minutes / 60), m: minutes % 60 })}</p>}
+        {kind === "hand" && hand && !camera && <p className="text-[14px] leading-snug text-ink-2">{t("platform.diagnose.file.needCamera")}</p>}
+        {c && <p className="text-[14px] leading-snug text-ink-2">{c.windows ? t("platform.diagnose.file.matched", { n: c.windows }) : t("platform.diagnose.file.noMatch")}{c.entered && c.windows > 0 && ` ${t("platform.diagnose.file.door", { c: c.entered.camera, h: c.entered.hand })}`}</p>}
+      </div>
+    );
+  };
   const filled = [forms.weak, forms.other].every((f) => FIELDS.every((k) => f[k].trim() !== ""));
   const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak), toOutlet(forms.other)) : null), [filled, forms]);
   const input = (side: "weak" | "other", k: keyof Form) => (
@@ -42,6 +101,7 @@ export function DiagnoseScreen() {
             <Panel key={side} title={t(`platform.diagnose.${side}`)}>
               <div className="flex flex-col gap-4">
                 {FIELDS.map((k) => input(side, k))}
+                {files(side, "camera")}
               </div>
             </Panel>
           ))}
@@ -52,6 +112,7 @@ export function DiagnoseScreen() {
                 <fieldset key={side} className="flex min-w-0 flex-col gap-4">
                   <legend className="mb-3 text-[15px] font-medium">{t(`platform.diagnose.${side}`)}</legend>
                   {CHECK.map((k) => input(side, k))}
+                  {files(side, "hand")}
                 </fieldset>
               ))}
             </div>
