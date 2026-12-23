@@ -41,6 +41,17 @@ export function HomeScreen() {
           </Link>
         </CardEnter>
         <CardEnter index={2} className="min-w-0 lg:col-span-2">
+          <Link href={routes.calc()} className="nq-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 lg:p-5">
+            <span className="min-w-0">
+              <span className="block text-[18px] font-bold">{t("platform.calc.homeTitle")}</span>
+              <span className="mt-1 block text-[15px] leading-snug text-ink-2">{t("platform.calc.homeText")}</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-medium text-accent-ink">
+              {t("platform.calc.homeGo")} <ArrowRightIcon width={17} height={17} />
+            </span>
+          </Link>
+        </CardEnter>
+        <CardEnter index={3} className="min-w-0 lg:col-span-2">
           <Panel title={t("platform.nav.my")} action={places.state === "ready" && places.rows.length > 0 ? all(routes.my()) : undefined}>
             <PlaceRows data={places} limit={4} empty={<p className="pb-1 text-[15px] text-ink-2">{t("platform.my.empty")}</p>} />
           </Panel>

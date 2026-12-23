@@ -173,6 +173,231 @@
       "preciseHint": "Koʻproq odam topadi, lekin qurilmani koʻproq yuklaydi.",
       "preciseSlow": "Qurilmaga ogʻir, shuning uchun tez model ishlayapti.",
       "parties": "Guruh boʻlib oʻtganlar: {n}, ulardagi odamlar: {m}"
+    },
+    "calc": {
+      "title": "Nuqtaga nechta chek kerak",
+      "lead": "O‘z raqamlaringizni kiriting va joy qancha savdoda ijarani qoplashini biling. Shartnoma imzolashdan oldin.",
+      "money": "Pul",
+      "people": "Eshik oldidagi odamlar",
+      "peopleText": "Ishlayotgan nuqtangiz bo‘lsa, yangi joyni u bilan solishtiring. O‘tkinchilarni bir xil soat va kunlarda sanang.",
+      "need": "Zarar ko‘rmaslik uchun kuniga cheklar",
+      "perCheck": "Bitta chekdan qoladi",
+      "som": "{n} so‘m",
+      "needShare": "O‘tkinchilarning shuncha qismi xarid qilishi kerak",
+      "up15": "Ijara 1,5 baravar oshsa, cheklar",
+      "up2": "Ijara ikki baravar oshsa, cheklar",
+      "ownShare": "Nuqtangizda xarid qiladi",
+      "ownText": "Yangi joyda ham shunday tez-tez xarid qilishsa, kuniga taxminan {expected} ta chek chiqadi. {caution}% kamroq bo‘lsa, {cautious} ta.",
+      "maxRent": "Shunda ham qoplanadigan ijara: oyiga {n} so‘mgacha.",
+      "noRent": "Bunda joy hech qanday ijarani qoplamaydi.",
+      "v": {
+        "holds": "Yangi joyga nuqtangizdagidan kamroq ulush yetadi",
+        "thin": "Nuqtangizdagi bilan deyarli bir xil ulush kerak",
+        "fails": "Nuqtangizdagidan ko‘proq ulush kerak"
+      },
+      "share": "Hisobni ulashish",
+      "copied": "Havola nusxalandi",
+      "copyFailed": "Havolani nusxalab bo‘lmadi",
+      "wait": "«Pul» bo‘limini to‘ldiring, javob shu yerda chiqadi.",
+      "invalid": "Raqamlarni tekshiring: tannarx va soliq birga 100% dan kam, ish kunlari 31 dan oshmasligi kerak.",
+      "ownWrong": "O‘tkinchilar soni cheklardan kam bo‘lmasligi kerak",
+      "note": "Bu sizning raqamlaringiz bo‘yicha hisob, tushum prognozi emas. Savdoga peshlavha, qo‘shnilar va menyu ham ta’sir qiladi. Ta’mirlash va dastlabki zararli oylar kirmagan.",
+      "next": "Manzilni tekshirish",
+      "homeTitle": "Joy ijarani qoplaydimi?",
+      "homeText": "Zarar ko‘rmaslik uchun kuniga nechta chek kerakligini hisoblang.",
+      "homeGo": "Hisoblash",
+      "f": {
+        "check": "O‘rtacha chek, so‘m",
+        "costPct": "Tannarx, chekdan %",
+        "taxPct": "Aylanma solig‘i, %",
+        "daysOpen": "Oyiga ish kunlari",
+        "rent": "Oylik ijara, so‘m",
+        "staff": "Oylik maoshlar, so‘m",
+        "other": "Boshqa oylik xarajatlar, so‘m",
+        "passers": "Yangi joyda kuniga o‘tkinchilar",
+        "ownChecks": "Nuqtangizda kuniga cheklar",
+        "ownPassers": "Nuqtangizda kuniga o‘tkinchilar"
+      },
+      "h": {
+        "costPct": "Mahsulot, stakan, qadoq",
+        "taxPct": "YaTT uchun odatda 1%, asosiy stavka 4%. Buxgalterdan aniqlang",
+        "other": "Elektr, suv, internet, reklama",
+        "passers": "Eshik oldidan o‘tgan hamma",
+        "ownChecks": "Yetkazib berishsiz: u o‘tkinchilarga bog‘liq emas",
+        "ownPassers": "Faqat mehmonlar emas, o‘tgan hamma"
+      }
+    },
+    "count": {
+      "title": "O‘tkinchilarni sanash",
+      "lead": "Eshik oldida turib, tugmani bosing. Telefon hisobni 15 daqiqadan bo‘lib chiqadi.",
+      "running": "Sanayapmiz",
+      "place": "Joy",
+      "placePh": "Ko‘cha va uy",
+      "start": "Sanashni boshlash",
+      "total": "O‘tgan odamlar",
+      "time": "Vaqt",
+      "one": "Odam o‘tdi",
+      "undo": "Bekor qilish",
+      "finish": "Tugatish",
+      "rule1": "Yo‘lakda bitta chiziq tanlang va uni kesib o‘tgan hammani sanang.",
+      "rule2": "Ertalab, kunduzi va kechqurun kamida bir soatdan sanang, ish kuni va dam olish kunida.",
+      "rule3": "Ekranni yopmang: yopiq paytda vaqt hisoblanmaydi.",
+      "noPlace": "Manzilsiz",
+      "sum": "{n} kishi o‘tdi, soatiga o‘rtacha {h}.",
+      "short": "{n} kishi o‘tdi. Soatlik o‘rtacha uchun kamida 15 daqiqa kerak.",
+      "from": "Vaqt",
+      "people": "Odamlar",
+      "minutes": "Sanalgan daqiqa",
+      "csv": "Jadvalni yuklab olish",
+      "unsaved": "Telefon hisobni saqlamayapti. Sahifani yopmang.",
+      "calcLink": "O‘tkinchilarni o‘zingiz sanang",
+      "in": "Ichkariga kirdi",
+      "inN": "Kirdi: {n}",
+      "rule4": "Odam nuqtaga kirsa, «Ichkariga kirdi» tugmasini bosing. U o‘tkinchi sifatida ham sanaladi.",
+      "door": "Kirganlarni ham belgilayman"
+    },
+    "diagnose": {
+      "report": {
+        "title": "Egasi uchun hisobot",
+        "lead": "Bir sahifada javob, raqamlar va keyingi qadamlar. Nuqtalar nomi hech qayerga yuborilmaydi.",
+        "weakName": "Sust nuqta nomi",
+        "weakHint": "Chilonzor",
+        "otherName": "Ikkinchi nuqta nomi",
+        "otherHint": "Oybek",
+        "when": "Qachon sanalgan",
+        "whenHint": "14–16-yanvar, 10:00–20:00",
+        "save": "PDF saqlash yoki chop etish",
+        "heading": "Nuqta tahlili: {name}",
+        "versus": "Solishtirilgan nuqta: {name}.",
+        "answer": "Javob",
+        "counted": "Nima sanaldi",
+        "result": "Xulosa",
+        "mark": {
+          "lags": "Orqada",
+          "ahead": "Ikkinchisidan yaxshi",
+          "same": "Ishonchli farq koʻrinmayapti",
+          "check": "Kirganlarni solishtirish kerak"
+        },
+        "todo": "Nima qilish kerak",
+        "plan": {
+          "passers": {
+            "1": "Har bir nuqta ijarasini oʻtkinchilar soniga boʻling. Qayerda koʻchadagi bir odam uchun koʻproq toʻlayotganingiz koʻrinadi.",
+            "2": "Sust nuqta tushumining qancha qismini yetkazib berish berayotganini hisoblang. U koʻchaga bogʻliq emas.",
+            "3": "Shu raqamlar bilan ijarani muhokama qiling. Pasaytirib boʻlmasa, shartnomani uzaytirish kerakmi, hal qiling."
+          },
+          "entry": {
+            "1": "Shu hafta ikkala kirish joyini yoʻlakdan, 10 qadamdan suratga oling. Bu yerda nima sotilishi va hozir ochiqligi koʻrinadimi?",
+            "2": "Ikkinchi nuqtadan bitta farqni tanlab, tuzating. Sana va xarajatni yozib qoʻying.",
+            "3": "Menyu, narx va aksiyalarni bir oy oʻzgartirmang.",
+            "4": "Bir oy odatdagi ishdan keyin ikkala nuqtaning oldingi va keyingi cheklarini solishtiring. Ikkinchi nuqtaga nisbatan 20% dan kam oʻsish tasodifiy boʻlishi mumkin."
+          },
+          "purchase": {
+            "1": "Shu hafta eng gavjum vaqtda bir soat kuzating: kim xaridsiz ketyapti va qayerda: navbatda, menyu yoki vitrina oldida.",
+            "2": "Narx, menyu va yetishmagan mahsulotlarni ikkinchi nuqta bilan solishtiring.",
+            "3": "Bitta narsani tuzating. Sana va xarajatni yozib qoʻying, peshlavha va kirish joyini bir oy oʻzgartirmang.",
+            "4": "Bir oy odatdagi ishdan keyin ikkala nuqtaning oldingi va keyingi cheklarini solishtiring. Ikkinchi nuqtaga nisbatan 20% dan kam oʻsish tasodifiy boʻlishi mumkin."
+          },
+          "none": {
+            "1": "Ikki nuqtaning oʻrtacha cheki, ijarasi va xarajatlarini solishtiring: sabab shunda boʻlishi mumkin.",
+            "2": "Sust nuqtada cheklar baribir ikki baravar kam boʻlsa, yana bir necha kun sanang."
+          },
+          "unchecked": {
+            "1": "Har bir nuqtada kamera sanagan daqiqalarda kamida 20 kirgan odamni qoʻlda belgilang.",
+            "2": "Shu solishtirishgacha hech narsani oʻzgartirmang: sabab hali aniq emas."
+          }
+        },
+        "trust": "Bunga qanchalik ishonish mumkin",
+        "byHand": "Raqamlar qoʻlda sanalgan deb kiritilgan, kamera bilan solishtirilmagan.",
+        "checked": "Kamera hammani koʻrmaydi, shuning uchun oʻtkinchilar qoʻlda ham sanaldi. Sust nuqtada kamera {b} kishidan {a} tasini, ikkinchisida {d} kishidan {c} tasini topdi. Jadvaldagi raqamlar tuzatilgan.",
+        "checkedDoor": "Kirganlar ham shunday solishtirildi: {b} dan {a} va {d} dan {c}.",
+        "onlyBig": "Bir necha kunda faqat katta, taxminan ikki baravar farq koʻrinadi. Kichigi sezilmasligi mumkin.",
+        "noCause": "Oʻlchov sababni qaysi qadamda izlashni koʻrsatadi, lekin uni isbotlamaydi."
+      },
+      "title": "Nuqta xaridorni qayerda yo‘qotyapti",
+      "lead": "Sust nuqtani boshqa nuqtangiz bilan solishtiring. Qaysi bosqichda orqada qolayotgani ko‘rinadi.",
+      "link": "Ikki nuqtani solishtirish",
+      "weak": "Sust nuqta",
+      "other": "Solishtirish uchun nuqta",
+      "weakShort": "Sust",
+      "otherShort": "Ikkinchi",
+      "f": {
+        "passers": "Yonidan o‘tdi",
+        "entered": "Kirdi",
+        "checks": "Yetkazib berishsiz cheklar",
+        "camera": "Kamera sanadi",
+        "hand": "Odam sanadi",
+        "doorCamera": "Kamera boʻyicha kirganlar",
+        "doorHand": "Odam sanogʻi boʻyicha kirganlar"
+      },
+      "rule1": "Ikkala nuqtani bir xil kun va soatlarda sanang.",
+      "rule2": "Xodim va kuryerlarni kirganlarga qo‘shmang.",
+      "rule3": "Cheklarni faqat odam sanagan soatlaringiz uchun oling.",
+      "wait": "Ikkala nuqtaning sonlarini kiriting.",
+      "invalid": "Sonlarni tekshiring: kirganlar o‘tganlardan, cheklar esa kirganlardan ko‘p bo‘lmaydi.",
+      "few": "Ma’lumot kam. Har bir nuqtada kamida 20 kishi kirgan va 5 chek bo‘lishi kerak.",
+      "checkTitle": "Kamera bilan sanadingizmi? Solishtiring",
+      "checkLead": "Kamera hammani koʻrmaydi va turli nuqtalarda turlicha oʻtkazib yuboradi. Har bir nuqtada qoʻlda 6 marta 15 daqiqadan sanang. Agar bu vaqtda 20 kishidan kam kirsa, sanashda davom eting.",
+      "checkBoth": "Solishtirish ikkala nuqtada kerak. Ikkinchisini ham to‘ldiring yoki maydonlarni tozalang.",
+      "checkFew": "Solishtirish uchun odam kam. Har bir nuqtada kamida 50 o‘tgan odam kerak.",
+      "needCheck": "Bu sonlarni kamera sanagan, u esa hammani ko‘rmaydi. Ikkala nuqtani qo‘lda sanab solishtiring, busiz xulosa qilishga erta.",
+      "needDoor": "Cheklar kirganlardan ko‘p: kamera eshik oldida bir qism odamni o‘tkazib yuborgan. Har bir nuqtada o‘sha daqiqalarda kamida 20 kirgan odamni qo‘lda belgilang.",
+      "gap": "Bu qadam ikkinchi nuqtadagidek boʻlsa, shu soatlarda cheklar {now} emas, {a} dan {b} gacha boʻlardi. Bu farq hajmi, prognoz emas.",
+      "worth": {
+        "title": "Oʻlchash kerakmi",
+        "lead": "Bir xil oy uchun yetkazib berishsiz cheklar sonini kiriting. Solishtirish uchun shu formatdagi eng kuchli nuqtani oling.",
+        "yes": "Kerak. Farq katta, oʻlchov nuqta xaridorni qayerda yoʻqotayotganini koʻrsatishi ehtimoli yuqori.",
+        "maybe": "Balki. Sabab bitta boʻlsa, oʻlchov uni koʻrsatadi. Sabab bir nechta boʻlsa, javob chiqmasligi mumkin.",
+        "no": "Hozircha kerak emas. 3 kunda bunday farqni tasodifdan ajratish qiyin. Avval oʻrtacha chek va xarajatlarni solishtiring.",
+        "notWeaker": "Cheklar boʻyicha bu nuqta kuchsiz emas. Oʻrtacha chek, ijara va xarajatlarni tekshiring.",
+        "few": "Solishtirish uchun cheklar kam. Oyiga 100 dan koʻp chek boʻlgan nuqtani oling.",
+        "bad": "Butun son kiriting."
+      },
+      "file": {
+        "camera": "Kamera jadvalidan olish",
+        "hand": "Qoʻlda sanoqdan olish",
+        "matched": "Mos 15 daqiqalik oraliqlar: {n}.",
+        "noMatch": "Umumiy toʻliq 15 daqiqalik oraliq yoʻq. Qoʻlda sanoqni aynan :00, :15, :30 yoki :45 da boshlang.",
+        "needCamera": "Endi shu nuqtaning kamera jadvalini qoʻshing.",
+        "badTable": "Fayl mos emas. Nuqtadan yuklab olingan jadval kerak.",
+        "needDoor": "Jadvalda kirganlar yoʻq. Kamerada «Kirish» rejimini yoqing.",
+        "notHand": "Bu kamera jadvali, qoʻlda sanoq kerak.",
+        "twice": "Oraliqlar takrorlangan. Fayl ikki marta tanlangan boʻlishi mumkin.",
+        "hours": "Hisobga kiradi: {hours}. Cheklarni ham shu vaqt uchun oling.",
+        "noCommon": "Ikki kamerada umumiy toʻliq 15 daqiqalik oraliq yoʻq. Ikkala nuqtani bir xil kun va soatlarda sanang."
+      },
+      "step": "Bosqich",
+      "s": {
+        "passers": "Yonidan o‘tdi",
+        "entry": "O‘tganlardan kirdi",
+        "purchase": "Kirganlardan xarid qildi"
+      },
+      "v": {
+        "passers": "Yonidan kam odam o‘tadi",
+        "entry": "Odamlar o‘tadi, lekin kirmaydi",
+        "purchase": "Odamlar kiradi, lekin xarid qilmaydi",
+        "none": "Ishonchli farq ko‘rinmayapti",
+        "unchecked": "Xulosa chiqarishga hali erta",
+        "buysLess": "Oʻtkinchilar yetarli, lekin kamroq xarid qilishadi"
+      },
+      "do": {
+        "passers": "Yangi peshlavha yordam berishi qiyin. Ijarani muhokama qiling va yetkazib berish qancha berayotganini ko‘ring.",
+        "entry": "Peshlavha, vitrina va kirish joyidan boshlang.",
+        "purchase": "Navbat, menyu, narx va mahsulot borligini tekshiring.",
+        "none": "Farq tasodifiy bo‘lishi mumkin. Yana bir necha kun sanang yoki o‘rtacha chek va xarajatlarni solishtiring.",
+        "unchecked": "Aftidan, «{step}» bosqichi orqada, lekin kamera kirganlarning bir qismini oʻtkazib yuborgan boʻlishi mumkin. Har bir nuqtada oʻsha daqiqalarda kamida 20 kirgan odamni qoʻlda belgilang."
+      },
+      "note": "Hisob sababni qayerdan izlashni ko‘rsatadi, lekin uni isbotlamaydi. Bir necha kunda faqat katta farq ko‘rinadi. O‘zgarish yordam berganini bir oy oldingi va keyingi cheklardan bilib oling.",
+      "self": {
+        "title": "Yoʻqotish qayerdaligini oʻzingiz tekshiring",
+        "lead": "Ikkala nuqta yonidan oʻtganlarni bir xil soatlarda sanang: ish kuni 6 marta 15 daqiqadan va shanba kuni ham shuncha. Yaqinida bayram yoki konsert boʻlgan kunlarni olmang.",
+        "weak": "Zaif nuqta yonidan oʻtganlar",
+        "other": "Solishtiriladigan nuqta yonidan oʻtganlar",
+        "street": "Aftidan, zaif nuqta yonidan kam odam oʻtadi. Ijara va yetkazib berishni muhokama qiling, peshlavhaga hozircha pul sarflamang.",
+        "inside": "Aftidan, oʻtkinchilar yetarli, lekin kamroq xarid qilishadi. Endi ular kirmayaptimi yoki xaridsiz chiqib ketyaptimi, shuni bilish kerak.",
+        "both": "Aftidan, oʻtkinchilar ham kam, ular xaridni ham kamroq qilishadi.",
+        "unclear": "Farq tasodifiy boʻlishi mumkin. Bunday qisqa sanoq javob bermaydi.",
+        "fewPeople": "Odam kam. Har bir nuqta yonida kamida 100 oʻtkinchi kerak."
+      }
     }
   }
 }

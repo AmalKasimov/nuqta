@@ -193,3 +193,14 @@
   .nq-ring { display: none; }
   .nq-orb-halo, .nq-orb-body, .nq-orb-sheen, .nq-rise { animation: none !important; }
 }
+
+/* Печать и PDF: если на экране есть отчёт, на бумагу идёт только он. */
+.nq-print { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body:has(> .nq-print) > :not(.nq-print) { display: none !important; }
+  .nq-print { display: block; }
+  .nq-print article { max-width: none; font-size: 13px; }
+  .nq-print li, .nq-print tr { break-inside: avoid; }
+  .nq-print h3 { break-after: avoid; }
+}

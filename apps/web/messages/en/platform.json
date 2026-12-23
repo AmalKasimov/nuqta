@@ -173,6 +173,231 @@
       "preciseHint": "Finds more people but puts more load on the device.",
       "preciseSlow": "The device is struggling, so the fast model is running.",
       "parties": "Groups that passed: {n}, people in them: {m}"
+    },
+    "calc": {
+      "title": "How many receipts an outlet needs",
+      "lead": "Enter your own numbers and see what sales cover the rent. Before you sign.",
+      "money": "Money",
+      "people": "People at the door",
+      "peopleText": "If you already run an outlet, compare the new place with it. Count passers-by on the same days and hours.",
+      "need": "Receipts a day to avoid a loss",
+      "perCheck": "Left from one receipt",
+      "som": "{n} UZS",
+      "needShare": "Share of passers-by who must buy",
+      "up15": "Receipts if rent goes up 1.5 times",
+      "up2": "Receipts if rent doubles",
+      "ownShare": "Share who buy at your outlet",
+      "ownText": "If people buy as often at the new place, expect about {expected} receipts a day. If {caution}% less often, {cautious}.",
+      "maxRent": "Rent still covered in that case: up to {n} UZS a month.",
+      "noRent": "In that case the place covers no rent at all.",
+      "v": {
+        "holds": "The new place needs a smaller share of passers-by than your outlet gets",
+        "thin": "It needs almost the same share of passers-by as your outlet gets",
+        "fails": "It needs a bigger share of passers-by than your outlet gets"
+      },
+      "share": "Share this calculation",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
+      "wait": "Fill in the Money section and the answer will appear here.",
+      "invalid": "Check the numbers: cost and tax together must be under 100%, and working days 31 at most.",
+      "ownWrong": "Passers-by cannot be fewer than receipts",
+      "note": "This is a calculation from your numbers, not a revenue forecast. Signage, neighbours and the menu matter too. Fit-out and the first loss-making months are not included.",
+      "next": "Check an address",
+      "homeTitle": "Will the place cover its rent?",
+      "homeText": "Work out how many receipts a day you need to avoid a loss.",
+      "homeGo": "Calculate",
+      "f": {
+        "check": "Average receipt, UZS",
+        "costPct": "Cost of goods, % of receipt",
+        "taxPct": "Turnover tax, %",
+        "daysOpen": "Working days a month",
+        "rent": "Rent a month, UZS",
+        "staff": "Wages a month, UZS",
+        "other": "Everything else a month, UZS",
+        "passers": "Passers-by a day at the new place",
+        "ownChecks": "Receipts a day at your outlet",
+        "ownPassers": "Passers-by a day at your outlet"
+      },
+      "h": {
+        "costPct": "Food, cups, packaging",
+        "taxPct": "Usually 1% for sole traders, 4% base rate. Check with your accountant",
+        "other": "Power, water, internet, ads",
+        "passers": "Everyone who walks past the door",
+        "ownChecks": "Without delivery: it does not depend on passers-by",
+        "ownPassers": "Everyone who walks past, not only guests"
+      }
+    },
+    "count": {
+      "title": "Count passers-by",
+      "lead": "Stand at the door and tap the button. The phone splits the count into 15-minute slots.",
+      "running": "Counting",
+      "place": "Place",
+      "placePh": "Street and building",
+      "start": "Start counting",
+      "total": "People passed",
+      "time": "Time",
+      "one": "Person passed",
+      "undo": "Undo",
+      "finish": "Finish",
+      "rule1": "Pick a line on the pavement and count everyone who crosses it.",
+      "rule2": "Count for at least an hour in the morning, afternoon and evening, on a weekday and a weekend.",
+      "rule3": "Keep the screen open: time stops while it is closed.",
+      "noPlace": "No address",
+      "sum": "{n} passed, {h} an hour on average.",
+      "short": "{n} passed. An hourly average needs at least 15 minutes.",
+      "from": "From",
+      "people": "People",
+      "minutes": "Minutes counted",
+      "csv": "Download table",
+      "unsaved": "This phone is not saving the count. Keep the page open.",
+      "calcLink": "Count passers-by yourself",
+      "in": "Came in",
+      "inN": "Came in: {n}",
+      "rule4": "If someone goes into the outlet, tap “Came in”. They count as a passer-by too.",
+      "door": "I also mark people who enter"
+    },
+    "diagnose": {
+      "report": {
+        "title": "Report for the owner",
+        "lead": "One page with the answer, the numbers and the next steps. Outlet names are not sent anywhere.",
+        "weakName": "Name of the weak outlet",
+        "weakHint": "Chilanzar",
+        "otherName": "Name of the other outlet",
+        "otherHint": "Oybek",
+        "when": "When you counted",
+        "whenHint": "14–16 January, 10:00–20:00",
+        "save": "Save as PDF or print",
+        "heading": "Outlet review: {name}",
+        "versus": "Compared with: {name}.",
+        "answer": "Answer",
+        "counted": "What was counted",
+        "result": "Result",
+        "mark": {
+          "lags": "Lags",
+          "ahead": "Better than the other",
+          "same": "No reliable difference",
+          "check": "Entrants need a hand check"
+        },
+        "todo": "What to do",
+        "plan": {
+          "passers": {
+            "1": "Divide each outlet's rent by its number of passers-by. It shows where you pay more per person on the street.",
+            "2": "Work out what share of the weak outlet's sales comes from delivery. It does not depend on the street.",
+            "3": "Take these numbers to the rent talk. If the rent stays, decide whether to renew the lease."
+          },
+          "entry": {
+            "1": "This week, photograph both entrances from the pavement, 10 steps away. Can you tell what is sold here and whether it is open?",
+            "2": "Pick one difference from the other outlet and fix it. Write down the date and the cost.",
+            "3": "Leave the menu, prices and offers alone for a month.",
+            "4": "After a month of normal trading, compare receipts at both outlets before and after. A rise under 20% relative to the other outlet may be chance."
+          },
+          "purchase": {
+            "1": "This week, spend one hour at the busiest time watching who leaves without buying and where: in the queue, at the menu or at the counter.",
+            "2": "Compare prices, menu and out-of-stock items with the other outlet.",
+            "3": "Fix one thing. Write down the date and the cost, and leave the sign and entrance alone for a month.",
+            "4": "After a month of normal trading, compare receipts at both outlets before and after. A rise under 20% relative to the other outlet may be chance."
+          },
+          "none": {
+            "1": "Compare the average receipt, rent and costs of the two outlets: the cause may be there.",
+            "2": "If the weak outlet still has half the receipts, count for a few more days."
+          },
+          "unchecked": {
+            "1": "Mark at least 20 entrants by hand at each outlet over the same minutes the camera counted.",
+            "2": "Change nothing before that check: the cause is not clear yet."
+          }
+        },
+        "trust": "How far to trust this",
+        "byHand": "The numbers were entered as a hand count, with no camera check.",
+        "checked": "A camera does not see everyone, so passers-by were also counted by hand. The camera found {a} of {b} at the weak outlet and {c} of {d} at the other. The table is corrected for this.",
+        "checkedDoor": "Entrants were checked the same way: {a} of {b} and {c} of {d}.",
+        "onlyBig": "A few days show only a large difference, about twofold. A smaller one can go unnoticed.",
+        "noCause": "The count shows at which step to look for the cause; it does not prove it."
+      },
+      "title": "Where the outlet loses customers",
+      "lead": "Compare the weak outlet with another one of yours. See the step where it lags.",
+      "link": "Compare two outlets",
+      "weak": "Weak outlet",
+      "other": "Outlet to compare with",
+      "weakShort": "Weak",
+      "otherShort": "Other",
+      "f": {
+        "passers": "Passed by",
+        "entered": "Came in",
+        "checks": "Receipts without delivery",
+        "camera": "Counted by the camera",
+        "hand": "Counted by a person",
+        "doorCamera": "Entered, camera count",
+        "doorHand": "Entered, hand count"
+      },
+      "rule1": "Count both outlets on the same days and hours.",
+      "rule2": "Leave staff and couriers out of those who came in.",
+      "rule3": "Take receipts only for the hours when you counted people.",
+      "wait": "Fill in the numbers for both outlets.",
+      "invalid": "Check the numbers: no more people came in than passed, and no more receipts than people who came in.",
+      "few": "Not enough data. Each outlet needs at least 20 people who came in and 5 receipts.",
+      "checkTitle": "Used a camera? Check it",
+      "checkLead": "A camera does not see everyone, and misses a different share at each outlet. Count by hand 6 times for 15 minutes at each outlet. If fewer than 20 people enter in that time, keep counting.",
+      "checkBoth": "Both outlets need this check. Fill in the other one or clear the fields.",
+      "checkFew": "Too few people for the check. Each outlet needs at least 50 passers.",
+      "needCheck": "A camera counted these numbers, and it does not see everyone. Check both outlets by hand first, it is too early for a verdict.",
+      "needDoor": "There are more receipts than people who came in, so the camera missed some at the door. Mark at least 20 people coming in at each outlet by hand over the same minutes.",
+      "gap": "If this step matched the other outlet, there would be {a} to {b} receipts in the same hours, not {now}. This is the size of the gap, not a forecast.",
+      "worth": {
+        "title": "Is it worth measuring",
+        "lead": "Enter the number of receipts without delivery for the same month. Compare with your strongest outlet of the same format.",
+        "yes": "Yes. The gap is large, and a measurement will most likely show where the outlet loses customers.",
+        "maybe": "Maybe. A measurement shows the cause only if there is one. With several causes there may be no answer.",
+        "no": "Not yet. In 3 days a gap like this is often hard to tell from chance. Compare the average receipt and costs first.",
+        "notWeaker": "By receipts this outlet is not weaker. Check the average receipt, rent and costs.",
+        "few": "Too few receipts to compare. Use an outlet with more than 100 a month.",
+        "bad": "Enter whole numbers."
+      },
+      "file": {
+        "camera": "Use camera table",
+        "hand": "Use hand count",
+        "matched": "Matching 15-minute windows: {n}.",
+        "noMatch": "No full 15-minute windows in common. Start the hand count exactly at :00, :15, :30 or :45.",
+        "needCamera": "Now add the camera table for this outlet.",
+        "badTable": "This file does not fit. Use a table downloaded from Nuqta.",
+        "needDoor": "The table has no entrants. Switch the camera to Entrance.",
+        "notHand": "This is a camera table. A hand count is needed.",
+        "twice": "Windows repeat. The same file may have been chosen twice.",
+        "hours": "Used in the comparison: {hours}. Take receipts for the same time.",
+        "noCommon": "The two cameras share no full 15-minute windows. Count both outlets on the same days and hours."
+      },
+      "step": "Step",
+      "s": {
+        "passers": "Passed by",
+        "entry": "Came in, of those passing",
+        "purchase": "Bought, of those who came in"
+      },
+      "v": {
+        "passers": "Few people pass by",
+        "entry": "People pass but do not come in",
+        "purchase": "People come in but do not buy",
+        "none": "No reliable difference",
+        "unchecked": "Too early for a verdict",
+        "buysLess": "Enough people pass, but fewer of them buy"
+      },
+      "do": {
+        "passers": "A new sign is unlikely to help. Discuss the rent and look at what delivery brings.",
+        "entry": "Start with the sign, the window and the entrance.",
+        "purchase": "Check the queue, menu, prices and stock.",
+        "none": "The difference may be chance. Count for a few more days, or compare the average receipt and costs.",
+        "unchecked": "The step “{step}” seems to lag, but the camera may have missed some entrants. Mark at least 20 entrants by hand at each outlet over the same minutes."
+      },
+      "note": "This shows where to look for the cause; it does not prove it. A few days reveal only a large difference. To see if a change helped, compare receipts for a month before and after.",
+      "self": {
+        "title": "Check for yourself where the loss is",
+        "lead": "Count passers at both outlets during the same hours: 6 times for 15 minutes on a weekday and the same on a Saturday. Skip days with a holiday or a concert nearby.",
+        "weak": "Passers at the weak outlet",
+        "other": "Passers at the comparison outlet",
+        "street": "Few people seem to pass the weak outlet. Discuss rent and delivery, and do not spend on a sign yet.",
+        "inside": "Enough people seem to pass, but fewer of them buy. Next, find out whether they do not come in or leave without buying.",
+        "both": "Fewer people seem to pass, and fewer of them buy.",
+        "unclear": "The difference may be chance. A count this short gives no answer.",
+        "fewPeople": "Too few people. You need at least 100 passers at each outlet."
+      }
     }
   }
 }

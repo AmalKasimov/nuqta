@@ -11,6 +11,12 @@ export const routes = {
   /** Подбор без чата: форма и результаты; параметры в URL, поэтому ссылкой можно поделиться. */
   find: (o: { mode?: "pick" | "address"; format?: string; district?: string; rent?: number } = {}) =>
     `/find${q({ mode: o.mode === "address" ? "address" : undefined, format: o.format, district: o.district, rent: o.rent ? String(o.rent) : undefined })}`,
+  /** Калькулятор: сколько чеков нужно точке. Числа расчёта передаются после «#». */
+  calc: () => "/calc",
+  /** Ручной счёт прохожих с телефона. */
+  count: () => "/count",
+  /** Разбор: где точка отстаёт от другой точки того же владельца. */
+  diagnose: () => "/diagnose",
   /** Карта города с оценкой каждого квадрата. */
   cityMap: (format?: string) => `/map${q({ format })}`,
   /** Живое распознавание: камера устройства, запись, камера по ссылке. */
