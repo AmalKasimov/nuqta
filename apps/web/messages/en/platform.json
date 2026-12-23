@@ -235,6 +235,62 @@
       "door": "I also mark people who enter"
     },
     "diagnose": {
+      "report": {
+        "title": "Report for the owner",
+        "lead": "One page with the answer, the numbers and the next steps. Outlet names are not sent anywhere.",
+        "weakName": "Name of the weak outlet",
+        "weakHint": "Chilanzar",
+        "otherName": "Name of the other outlet",
+        "otherHint": "Oybek",
+        "when": "When you counted",
+        "whenHint": "14–16 January, 10:00–20:00",
+        "save": "Save as PDF or print",
+        "heading": "Outlet review: {name}",
+        "versus": "Compared with: {name}.",
+        "answer": "Answer",
+        "counted": "What was counted",
+        "result": "Result",
+        "mark": {
+          "lags": "Lags",
+          "ahead": "Better than the other",
+          "same": "No reliable difference",
+          "check": "Entrants need a hand check"
+        },
+        "todo": "What to do",
+        "plan": {
+          "passers": {
+            "1": "Divide each outlet's rent by its number of passers-by. It shows where you pay more per person on the street.",
+            "2": "Work out what share of the weak outlet's sales comes from delivery. It does not depend on the street.",
+            "3": "Take these numbers to the rent talk. If the rent stays, decide whether to renew the lease."
+          },
+          "entry": {
+            "1": "This week, photograph both entrances from the pavement, 10 steps away. Can you tell what is sold here and whether it is open?",
+            "2": "Pick one difference from the other outlet and fix it. Write down the date and the cost.",
+            "3": "Leave the menu, prices and offers alone for a month.",
+            "4": "After a month of normal trading, compare receipts at both outlets before and after. A rise under 20% relative to the other outlet may be chance."
+          },
+          "purchase": {
+            "1": "This week, spend one hour at the busiest time watching who leaves without buying and where: in the queue, at the menu or at the counter.",
+            "2": "Compare prices, menu and out-of-stock items with the other outlet.",
+            "3": "Fix one thing. Write down the date and the cost, and leave the sign and entrance alone for a month.",
+            "4": "After a month of normal trading, compare receipts at both outlets before and after. A rise under 20% relative to the other outlet may be chance."
+          },
+          "none": {
+            "1": "Compare the average receipt, rent and costs of the two outlets: the cause may be there.",
+            "2": "If the weak outlet still has half the receipts, count for a few more days."
+          },
+          "unchecked": {
+            "1": "Mark at least 20 entrants by hand at each outlet over the same minutes the camera counted.",
+            "2": "Change nothing before that check: the cause is not clear yet."
+          }
+        },
+        "trust": "How far to trust this",
+        "byHand": "The numbers were entered as a hand count, with no camera check.",
+        "checked": "A camera does not see everyone, so passers-by were also counted by hand. The camera found {a} of {b} at the weak outlet and {c} of {d} at the other. The table is corrected for this.",
+        "checkedDoor": "Entrants were checked the same way: {a} of {b} and {c} of {d}.",
+        "onlyBig": "A few days show only a large difference, about twofold. A smaller one can go unnoticed.",
+        "noCause": "The count shows at which step to look for the cause; it does not prove it."
+      },
       "title": "Where the outlet loses customers",
       "lead": "Compare the weak outlet with another one of yours. See the step where it lags.",
       "link": "Compare two outlets",

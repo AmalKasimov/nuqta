@@ -235,6 +235,62 @@
       "door": "Kirganlarni ham belgilayman"
     },
     "diagnose": {
+      "report": {
+        "title": "Egasi uchun hisobot",
+        "lead": "Bir sahifada javob, raqamlar va keyingi qadamlar. Nuqtalar nomi hech qayerga yuborilmaydi.",
+        "weakName": "Sust nuqta nomi",
+        "weakHint": "Chilonzor",
+        "otherName": "Ikkinchi nuqta nomi",
+        "otherHint": "Oybek",
+        "when": "Qachon sanalgan",
+        "whenHint": "14–16-yanvar, 10:00–20:00",
+        "save": "PDF saqlash yoki chop etish",
+        "heading": "Nuqta tahlili: {name}",
+        "versus": "Solishtirilgan nuqta: {name}.",
+        "answer": "Javob",
+        "counted": "Nima sanaldi",
+        "result": "Xulosa",
+        "mark": {
+          "lags": "Orqada",
+          "ahead": "Ikkinchisidan yaxshi",
+          "same": "Ishonchli farq koʻrinmayapti",
+          "check": "Kirganlarni solishtirish kerak"
+        },
+        "todo": "Nima qilish kerak",
+        "plan": {
+          "passers": {
+            "1": "Har bir nuqta ijarasini oʻtkinchilar soniga boʻling. Qayerda koʻchadagi bir odam uchun koʻproq toʻlayotganingiz koʻrinadi.",
+            "2": "Sust nuqta tushumining qancha qismini yetkazib berish berayotganini hisoblang. U koʻchaga bogʻliq emas.",
+            "3": "Shu raqamlar bilan ijarani muhokama qiling. Pasaytirib boʻlmasa, shartnomani uzaytirish kerakmi, hal qiling."
+          },
+          "entry": {
+            "1": "Shu hafta ikkala kirish joyini yoʻlakdan, 10 qadamdan suratga oling. Bu yerda nima sotilishi va hozir ochiqligi koʻrinadimi?",
+            "2": "Ikkinchi nuqtadan bitta farqni tanlab, tuzating. Sana va xarajatni yozib qoʻying.",
+            "3": "Menyu, narx va aksiyalarni bir oy oʻzgartirmang.",
+            "4": "Bir oy odatdagi ishdan keyin ikkala nuqtaning oldingi va keyingi cheklarini solishtiring. Ikkinchi nuqtaga nisbatan 20% dan kam oʻsish tasodifiy boʻlishi mumkin."
+          },
+          "purchase": {
+            "1": "Shu hafta eng gavjum vaqtda bir soat kuzating: kim xaridsiz ketyapti va qayerda: navbatda, menyu yoki vitrina oldida.",
+            "2": "Narx, menyu va yetishmagan mahsulotlarni ikkinchi nuqta bilan solishtiring.",
+            "3": "Bitta narsani tuzating. Sana va xarajatni yozib qoʻying, peshlavha va kirish joyini bir oy oʻzgartirmang.",
+            "4": "Bir oy odatdagi ishdan keyin ikkala nuqtaning oldingi va keyingi cheklarini solishtiring. Ikkinchi nuqtaga nisbatan 20% dan kam oʻsish tasodifiy boʻlishi mumkin."
+          },
+          "none": {
+            "1": "Ikki nuqtaning oʻrtacha cheki, ijarasi va xarajatlarini solishtiring: sabab shunda boʻlishi mumkin.",
+            "2": "Sust nuqtada cheklar baribir ikki baravar kam boʻlsa, yana bir necha kun sanang."
+          },
+          "unchecked": {
+            "1": "Har bir nuqtada kamera sanagan daqiqalarda kamida 20 kirgan odamni qoʻlda belgilang.",
+            "2": "Shu solishtirishgacha hech narsani oʻzgartirmang: sabab hali aniq emas."
+          }
+        },
+        "trust": "Bunga qanchalik ishonish mumkin",
+        "byHand": "Raqamlar qoʻlda sanalgan deb kiritilgan, kamera bilan solishtirilmagan.",
+        "checked": "Kamera hammani koʻrmaydi, shuning uchun oʻtkinchilar qoʻlda ham sanaldi. Sust nuqtada kamera {b} kishidan {a} tasini, ikkinchisida {d} kishidan {c} tasini topdi. Jadvaldagi raqamlar tuzatilgan.",
+        "checkedDoor": "Kirganlar ham shunday solishtirildi: {b} dan {a} va {d} dan {c}.",
+        "onlyBig": "Bir necha kunda faqat katta, taxminan ikki baravar farq koʻrinadi. Kichigi sezilmasligi mumkin.",
+        "noCause": "Oʻlchov sababni qaysi qadamda izlashni koʻrsatadi, lekin uni isbotlamaydi."
+      },
       "title": "Nuqta xaridorni qayerda yo‘qotyapti",
       "lead": "Sust nuqtani boshqa nuqtangiz bilan solishtiring. Qaysi bosqichda orqada qolayotgani ko‘rinadi.",
       "link": "Ikki nuqtani solishtirish",

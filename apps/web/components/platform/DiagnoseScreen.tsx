@@ -9,6 +9,7 @@ import { parseNum } from "@/lib/calc/breakeven";
 import { diagnose, gap, type Outlet } from "@/lib/diagnose/diagnose";
 import { common, compare, readTables, spans, total, type Kind, type Table } from "@/lib/diagnose/tables";
 import { where, worth } from "@/lib/diagnose/worth";
+import { DiagnoseReport } from "./DiagnoseReport";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
@@ -125,12 +126,15 @@ export function DiagnoseScreen() {
     }
     setForms(next);
   };
+  const hoursOf = (x: Table) => {
+    const time = (ts: number) => new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    const day = (ts: number) => new Date(ts).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU", { day: "2-digit", month: "2-digit" });
+    return spans(x).map(([from, to]) => `${day(from)} ${time(from)}–${time(to)}`).join(", ");
+  };
   const files = (side: Side, kind: Kind) => {
     const { camera, hand } = tables[side];
     const used = kind === "camera" ? watched(tables)[side] : undefined;
-    const time = (x: number) => new Date(x).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-    const day = (x: number) => new Date(x).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU", { day: "2-digit", month: "2-digit" });
-    const hours = used && spans(used).map(([from, to]) => `${day(from)} ${time(from)}–${time(to)}`).join(", ");
+    const hours = used && hoursOf(used);
     const c = kind === "hand" && hand && camera ? compare(camera, hand) : null;
     return (
       <div className="flex flex-col gap-2">
@@ -143,7 +147,9 @@ export function DiagnoseScreen() {
     );
   };
   const filled = [forms.weak, forms.other].every((f) => FIELDS.every((k) => f[k].trim() !== ""));
-  const result = useMemo(() => (filled ? diagnose(toOutlet(forms.weak, !!tables.weak.camera), toOutlet(forms.other, !!tables.other.camera)) : null), [filled, forms, tables]);
+  const [weak, other] = useMemo(() => [toOutlet(forms.weak, !!tables.weak.camera), toOutlet(forms.other, !!tables.other.camera)], [forms, tables]);
+  const result = useMemo(() => (filled ? diagnose(weak, other) : null), [filled, weak, other]);
+  const both = tables.weak.camera && tables.other.camera ? watched(tables).weak : undefined;
   const size = result && typeof result === "object" ? gap(result, num(forms.weak.checks)) : null;
   const input = (side: "weak" | "other", k: keyof Form) => (
     <Input key={k} label={t(`platform.diagnose.f.${k}`)} placeholder={PLACEHOLDER[side][k]} inputMode="numeric" autoComplete="off" maxLength={9} value={forms[side][k]} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], [k]: e.target.value } })} />
@@ -216,6 +222,7 @@ export function DiagnoseScreen() {
           </Link>
         </Panel>
       </div>
+      {result && typeof result === "object" && <DiagnoseReport diagnosis={result} weak={weak} other={other} size={size} hours={both ? hoursOf(both) : ""} />}
     </Page>
   );
 }
