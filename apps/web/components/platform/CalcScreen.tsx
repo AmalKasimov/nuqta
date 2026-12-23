@@ -67,6 +67,9 @@ export function CalcScreen() {
           <Panel title={t("platform.calc.people")}>
             <p className="-mt-1 mb-4 max-w-[60ch] text-[15px] leading-snug text-ink-2">{t("platform.calc.peopleText")}</p>
             <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">{PEOPLE.map(field)}</div>
+            <Link href={routes.count()} className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-medium text-accent-ink">
+              {t("platform.count.calcLink")} <ArrowRightIcon width={17} height={17} />
+            </Link>
           </Panel>
         </div>
         <Panel className="lg:sticky lg:top-6">

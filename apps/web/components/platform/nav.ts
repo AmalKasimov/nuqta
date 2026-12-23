@@ -3,7 +3,7 @@ export type NavKey = "home" | "find" | "map" | "cameras" | "my" | "landlord" | "
 
 const SECTION: [RegExp, NavKey][] = [
   [/^\/$/, "home"],
-  [/^\/(find|places|calc)(\/|$)/, "find"],
+  [/^\/(find|places|calc|count)(\/|$)/, "find"],
   [/^\/map$/, "map"],
   [/^\/cameras$/, "cameras"],
   [/^\/(my|measurements|order|t)(\/|$)/, "my"],

@@ -204,6 +204,31 @@
         "ownChecks": "Without delivery: it does not depend on passers-by",
         "ownPassers": "Everyone who walks past, not only guests"
       }
+    },
+    "count": {
+      "title": "Count passers-by",
+      "lead": "Stand at the door and tap the button. The phone splits the count into 15-minute slots.",
+      "running": "Counting",
+      "place": "Place",
+      "placePh": "Street and building",
+      "start": "Start counting",
+      "total": "People passed",
+      "time": "Time",
+      "one": "Person passed",
+      "undo": "Undo",
+      "finish": "Finish",
+      "rule1": "Pick a line on the pavement and count everyone who crosses it.",
+      "rule2": "Count for at least an hour in the morning, afternoon and evening, on a weekday and a weekend.",
+      "rule3": "Keep the screen open: time stops while it is closed.",
+      "noPlace": "No address",
+      "sum": "{n} passed, {h} an hour on average.",
+      "short": "{n} passed. An hourly average needs at least 15 minutes.",
+      "from": "From",
+      "people": "People",
+      "minutes": "Minutes counted",
+      "csv": "Download table",
+      "unsaved": "This phone is not saving the count. Keep the page open.",
+      "calcLink": "Count passers-by yourself"
     }
   }
 }

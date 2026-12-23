@@ -204,6 +204,31 @@
         "ownChecks": "Yetkazib berishsiz: u o‘tkinchilarga bog‘liq emas",
         "ownPassers": "Faqat mehmonlar emas, o‘tgan hamma"
       }
+    },
+    "count": {
+      "title": "O‘tkinchilarni sanash",
+      "lead": "Eshik oldida turib, tugmani bosing. Telefon hisobni 15 daqiqadan bo‘lib chiqadi.",
+      "running": "Sanayapmiz",
+      "place": "Joy",
+      "placePh": "Ko‘cha va uy",
+      "start": "Sanashni boshlash",
+      "total": "O‘tgan odamlar",
+      "time": "Vaqt",
+      "one": "Odam o‘tdi",
+      "undo": "Bekor qilish",
+      "finish": "Tugatish",
+      "rule1": "Yo‘lakda bitta chiziq tanlang va uni kesib o‘tgan hammani sanang.",
+      "rule2": "Ertalab, kunduzi va kechqurun kamida bir soatdan sanang, ish kuni va dam olish kunida.",
+      "rule3": "Ekranni yopmang: yopiq paytda vaqt hisoblanmaydi.",
+      "noPlace": "Manzilsiz",
+      "sum": "{n} kishi o‘tdi, soatiga o‘rtacha {h}.",
+      "short": "{n} kishi o‘tdi. Soatlik o‘rtacha uchun kamida 15 daqiqa kerak.",
+      "from": "Vaqt",
+      "people": "Odamlar",
+      "minutes": "Sanalgan daqiqa",
+      "csv": "Jadvalni yuklab olish",
+      "unsaved": "Telefon hisobni saqlamayapti. Sahifani yopmang.",
+      "calcLink": "O‘tkinchilarni o‘zingiz sanang"
     }
   }
 }
