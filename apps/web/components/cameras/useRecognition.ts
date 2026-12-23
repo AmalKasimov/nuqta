@@ -22,7 +22,7 @@ const STALL_MS = 20_000;
 const START_MS = 90_000;
 const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 /** Эти причины повтором не исправить. */
-const FINAL = ["denied", "insecure", "ended"];
+const FINAL = ["denied", "insecure", "ended", "gone"];
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
 
 const readLogs = () => {
@@ -141,9 +141,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         c.width = f.width;
         c.height = f.height;
         setRatio(f.width / f.height);
-        counter.current.reset(undefined, f.width / f.height);
-        passers.current.reset(undefined, f.width / f.height);
-        groups.current = new GroupFinder(f.width / f.height);
+        counter.current.resize(f.width / f.height);
+        passers.current.resize(f.width / f.height);
+        groups.current.resize(f.width / f.height);
       }
       // Запись отмотали назад: считаем заново, иначе одни и те же люди посчитаются дважды.
       if (f.t < last - 0.05) {

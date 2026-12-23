@@ -59,6 +59,13 @@ export class LineCounter {
     this.repeats = 0;
   }
 
+  /** Кадр сменил форму (повернули телефон, камера вернулась с другим размером): счёт остаётся, точки прежних кадров забываем. */
+  resize(ratio: number) {
+    this.ratio = ratio;
+    this.line = { a: this.at(this.raw.a), b: this.at(this.raw.b) };
+    this.seen.clear();
+  }
+
   update(tracks: Track[], t: number): Crossing[] {
     const out: Crossing[] = [];
     for (const [id, s] of this.seen) if (t - s.t > FORGET_S || t < s.t) this.seen.delete(id);

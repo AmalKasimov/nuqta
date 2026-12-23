@@ -154,6 +154,7 @@
         "busy": "Toʻrtta kamera ishlayapti. Bittasini yoping va qayta urinib koʻring.",
         "ended": "Translyatsiya tugadi.",
         "closed": "Kamera bilan aloqa uzildi.",
+        "gone": "Kamera xizmati qayta ishga tushdi va bu havolani unutdi. Uni yana qo‘shing.",
         "bad_url": "Bu havolaga oʻxshamaydi. U https:// yoki rtsp:// bilan boshlanadi",
         "no_host": "Bunday manzil topilmadi. Havolani tekshiring.",
         "private_host": "Bu ichki manzil, unga ulanib boʻlmaydi.",

@@ -158,6 +158,14 @@ describe("LineCounter", () => {
     expect(enter(door, [0.61, 0.595, 0.607, 0.592, 0.61])).toHaveLength(0);
     expect(walk(door, [0.2, 0.35, 0.5, 0.65, 0.8], 0.64, 2)).toHaveLength(0);
   });
+  it("a frame that changes shape keeps the count", () => {
+    const c = new LineCounter();
+    walk(c, [0.3, 0.4, 0.6, 0.7]);
+    c.resize(9 / 16);
+    expect(c.tally.person.in + c.tally.person.out).toBe(1);
+    walk(c, [0.1, 0.3, 0.7, 0.9], 0.6, 2);
+    expect(c.tally.person.in + c.tally.person.out).toBe(2);
+  });
   it("a new line starts from zero", () => {
     const c = new LineCounter();
     walk(c, [0.4, 0.6]);

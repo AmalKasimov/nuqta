@@ -154,6 +154,7 @@
         "busy": "Four cameras are already running. Close one and try again.",
         "ended": "The stream has ended.",
         "closed": "The connection to the camera was lost.",
+        "gone": "The camera service restarted and forgot this link. Add it again.",
         "bad_url": "This does not look like a link. It starts with https:// or rtsp://",
         "no_host": "Address not found. Check the link.",
         "private_host": "This is an internal address, it cannot be reached.",

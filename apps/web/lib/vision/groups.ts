@@ -35,6 +35,13 @@ export class GroupFinder {
     this.passes = { groups: 0, people: 0 };
   }
 
+  /** Кадр сменил форму: счёт остаётся, пути прежних кадров не сравнимы. */
+  resize(ratio: number) {
+    this.ratio = ratio;
+    this.paths.clear();
+    this.pairs.clear();
+  }
+
   /** Возвращает пары номеров, которые сейчас идут вместе. */
   update(tracks: Track[], crossed: Crossing[], t: number): [number, number][] {
     if (t < this.last) {
