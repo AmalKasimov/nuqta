@@ -94,6 +94,7 @@
       "how3Text": "Odam chiziqni kesib oʻtganda bittaga oshiradi. Chiziq yonida u yoq-bu yoqqa yurgan odam bir marta sanaladi.",
       "loading": "Tanib olish yuklanmoqda. Birinchi marta bir daqiqagacha",
       "connecting": "Kameraga ulanmoqda",
+      "reconnecting": "Kamera uzildi. Qayta ulanmoqdamiz, sanoq saqlangan",
       "live": "Hozir",
       "record": "Yozuv",
       "play": "Davom ettirish",

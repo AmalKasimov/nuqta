@@ -38,7 +38,7 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
             {r.phase.state === "loading" && (
               <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[15px] text-bg">
                 <Spinner />
-                {t(source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
+                {t(r.phase.again ? "platform.cam.reconnecting" : source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
               </div>
             )}
             {r.phase.state === "error" && (
@@ -115,7 +115,7 @@ function Counts({ r }: { r: Recognition }) {
         ariaLabel={t("platform.cam.where")}
         items={[{ value: "street", label: t("platform.cam.street") }, { value: "door", label: t("platform.cam.door") }]}
         value={door ? "door" : "street"}
-        onChange={(v) => r.setLine(v === "door" ? DOOR_LINE : DEFAULT_LINE)}
+        onChange={(v) => (v === "door") !== door && r.setLine(v === "door" ? DOOR_LINE : DEFAULT_LINE)}
         className="mb-4"
       />
       {door && <p className="mb-4 text-[14px] leading-snug text-ink-2">{t("platform.cam.doorHint")}</p>}

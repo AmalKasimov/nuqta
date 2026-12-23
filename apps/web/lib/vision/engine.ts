@@ -57,8 +57,16 @@ class Detector {
   }
   dispose() {
     this.worker.terminate();
+    for (const w of this.waiting.values()) w.fail(new Error("disposed"));
+    this.waiting.clear();
   }
 }
+/** Воркер сломался или завис: следующий запуск начнёт с нового. */
+function drop(d: Detector) {
+  if (shared === d) shared = null;
+  d.dispose();
+}
+const STUCK_MS = 10_000;
 let shared: Detector | null = null;
 let sharedQuality: Quality | null = null;
 function detector(quality: Quality): Detector {
@@ -69,10 +77,7 @@ function detector(quality: Quality): Detector {
   }
   const d = (shared ??= new Detector(quality));
   // Не загрузилось (нет сети) — следующая попытка начнёт с нового воркера.
-  d.ready.catch(() => {
-    if (shared === d) shared = null;
-    d.dispose();
-  });
+  d.ready.catch(() => drop(d));
   return d;
 }
 
@@ -83,20 +88,33 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   const hold = document.createElement("canvas");
   const ctx = hold.getContext("2d")!;
   const tracker = new Tracker();
+  // Камера может замереть (звонок, другая программа), а видео — остаться «готовым» со старым кадром.
+  // Поэтому у живой камеры обрабатываем только новые кадры: старый — это не «никто не прошёл».
+  let shown = 0;
+  const count = () => {
+    if (!alive) return;
+    shown++;
+    video.requestVideoFrameCallback(count);
+  };
+  if (live && "requestVideoFrameCallback" in video) video.requestVideoFrameCallback(count);
+  const frameNo = () => shown + (video.getVideoPlaybackQuality?.().totalVideoFrames ?? 0) || video.currentTime;
+  let running: { det: Detector; since: number } | null = null;
   (async () => {
     const det = detector(quality);
     const { provider, quality: real, input } = await det.ready;
     if (!alive) return;
     ev.onReady?.({ provider, quality: real });
-    let last = -1;
+    let last = -1, seen = -1;
     while (alive) {
       const t = live ? performance.now() / 1000 : video.currentTime;
-      if (video.readyState < 2 || !video.videoWidth || t === last) {
+      const no = live ? frameNo() : t;
+      if (video.readyState < 2 || !video.videoWidth || no === seen) {
         await pause(30);
         continue;
       }
       if (t < last) tracker.reset(); // перемотали назад
       last = t;
+      seen = no;
       const began = performance.now();
       const k = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
       const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
@@ -105,7 +123,13 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
         hold.height = h;
       }
       ctx.drawImage(video, 0, 0, w, h);
-      const r = await det.run(await createImageBitmap(hold));
+      const bitmap = await createImageBitmap(hold);
+      running = { det, since: performance.now() };
+      const r = await det.run(bitmap).catch((e: unknown) => {
+        drop(det);
+        throw e;
+      });
+      running = null;
       if (!alive) return;
       const dets = decode(r.data, r.n, w, h, input);
       tracker.ratio = w / h;
@@ -116,6 +140,7 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   return {
     stop() {
       alive = false;
+      if (running && performance.now() - running.since > STUCK_MS) drop(running.det);
     },
     setMinConf(v) {
       conf = v;

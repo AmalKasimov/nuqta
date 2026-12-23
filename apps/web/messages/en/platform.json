@@ -94,6 +94,7 @@
       "how3Text": "Adds one when a person crosses the line. Someone lingering by the line or walking back and forth is counted once.",
       "loading": "Loading recognition. The first time takes up to a minute",
       "connecting": "Connecting to the camera",
+      "reconnecting": "The camera dropped. Reconnecting, the count is saved",
       "live": "Live",
       "record": "Recording",
       "play": "Resume",

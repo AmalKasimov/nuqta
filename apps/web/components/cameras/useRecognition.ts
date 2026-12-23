@@ -12,10 +12,17 @@ import { cameraError, linkError, type Source } from "./source";
 
 /** passed — прохожие через вторую линию, только в режиме двери. */
 export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
-export type Phase = { state: "loading" } | { state: "on" } | { state: "error"; code: string };
+/** again — камера прервалась, подключаемся снова сами. */
+export type Phase = { state: "loading"; again?: boolean } | { state: "on" } | { state: "error"; code: string };
 const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
 const SAVE_MS = 10_000;
 const HOT_S = 0.6;
+/** Живая камера молчит дольше — перезапускаем: у двери за день некому нажать «Повторить». */
+const STALL_MS = 20_000;
+const START_MS = 90_000;
+const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
+/** Эти причины повтором не исправить. */
+const FINAL = ["denied", "insecure", "ended"];
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
 
 const readLogs = () => {
@@ -73,6 +80,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     }
   }, []);
   const from = useRef<number | null>(null);
+  /** worked — кадры уже шли; again — запуск продолжает прежний счёт; tries — неудачных запусков подряд. */
+  const run = useRef({ worked: false, again: false, tries: 0 });
   const live = useRef({ boxes, conf, t });
   live.current = { boxes, conf, t };
 
@@ -94,19 +103,37 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     let stream: MediaStream | null = null;
     let url: string | null = null;
     let colors: Palette | null = null;
-    let last = -Infinity, shownAt = 0, prevWall = 0, fps = 0, drawn = false, savedAt = Date.now();
+    let last = -Infinity, shownAt = 0, prevWall = 0, fps = 0, drawn = false, savedAt = Date.now(), failed = false, retryTimer = 0, frameAt = Date.now();
+    const began = Date.now();
     const hot = new Map<number, number>();
     const el = video.current!;
     const fail = (code: string) => {
-      if (!alive) return;
+      if (!alive || failed) return;
+      failed = true;
       engine.current?.stop();
-      setPhase({ state: "error", code });
+      saveLog();
+      if (!isLiveSource || !run.current.worked || FINAL.includes(code)) return setPhase({ state: "error", code });
+      setPhase({ state: "loading", again: true });
+      retryTimer = window.setTimeout(() => {
+        run.current.again = true;
+        setNonce((n) => n + 1);
+      }, RETRY_MS[Math.min(run.current.tries++, RETRY_MS.length - 1)]);
     };
-    setPhase({ state: "loading" });
-    groups.current = new GroupFinder();
-    reset();
+    if (run.current.again) {
+      // Та же камера после обрыва: счёт, линии и таблица продолжаются, перерыв в наблюдение не входит.
+      run.current.again = false;
+      setPhase({ state: "loading", again: true });
+    } else {
+      run.current = { worked: false, again: false, tries: 0 };
+      setPhase({ state: "loading" });
+      groups.current = new GroupFinder();
+      reset();
+    }
 
     const onFrame = (f: Frame) => {
+      if (failed) return;
+      frameAt = Date.now();
+      if (frameAt - began > 60_000) run.current.tries = 0;
       const c = canvas.current;
       const ctx = c?.getContext("2d");
       if (!c || !ctx) return;
@@ -150,6 +177,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       prevWall = wall;
       if (!drawn) {
         drawn = true;
+        run.current.worked = true;
         setPhase({ state: "on" });
       }
       if (crossed.length || wall - shownAt > UI_MS) {
@@ -158,6 +186,13 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         const { person: p, vehicle: v } = counter.current.tally;
         setStats({ tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
+    };
+
+    // Вернулись на вкладку или закончился звонок: видео само может не продолжиться.
+    const wake = () => {
+      if (!isLiveSource || document.hidden) return;
+      frameAt = Date.now();
+      if (source.kind === "device") void el.play().catch(() => undefined);
     };
 
     (async () => {
@@ -176,7 +211,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
           return fail(cameraError(e));
         }
         if (!alive) return stream.getTracks().forEach((x) => x.stop());
-        stream.getVideoTracks()[0]?.addEventListener("ended", () => fail("closed"));
+        const track = stream.getVideoTracks()[0];
+        track?.addEventListener("ended", () => fail("closed"));
+        track?.addEventListener("unmute", wake);
         el.srcObject = stream;
         const all = await navigator.mediaDevices.enumerateDevices().catch(() => []);
         if (!alive) return;
@@ -211,11 +248,19 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     };
     void awake();
     document.addEventListener("visibilitychange", awake);
+    document.addEventListener("visibilitychange", wake);
+    const watch = window.setInterval(() => {
+      if (!isLiveSource || document.hidden || !run.current.worked) return;
+      if (Date.now() - frameAt > (drawn ? STALL_MS : START_MS)) fail("closed");
+    }, 5_000);
     window.addEventListener("pagehide", saveLog);
 
     return () => {
       alive = false;
+      window.clearTimeout(retryTimer);
+      window.clearInterval(watch);
       document.removeEventListener("visibilitychange", awake);
+      document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pagehide", saveLog);
       void lock?.release();
       saveLog();
@@ -262,7 +307,10 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       reset(undefined, l);
     }, [reset]),
     reset: useCallback(() => reset(), [reset]),
-    retry: useCallback(() => setNonce((n) => n + 1), []),
+    retry: useCallback(() => {
+      run.current.again = run.current.worked;
+      setNonce((n) => n + 1);
+    }, []),
   };
 }
 export type Recognition = ReturnType<typeof useRecognition>;
