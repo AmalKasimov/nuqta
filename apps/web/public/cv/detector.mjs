@@ -13,7 +13,7 @@ const RUNTIME = {
   webgpu: { script: "ort.webgpu.min.mjs", file: "ort-wasm-simd-threaded.asyncify.wasm", bytes: 28747738 },
   wasm: { script: "ort.wasm.min.mjs", file: "ort-wasm-simd-threaded.wasm", bytes: 14848852 },
 };
-let W, H, area, canvas, ctx, input;
+let W, H, area, ctx, input;
 let ort, session, provider;
 
 /** Связь пропала: модель легче не поможет, об этом надо сказать, а не менять точность молча. */
@@ -90,19 +90,24 @@ function progress(total) {
   };
 }
 
+/** Форм входа за сеанс две-три (кадр, второй взгляд, поворот телефона): держим готовыми последние. */
+const forms = new Map();
 function resize(w, h) {
   if (w === W && h === H) return;
+  const key = `${w}x${h}`;
+  const form = forms.get(key) ?? { ctx: new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true }), input: new Float32Array(3 * w * h) };
+  forms.delete(key);
+  forms.set(key, form);
+  if (forms.size > 4) forms.delete(forms.keys().next().value);
   W = w;
   H = h;
-  canvas = new OffscreenCanvas(W, H);
-  ctx = canvas.getContext("2d", { willReadFrequently: true });
-  input = new Float32Array(3 * W * H);
+  ({ ctx, input } = form);
 }
 /**
  * Вход той же площади, но в форме кадра. Вертикальное видео телефона во входе 960×544 сжималось втрое, и лёгкая модель
  * видела 63% людей вместо 80% при той же работе (services/cv/README.md). Стороны кратны 32: так устроена сеть.
  */
-function shape(w, h) {
+function shape(w, h, area) {
   const ratio = Math.min(2, Math.max(0.5, w / h));
   const side = (x) => Math.max(32, Math.round(x / 32) * 32);
   return [side(Math.sqrt(area * ratio)), side(Math.sqrt(area / ratio))];
@@ -165,8 +170,9 @@ async function init(want) {
   return "fast";
 }
 
-async function run(bitmap) {
-  resize(...shape(bitmap.width, bitmap.height));
+async function run(bitmap, half) {
+  // half — вдвое меньше по каждой стороне: второй взгляд на сомнительную машину (lib/vision/hide.ts).
+  resize(...shape(bitmap.width, bitmap.height, half ? area / 4 : area));
   const k = Math.min(W / bitmap.width, H / bitmap.height);
   const w = bitmap.width * k, h = bitmap.height * k;
   ctx.fillStyle = "rgb(114,114,114)"; // tokens-ok: поля входа YOLO, не интерфейс
@@ -192,7 +198,7 @@ self.onmessage = async (e) => {
       self.postMessage({ type: "ready", provider, quality });
     } else {
       const t0 = performance.now();
-      const { data, n, input: used } = await run(e.data.bitmap);
+      const { data, n, input: used } = await run(e.data.bitmap, e.data.half);
       self.postMessage({ type: "result", id: e.data.id, data, n, input: used, ms: performance.now() - t0 }, [data.buffer]);
     }
   } catch (err) {
