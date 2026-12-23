@@ -17,7 +17,8 @@ const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
 export class Tracker {
   private tracks: State[] = [];
-  private next = 1;
+  /** Номера не повторяются и после перезапуска камеры: иначе нового человека примут за уже посчитанного. */
+  private static next = 1;
   private last = -Infinity;
   /** Пропорции кадра: без них шаг вбок кажется короче, чем такой же шаг вглубь. */
   ratio = 16 / 9;
@@ -36,7 +37,7 @@ export class Tracker {
     const strong = dets.filter((d) => d.conf >= sure);
     const left = this.match(free, strong, t, true);
     this.match(free, dets.filter((d) => d.conf < sure), t, false);
-    for (const d of left) this.tracks.push({ ...d, id: this.next++, vx: 0, vy: 0, seen: t, born: t, hits: 1 });
+    for (const d of left) this.tracks.push({ ...d, id: Tracker.next++, vx: 0, vy: 0, seen: t, born: t, hits: 1 });
     return this.tracks
       .filter((s) => s.seen === t && s.hits >= MIN_HITS && t - s.born >= MIN_AGE_S)
       .map(({ id, kind, conf, x, y, w, h }) => ({ id, kind, conf, x, y, w, h }));

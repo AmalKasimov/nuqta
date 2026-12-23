@@ -1,10 +1,13 @@
 "use client";
 // Просмотр источника: кадр с рамками слева, счёт и настройки справа (на телефоне — под кадром).
 import { useEffect, useRef, useState } from "react";
-import { Button, IconButton, Spinner, cx, useT } from "@nuqta/ui-kit";
+import { Button, IconButton, SegmentedControl, Spinner, cx, useLocale, useT } from "@nuqta/ui-kit";
 import { PauseIcon, PlayIcon } from "@/components/icons";
 import { LineChart } from "@/components/measure/LineChart";
 import { Panel } from "@/components/platform/Page";
+import { DEFAULT_LINE, DOOR_LINE } from "@/lib/vision/counter";
+import { lineDoubt } from "@/lib/vision/doubt";
+import { logCsv, logRows, type CamLog } from "@/lib/vision/log";
 import type { Group } from "@/lib/vision/types";
 import { CountLine } from "./CountLine";
 import { clock, flow, type Source } from "./source";
@@ -25,7 +28,8 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
           <div className="relative mx-auto" style={{ aspectRatio: r.ratio, maxWidth: `calc(max(340px, 100dvh - 300px) * ${r.ratio})` }}>
             <canvas ref={canvas} role="img" aria-label={t("platform.cam.stage")} className={cx("absolute inset-0 size-full transition-opacity duration-200", on ? "opacity-100" : "opacity-0")} />
             <video ref={video} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute left-0 top-0 size-px opacity-0" />
-            {on && <CountLine line={r.line} ratio={r.ratio} onChange={r.setLine} />}
+            {on && <CountLine line={r.line} ratio={r.ratio} label={t(r.line.door ? "platform.cam.doorIn" : "platform.cam.in")} onChange={r.setLine} />}
+            {on && r.line.door && <CountLine both line={r.passLine} ratio={r.ratio} label={t("platform.cam.passed")} onChange={r.setPassLine} />}
             {on && (
               <span className="pointer-events-none absolute left-3 top-3 inline-flex h-8 items-center gap-2 rounded-pill bg-surface px-3 text-[14px] font-medium">
                 <span aria-hidden="true" className={cx("size-2 rounded-full", isFile ? "bg-ink-3" : "bg-accent")} />
@@ -35,7 +39,7 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
             {r.phase.state === "loading" && (
               <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[15px] text-bg">
                 <Spinner />
-                {t(source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
+                {t(r.phase.again ? "platform.cam.reconnecting" : source.kind === "link" ? "platform.cam.connecting" : "platform.cam.loading")}
               </div>
             )}
             {r.phase.state === "error" && (
@@ -54,6 +58,7 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
       </div>
       <aside className="flex min-w-0 flex-col gap-4">
         <Counts r={r} />
+        {r.isLiveSource && r.logs.length > 0 && <Quarters r={r} />}
         <Flow r={r} isFile={isFile} />
         <Settings r={r} source={source} onDevice={onDevice} />
       </aside>
@@ -103,11 +108,21 @@ const DOT: Record<Group, string> = { person: "bg-accent", vehicle: "bg-vehicle" 
 
 function Counts({ r }: { r: Recognition }) {
   const t = useT();
-  const { tally, now, repeats, parties } = r.stats;
+  const { tally, passed, now, repeats, parties } = r.stats;
+  const door = !!r.line.door;
+  const doubt = door ? lineDoubt(tally, passed) : null;
   return (
     <Panel title={t("platform.cam.count")}>
+      <SegmentedControl
+        ariaLabel={t("platform.cam.where")}
+        items={[{ value: "street", label: t("platform.cam.street") }, { value: "door", label: t("platform.cam.door") }]}
+        value={door ? "door" : "street"}
+        onChange={(v) => (v === "door") !== door && r.setLine(v === "door" ? DOOR_LINE : DEFAULT_LINE)}
+        className="mb-4"
+      />
+      {door && <p className="mb-4 text-[14px] leading-snug text-ink-2">{t("platform.cam.doorHint")}</p>}
       <dl className="grid grid-cols-2 gap-4">
-        {(["person", "vehicle"] as const).map((g) => (
+        {(door ? (["person"] as const) : (["person", "vehicle"] as const)).map((g) => (
           <div key={g} data-count={g}>
             <dt className="flex items-center gap-2 text-[15px] text-ink-2">
               <span aria-hidden="true" className={cx("size-2.5 rounded-full", DOT[g])} />
@@ -115,18 +130,94 @@ function Counts({ r }: { r: Recognition }) {
             </dt>
             <dd>
               <span className="block text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{tally[g].in + tally[g].out}</span>
-              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.in")} {tally[g].in}</span>
-              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.out")} {tally[g].out}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorIn" : "platform.cam.in")} {tally[g].in}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorOut" : "platform.cam.out")} {tally[g].out}</span>
             </dd>
           </div>
         ))}
+        {door && (
+          <div data-count="passed">
+            <dt className="text-[15px] text-ink-2">{t("platform.cam.passed")}</dt>
+            <dd className="text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{passed}</dd>
+          </div>
+        )}
       </dl>
+      <div role="status">
+        {doubt && (
+          <div className="mt-4 rounded-xl bg-sunken p-3 text-[15px] leading-snug">
+            {t(`platform.cam.doubt.${doubt}`, { n: passed })}
+            {doubt === "reversed" && (
+              <button type="button" onClick={() => r.setLine({ ...r.line, a: r.line.b, b: r.line.a })} className="mt-1 block h-11 font-medium text-accent-ink">{t("platform.cam.doubt.flip")}</button>
+            )}
+          </div>
+        )}
+      </div>
       {parties.groups > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.parties", { n: parties.groups, m: parties.people })}</p>}
       {repeats > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.repeats", { n: repeats })}</p>}
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[15px]">
         <span className="tabular-nums">{t("platform.cam.now")}: <b className="font-medium">{now.person + now.vehicle}</b></span>
         <button type="button" onClick={r.reset} className="h-9 font-medium text-accent-ink">{t("platform.cam.reset")}</button>
       </div>
+    </Panel>
+  );
+}
+
+function download(log: CamLog) {
+  const url = URL.createObjectURL(new Blob([logCsv(log)], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `camera-${new Date(log.start).toISOString().slice(0, 16).replace(":", "-")}.csv`;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Таблица по 15 минут для сверки с ручным счётом. Прошлые счёты остаются, пока их не вытеснят новые. */
+function Quarters({ r }: { r: Recognition }) {
+  const t = useT();
+  const locale = useLocale();
+  // Первую минуту новый счёт ещё не таблица: показываем только прошлые.
+  const log = r.logs.find((x) => x.id === r.logId);
+  const older = r.logs.filter((x) => x.id !== r.logId);
+  const time = (ts: number) => new Date(ts).toLocaleTimeString(locale === "en" ? "en-GB" : "ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const day = (ts: number) => new Date(ts).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU", { day: "2-digit", month: "2-digit" });
+  return (
+    <Panel title={t("platform.cam.quarters")}>
+      {log ? <>
+      <table className="w-full text-[15px] tabular-nums">
+        <thead>
+          <tr className="text-[13px] text-ink-2">
+            <th className="pb-1 text-left font-normal">{t("platform.cam.from")}</th>
+            <th className="pb-1 text-right font-normal">{t("platform.cam.passed")}</th>
+            {log.door && <th className="pb-1 text-right font-normal">{t("platform.cam.doorIn")}</th>}
+            <th className="pb-1 text-right font-normal">{t("platform.cam.minutes")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {logRows(log).slice(-6).map((w) => (
+            <tr key={w.ts}>
+              <td className="py-2">{time(w.ts)}</td>
+              <td className="py-2 text-right">{w.people}</td>
+              {log.door && <td className="py-2 text-right">{w.entered}</td>}
+              <td className="py-2 text-right">{Math.round(w.minutes)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {r.unsaved && <p role="alert" className="mt-3 text-[14px] leading-snug text-danger">{t("platform.cam.unsaved")}</p>}
+      <Button variant="secondary" fullWidth className="mt-4" onClick={() => download(log)}>{t("platform.cam.csv")}</Button>
+      </> : <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.soon")}</p>}
+      {older.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-5 text-[15px] font-medium">{t("platform.cam.older")}</h3>
+          <ul className="flex flex-wrap gap-x-4 text-[15px]">
+            {older.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => download(x)} className="h-11 font-medium text-accent-ink">{day(x.start)}, {time(x.start)}</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Panel>
   );
 }
@@ -157,7 +248,7 @@ function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
           <li key={`${e.id}-${e.t}`} className="flex items-center gap-2.5 py-2">
             <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[e.group])} />
             <span className="min-w-0 flex-1">{t(e.group === "person" ? "platform.cam.kind.person" : "platform.cam.vehicles")} {e.id}</span>
-            <span className="text-ink-2">{t(`platform.cam.${e.dir}`)}</span>
+            <span className="text-ink-2">{t(r.line.door ? (e.dir === "in" ? "platform.cam.doorIn" : "platform.cam.doorOut") : `platform.cam.${e.dir}`)}</span>
             <span className="w-12 text-right tabular-nums text-ink-2">{at(e.t)}</span>
           </li>
         ))}

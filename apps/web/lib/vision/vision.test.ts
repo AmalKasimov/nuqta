@@ -143,6 +143,29 @@ describe("LineCounter", () => {
     const c = new LineCounter({ a: { x: 0.5, y: 0.1 }, b: { x: 0.5, y: 0.4 } });
     expect(walk(c, [0.4, 0.6], 0.8)).toHaveLength(0);
   });
+  // Порог двери: снаружи до линии 0,04 кадра, внутри видно ещё 0,06, рост человека 0,2 кадра.
+  const enter = (c: LineCounter, ys: number[], id = 1) => ys.flatMap((y, i) => c.update([track(id, 0.5, y)], i * 0.2));
+  it("a door line sees a short step inside that a street line misses", () => {
+    const line = { a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 } };
+    const steps = [0.64, 0.62, 0.59, 0.56, 0.54];
+    expect(enter(new LineCounter(line), steps)).toHaveLength(0);
+    const door = new LineCounter({ ...line, door: true });
+    expect(enter(door, steps).map((x) => x.dir)).toEqual(["in"]);
+    expect(enter(door, [...steps].reverse(), 2).map((x) => x.dir)).toEqual(["out"]);
+  });
+  it("a door line ignores jitter on the threshold and people walking along it", () => {
+    const door = new LineCounter({ a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true });
+    expect(enter(door, [0.61, 0.595, 0.607, 0.592, 0.61])).toHaveLength(0);
+    expect(walk(door, [0.2, 0.35, 0.5, 0.65, 0.8], 0.64, 2)).toHaveLength(0);
+  });
+  it("a frame that changes shape keeps the count", () => {
+    const c = new LineCounter();
+    walk(c, [0.3, 0.4, 0.6, 0.7]);
+    c.resize(9 / 16);
+    expect(c.tally.person.in + c.tally.person.out).toBe(1);
+    walk(c, [0.1, 0.3, 0.7, 0.9], 0.6, 2);
+    expect(c.tally.person.in + c.tally.person.out).toBe(2);
+  });
   it("a new line starts from zero", () => {
     const c = new LineCounter();
     walk(c, [0.4, 0.6]);

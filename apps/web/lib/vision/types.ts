@@ -8,7 +8,8 @@ export type Box = { x: number; y: number; w: number; h: number };
 export type Detection = Box & { kind: Kind; conf: number };
 export type Track = Detection & { id: number };
 export type Point = { x: number; y: number };
-export type Line = { a: Point; b: Point };
+/** door — линия на пороге: за ней человек сразу скрывается в помещении, полоса у линии уже (counter.ts). */
+export type Line = { a: Point; b: Point; door?: boolean };
 
 /** Один обработанный кадр: картинка и рамки сняты с одного момента, поэтому рамки не отстают от людей. */
 /** found — все найденные рамки, и ещё не подтверждённые: лица скрываем у всех сразу, а не только у треков. */

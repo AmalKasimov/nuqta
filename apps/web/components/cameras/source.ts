@@ -16,7 +16,7 @@ export function cameraError(e: unknown): string {
   return "other";
 }
 
-const KNOWN = ["no_stream", "busy", "ended", "closed", "bad_url", "no_host", "private_host", "too_many", "offline"];
+const KNOWN = ["no_stream", "busy", "ended", "closed", "bad_url", "no_host", "private_host", "too_many", "offline", "gone"];
 export const linkError = (code: string) => (KNOWN.includes(code) ? code : "other");
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

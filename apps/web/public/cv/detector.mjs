@@ -9,6 +9,49 @@ const MODELS = {
 let W, H, canvas, ctx, input;
 let ort, session, provider;
 
+/** Связь пропала: модель легче не поможет, об этом надо сказать, а не менять точность молча. */
+class NetError extends Error {}
+/** Обрываем не по общему времени, а когда столько не пришло ни байта: медленная сеть может честно качать минуты. */
+const SILENT_MS = 20_000;
+async function download(url) {
+  const stop = new AbortController();
+  let timer;
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(), SILENT_MS);
+  };
+  heard();
+  try {
+    const res = await fetch(url, { signal: stop.signal });
+    if (!res.ok) throw new Error(`model ${res.status}`);
+    const parts = [];
+    let size = 0;
+    for (const reader = res.body.getReader(); ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      heard();
+      parts.push(value);
+      size += value.length;
+    }
+    const all = new Uint8Array(size);
+    let at = 0;
+    for (const x of parts) {
+      all.set(x, at);
+      at += x.length;
+    }
+    return all;
+  } catch (e) {
+    if (e instanceof TypeError || stop.signal.aborted) throw new NetError("network");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+const load = (url) => download(url).catch((e) => {
+  if (e instanceof NetError) return download(url);
+  throw e;
+});
+
 async function open(kind, model) {
   ({ w: W, h: H } = model);
   canvas = new OffscreenCanvas(W, H);
@@ -17,7 +60,7 @@ async function open(kind, model) {
   ort = await import(kind === "webgpu" ? "/ort/ort.webgpu.min.mjs" : "/ort/ort.wasm.min.mjs");
   ort.env.wasm.wasmPaths = "/ort/";
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  const s = await ort.InferenceSession.create(`/models/${model.file}`, { executionProviders: [kind], graphOptimizationLevel: "all" });
+  const s = await ort.InferenceSession.create(await load(`/models/${model.file}`), { executionProviders: [kind], graphOptimizationLevel: "all" });
   // Прогрев: первый проход компилирует шейдеры; если видеокарта не справилась — узнаем здесь, а не на живом кадре.
   await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, H, W]) });
   return s;
@@ -45,7 +88,10 @@ async function init(want) {
         provider = "webgpu";
         if (quality === "fast" || (await speed()) <= SLOW_MS) return quality;
         await session.release();
-      } catch { /* не хватило памяти видеокарты — модель легче, затем процессор */ }
+      } catch (e) {
+        if (e instanceof NetError) throw e;
+        /* не хватило памяти видеокарты — модель легче, затем процессор */
+      }
     }
   }
   session = await open("wasm", MODELS.cpu);

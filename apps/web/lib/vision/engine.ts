@@ -27,12 +27,21 @@ class Detector {
   private worker = new Worker("/cv/detector.mjs", { type: "module" });
   private waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
   private next = 1;
+  private began = performance.now();
+  private loaded = false;
+  /** Загрузка модели висит без ошибки: ждать её дальше нет смысла. */
+  get hung() {
+    return !this.loaded && performance.now() - this.began > LOAD_MS;
+  }
   ready: Promise<Ready>;
   constructor(quality: Quality) {
     this.ready = new Promise((ok, fail) => {
       this.worker.onmessage = (e: MessageEvent) => {
         const m = e.data as { type: string; id?: number; message: string } & Ready & Reply;
-        if (m.type === "ready") return ok({ provider: m.provider, quality: m.quality, input: m.input });
+        if (m.type === "ready") {
+          this.loaded = true;
+          return ok({ provider: m.provider, quality: m.quality, input: m.input });
+        }
         const w = m.id === undefined ? undefined : this.waiting.get(m.id);
         if (m.id !== undefined) this.waiting.delete(m.id);
         if (m.type === "result") w?.ok(m);
@@ -57,8 +66,18 @@ class Detector {
   }
   dispose() {
     this.worker.terminate();
+    for (const w of this.waiting.values()) w.fail(new Error("disposed"));
+    this.waiting.clear();
   }
 }
+/** Воркер сломался или завис: следующий запуск начнёт с нового. */
+function drop(d: Detector) {
+  if (shared === d) shared = null;
+  d.dispose();
+}
+const STUCK_MS = 10_000;
+/** Меньше, чем ждёт запуск в useRecognition (90 с): к его повтору зависший воркер уже можно заменить. */
+const LOAD_MS = 80_000;
 let shared: Detector | null = null;
 let sharedQuality: Quality | null = null;
 function detector(quality: Quality): Detector {
@@ -69,10 +88,7 @@ function detector(quality: Quality): Detector {
   }
   const d = (shared ??= new Detector(quality));
   // Не загрузилось (нет сети) — следующая попытка начнёт с нового воркера.
-  d.ready.catch(() => {
-    if (shared === d) shared = null;
-    d.dispose();
-  });
+  d.ready.catch(() => drop(d));
   return d;
 }
 
@@ -83,20 +99,34 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   const hold = document.createElement("canvas");
   const ctx = hold.getContext("2d")!;
   const tracker = new Tracker();
+  // Камера может замереть (звонок, другая программа), а видео — остаться «готовым» со старым кадром.
+  // Поэтому у живой камеры обрабатываем только новые кадры: старый — это не «никто не прошёл».
+  let shown = 0;
+  const count = () => {
+    if (!alive) return;
+    shown++;
+    video.requestVideoFrameCallback(count);
+  };
+  if (live && "requestVideoFrameCallback" in video) video.requestVideoFrameCallback(count);
+  const frameNo = () => shown + (video.getVideoPlaybackQuality?.().totalVideoFrames ?? 0) || video.currentTime;
+  let running: { det: Detector; since: number } | null = null;
+  let used: Detector | null = null;
   (async () => {
-    const det = detector(quality);
+    const det = (used = detector(quality));
     const { provider, quality: real, input } = await det.ready;
     if (!alive) return;
     ev.onReady?.({ provider, quality: real });
-    let last = -1;
+    let last = -1, seen = -1;
     while (alive) {
       const t = live ? performance.now() / 1000 : video.currentTime;
-      if (video.readyState < 2 || !video.videoWidth || t === last) {
+      const no = live ? frameNo() : t;
+      if (video.readyState < 2 || !video.videoWidth || no === seen) {
         await pause(30);
         continue;
       }
       if (t < last) tracker.reset(); // перемотали назад
       last = t;
+      seen = no;
       const began = performance.now();
       const k = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
       const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
@@ -105,7 +135,13 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
         hold.height = h;
       }
       ctx.drawImage(video, 0, 0, w, h);
-      const r = await det.run(await createImageBitmap(hold));
+      const bitmap = await createImageBitmap(hold);
+      running = { det, since: performance.now() };
+      const r = await det.run(bitmap).catch((e: unknown) => {
+        drop(det);
+        throw e;
+      });
+      running = null;
       if (!alive) return;
       const dets = decode(r.data, r.n, w, h, input);
       tracker.ratio = w / h;
@@ -116,11 +152,24 @@ export function startLocal(video: HTMLVideoElement, live: boolean, minConf: numb
   return {
     stop() {
       alive = false;
+      if (running && performance.now() - running.since > STUCK_MS) drop(running.det);
+      else if (used?.hung) drop(used);
     },
     setMinConf(v) {
       conf = v;
     },
   };
+}
+
+/** false — только если сервис отвечает и такой камеры у него точно нет. */
+async function known(id: string): Promise<boolean> {
+  try {
+    const res = await fetch("/api/cv/sources", { signal: AbortSignal.timeout(5_000) });
+    const body = (await res.json()) as { enabled?: boolean; items?: { id: string }[] };
+    return !res.ok || !body.enabled || !body.items || body.items.some((x) => x.id === id);
+  } catch {
+    return true;
+  }
 }
 
 type Packet = { t: number; w: number; h: number; ms: number; dets: Detection[]; jpg: string };
@@ -156,7 +205,9 @@ export function startRemote(sourceId: string, minConf: number, ev: EngineEvents)
     if (alive) ev.onError((e as MessageEvent<string>).data);
   });
   es.onerror = () => {
-    if (es.readyState === EventSource.CLOSED && alive) ev.onError("closed");
+    if (es.readyState !== EventSource.CLOSED || !alive) return;
+    // Сервис перезапустился и забыл добавленную ссылку: сколько ни подключайся, её там нет.
+    void known(sourceId).then((yes) => alive && ev.onError(yes ? "closed" : "gone"));
   };
   return {
     stop() {

@@ -10,10 +10,16 @@ export const emptyTally = (): Tally => ({ person: { in: 0, out: 0 }, vehicle: { 
 
 /** Полоса по каждую сторону линии в долях роста объекта: у человека 0,3 роста ≈ полметра. */
 const BAND: Record<Group, number> = { person: 0.3, vehicle: 0.25 };
+/** На пороге места мало: за дверью видно шаг-другой, полоса 0,3 роста теряла 53 из 65 проходов (services/cv/README.md). */
+const DOOR_BAND = 0.1;
 const MIN_BAND = 0.012;
 /** Трекер помнит пропавшего 3 с, номер после этого не вернётся. */
 const FORGET_S = 10;
 export const DEFAULT_LINE: Line = { a: { x: 0.5, y: 0.08 }, b: { x: 0.5, y: 0.96 } };
+/** Порог двери, снятой снаружи: внутрь — вверх по кадру. */
+export const DOOR_LINE: Line = { a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true };
+/** Вторая линия в режиме двери: поперёк тротуара рядом с ней, считает прохожих за те же минуты. */
+export const PASS_LINE: Line = { a: { x: 0.25, y: 0.55 }, b: { x: 0.25, y: 0.95 } };
 
 const cross = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
 /** Расстояние до прямой со знаком: плюс — слева от a→b. */
@@ -38,6 +44,9 @@ export class LineCounter {
   constructor(line: Line = DEFAULT_LINE, private ratio = 16 / 9) {
     this.reset(line, ratio);
   }
+  get door() {
+    return !!this.raw.door;
+  }
   private at = (p: Point): Point => ({ x: p.x * this.ratio, y: p.y });
 
   /** Новая линия — счёт с нуля: старые проходы к ней не относятся. */
@@ -50,6 +59,13 @@ export class LineCounter {
     this.repeats = 0;
   }
 
+  /** Кадр сменил форму (повернули телефон, камера вернулась с другим размером): счёт остаётся, точки прежних кадров забываем. */
+  resize(ratio: number) {
+    this.ratio = ratio;
+    this.line = { a: this.at(this.raw.a), b: this.at(this.raw.b) };
+    this.seen.clear();
+  }
+
   update(tracks: Track[], t: number): Crossing[] {
     const out: Crossing[] = [];
     for (const [id, s] of this.seen) if (t - s.t > FORGET_S || t < s.t) this.seen.delete(id);
@@ -57,7 +73,7 @@ export class LineCounter {
       const group = groupOf(tr.kind);
       const p = this.at({ x: tr.x + tr.w / 2, y: tr.y + tr.h });
       const d = signedDistance(this.line, p);
-      const band = Math.max(MIN_BAND, BAND[group] * tr.h);
+      const band = Math.max(MIN_BAND, (this.raw.door && group === "person" ? DOOR_BAND : BAND[group]) * tr.h);
       const clear = Math.abs(d) >= band;
       const now = d > 0 ? 1 : -1;
       const s = this.seen.get(tr.id);
