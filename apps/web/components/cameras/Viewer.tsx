@@ -134,11 +134,11 @@ function Counts({ r }: { r: Recognition }) {
           <div key={g} data-count={g}>
             <dt className="flex items-center gap-2 text-[15px] text-ink-2">
               <span aria-hidden="true" className={cx("size-2.5 rounded-full", DOT[g])} />
-              {t(g === "person" ? "platform.cam.people" : "platform.cam.vehicles")}
+              {t(door ? "platform.cam.doorIn" : g === "person" ? "platform.cam.people" : "platform.cam.vehicles")}
             </dt>
             <dd>
-              <span className="block text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{tally[g].in + tally[g].out}</span>
-              <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorIn" : "platform.cam.in")} {tally[g].in}</span>
+              <span className="block text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{door ? tally[g].in : tally[g].in + tally[g].out}</span>
+              {!door && <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.in")} {tally[g].in}</span>}
               <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorOut" : "platform.cam.out")} {tally[g].out}</span>
             </dd>
           </div>

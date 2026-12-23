@@ -4,7 +4,7 @@
 import { iou } from "./decode";
 import { groupOf, type Box, type Detection, type Track } from "./types";
 
-type State = Track & { vx: number; vy: number; seen: number; born: number; hits: number };
+type State = Track & { vx: number; vy: number; seen: number; born: number; hits: number; spot: { x: number; y: number; t: number } };
 /** Сколько секунд помним пропавшего. */
 const KEEP_S = 3;
 /** Скорость пропавшего гасим: дальше этого времени он мог и остановиться. */
@@ -12,6 +12,14 @@ const COAST_S = 0.5;
 /** Новый трек показываем и считаем с третьего подтверждения и не раньше: одиночные ложные рамки отпадают. */
 const MIN_HITS = 3;
 const MIN_AGE_S = 0.2;
+/** Кто столько секунд не сходил с места, считается стоящим: манекен, плакат, продавец у входа. */
+const STILL_S = 2;
+/** Стоящий — это сдвиг центра не дальше такой доли роста. */
+const STILL_MOVE = 0.15;
+/** Стоящего ищем только рядом: иначе прохожий, заслонивший витрину, получает номер манекена. */
+const STILL_REACH = 0.25;
+/** И рамка должна совпасть с ним наполовину: крупный прохожий накрывает мелкую фигуру в витрине на 15–40%. */
+const STILL_OVER = 0.5;
 
 const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
@@ -37,7 +45,7 @@ export class Tracker {
     const strong = dets.filter((d) => d.conf >= sure);
     const left = this.match(free, strong, t, true);
     this.match(free, dets.filter((d) => d.conf < sure), t, false);
-    for (const d of left) this.tracks.push({ ...d, id: Tracker.next++, vx: 0, vy: 0, seen: t, born: t, hits: 1 });
+    for (const d of left) this.tracks.push({ ...d, id: Tracker.next++, vx: 0, vy: 0, seen: t, born: t, hits: 1, spot: { ...center(d), t } });
     return this.tracks
       .filter((s) => s.seen === t && s.hits >= MIN_HITS && t - s.born >= MIN_AGE_S)
       .map(({ id, kind, conf, x, y, w, h }) => ({ id, kind, conf, x, y, w, h }));
@@ -51,17 +59,18 @@ export class Tracker {
       const go = Math.min(gap, COAST_S);
       const guess = { x: s.x + s.vx * go, y: s.y + s.vy * go, w: s.w, h: s.h };
       const g = center(guess);
+      const still = s.seen - s.spot.t >= STILL_S;
       for (const d of dets) {
         if (groupOf(d.kind) !== groupOf(s.kind)) continue;
         const over = iou(guess, d);
-        if (over > (strong ? 0.15 : 0.35)) {
+        if (over > (still ? STILL_OVER : strong ? 0.15 : 0.35)) {
           pairs.push({ s, d, score: 1 + over });
           continue;
         }
         if (!strong) continue;
         const c = center(d);
         const size = d.h / s.h;
-        const reach = Math.max(s.h, d.h) * (0.5 + Math.min(gap, 1.5) * 0.5);
+        const reach = still ? s.h * STILL_REACH : Math.max(s.h, d.h) * (0.5 + Math.min(gap, 1.5) * 0.5);
         const dist = Math.hypot((g.x - c.x) * this.ratio, g.y - c.y);
         if (dist < reach && size > 0.6 && size < 1.7) pairs.push({ s, d, score: (1 - dist / reach) * (1 - gap / KEEP_S) });
       }
@@ -76,6 +85,7 @@ export class Tracker {
       const a = center(s), b = center(d);
       s.vx = 0.6 * s.vx + (0.4 * (b.x - a.x)) / dt;
       s.vy = 0.6 * s.vy + (0.4 * (b.y - a.y)) / dt;
+      if (Math.hypot((b.x - s.spot.x) * this.ratio, b.y - s.spot.y) > STILL_MOVE * s.h) s.spot = { ...b, t };
       Object.assign(s, d, { seen: t, hits: s.hits + 1 });
     }
     return dets.filter((d) => !used.has(d));

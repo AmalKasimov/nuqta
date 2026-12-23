@@ -102,6 +102,32 @@ describe("Tracker", () => {
     expect(ids.size).toBe(1);
     expect(shown).toBe(18);
   });
+  it("someone walking past a mannequin does not take over its id", () => {
+    const tr = new Tracker();
+    const dummy: Detection = { kind: "person", conf: 0.5, x: 0.55, y: 0.21, w: 0.05, h: 0.16 };
+    const at = (i: number): Detection => ({ kind: "person", conf: 0.9, x: 0.4 + (i - 30) * 0.02, y: 0.28, w: 0.09, h: 0.28 });
+    const dummies = new Set<number>(), walkers = new Set<number>();
+    for (let i = 0; i < 50; i++) {
+      const behind = i >= 35 && i < 42; // прохожий заслонил витрину
+      for (const x of tr.update([...(behind ? [] : [dummy]), ...(i >= 30 ? [at(i)] : [])], i * 0.15)) (x.h > 0.2 ? walkers : dummies).add(x.id);
+    }
+    expect(walkers.size).toBe(1);
+    expect(dummies.size).toBe(1);
+    expect([...walkers][0]).not.toBe([...dummies][0]);
+  });
+  it("someone who stood still and walks off keeps the id at 6 and at 3 frames a second", () => {
+    for (const dt of [1 / 6, 1 / 3]) {
+      const tr = new Tracker();
+      const ids = new Set<number>();
+      // Разгон за полсекунды до 0,7 роста в секунду — обычный шаг.
+      let x = 0.3;
+      for (let t = 0; t < 8; t += dt) {
+        if (t > 4) x += (Math.min(1, (t - 4) / 0.5) * 0.7 * 0.2 * dt) / (16 / 9);
+        for (const p of tr.update([person(x)], t)) ids.add(p.id);
+      }
+      expect(ids.size).toBe(1);
+    }
+  });
   it("a person hidden for two seconds comes back with the same id", () => {
     const tr = new Tracker();
     const ids = new Set<number>();
@@ -158,6 +184,14 @@ describe("LineCounter", () => {
     const door = new LineCounter({ ...line, door: true });
     expect(enter(door, steps).map((x) => x.dir)).toEqual(["in"]);
     expect(enter(door, [...steps].reverse(), 2).map((x) => x.dir)).toEqual(["out"]);
+  });
+  it("at a door the same person coming in and going out is one entry and one exit; pacing adds nothing", () => {
+    const door = new LineCounter({ a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true });
+    const pace = [0.64, 0.62, 0.59, 0.56, 0.54, 0.56, 0.59, 0.62, 0.64];
+    expect(enter(door, [...pace, ...pace]).map((x) => x.dir)).toEqual(["in", "out"]);
+    expect(door.repeats).toBe(2);
+    // Вышел и вернулся (продавец, курильщик) — это не новый вошедший.
+    expect(enter(door, [0.54, 0.56, 0.59, 0.62, 0.64, 0.62, 0.59, 0.56, 0.54], 2).map((x) => x.dir)).toEqual(["out"]);
   });
   it("a door line ignores jitter on the threshold and people walking along it", () => {
     const door = new LineCounter({ a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true });
