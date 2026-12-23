@@ -8,7 +8,7 @@ import { routes } from "@/lib/app/routes";
 import { parseNum } from "@/lib/calc/breakeven";
 import { diagnose, gap, type Outlet } from "@/lib/diagnose/diagnose";
 import { common, compare, readTables, spans, total, type Kind, type Table } from "@/lib/diagnose/tables";
-import { worth } from "@/lib/diagnose/worth";
+import { where, worth } from "@/lib/diagnose/worth";
 import { Page, Panel } from "./Page";
 
 const FIELDS = ["passers", "entered", "checks"] as const;
@@ -31,7 +31,9 @@ const toOutlet = (f: Form): Outlet => ({
 function Worth() {
   const t = useT();
   const [v, setV] = useState({ weak: "", other: "" });
+  const [seen, setSeen] = useState({ weak: "", other: "" });
   const answer = v.weak.trim() && v.other.trim() ? (worth(num(v.weak), num(v.other)) ?? "bad") : null;
+  const place = answer && answer !== "bad" && seen.weak.trim() && seen.other.trim() ? (where([num(v.weak), num(v.other)], [num(seen.weak), num(seen.other)]) ?? "bad") : null;
   return (
     <Panel title={t("platform.diagnose.worth.title")} className="mb-4 lg:mb-5">
       <p className="max-w-[60ch] text-[15px] leading-snug text-ink-2">{t("platform.diagnose.worth.lead")}</p>
@@ -41,6 +43,21 @@ function Worth() {
         ))}
       </div>
       <p aria-live="polite" data-testid="worth" className="mt-4 max-w-[60ch] text-[15px] font-medium leading-snug empty:hidden">{answer && t(`platform.diagnose.worth.${answer}`)}</p>
+      {(answer === "yes" || answer === "maybe") && (
+        <div className="mt-5 border-t border-line pt-5">
+          <h3 className="text-[16px] font-medium">{t("platform.diagnose.self.title")}</h3>
+          <p className="mt-1 max-w-[60ch] text-[15px] leading-snug text-ink-2">{t("platform.diagnose.self.lead")}</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:max-w-[640px]">
+            {(["weak", "other"] as const).map((k) => (
+              <Input key={k} label={t(`platform.diagnose.self.${k}`)} placeholder={k === "weak" ? "310" : "640"} inputMode="numeric" autoComplete="off" maxLength={9} value={seen[k]} onChange={(e) => setSeen({ ...seen, [k]: e.target.value })} />
+            ))}
+          </div>
+          <p aria-live="polite" data-testid="where" className="mt-4 max-w-[60ch] text-[15px] font-medium leading-snug empty:hidden">{place && t(place === "bad" ? "platform.diagnose.worth.bad" : `platform.diagnose.self.${place}`)}</p>
+          <Link href={routes.count()} className="mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium text-accent-ink">
+            {t("platform.count.calcLink")} <ArrowRightIcon width={17} height={17} />
+          </Link>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -168,7 +185,7 @@ export function DiagnoseScreen() {
             ) : (
               <>
                 <div data-testid="diagnosis" className={cx("rounded-row p-4", result.loss ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-ink")}>
-                  <p className="text-[17px] font-bold leading-snug">{result.unchecked ? t("platform.diagnose.v.unchecked") : t(`platform.diagnose.v.${result.loss ?? "none"}`)}</p>
+                  <p className="text-[17px] font-bold leading-snug">{result.unchecked ? t(`platform.diagnose.v.${result.buysLess ? "buysLess" : "unchecked"}`) : t(`platform.diagnose.v.${result.loss ?? "none"}`)}</p>
                   <p className="mt-2 text-[15px] leading-snug">{result.unchecked ? t("platform.diagnose.do.unchecked", { step: t(`platform.diagnose.s.${result.unchecked}`) }) : t(`platform.diagnose.do.${result.loss ?? "none"}`)}</p>
                   {size && <p data-testid="gap" className="mt-2 text-[15px] leading-snug">{t("platform.diagnose.gap", { now: formatInt(num(forms.weak.checks), locale), a: formatInt(size.from, locale), b: formatInt(size.to, locale) })}</p>}
                 </div>

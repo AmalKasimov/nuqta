@@ -296,7 +296,8 @@
         "entry": "People pass but do not come in",
         "purchase": "People come in but do not buy",
         "none": "No reliable difference",
-        "unchecked": "Too early for a verdict"
+        "unchecked": "Too early for a verdict",
+        "buysLess": "Enough people pass, but fewer of them buy"
       },
       "do": {
         "passers": "A new sign is unlikely to help. Discuss the rent and look at what delivery brings.",
@@ -305,7 +306,18 @@
         "none": "The difference may be chance. Count for a few more days, or compare the average receipt and costs.",
         "unchecked": "The step “{step}” seems to lag, but the camera may have missed some entrants. Mark at least 20 entrants by hand at each outlet over the same minutes."
       },
-      "note": "This shows where to look for the cause; it does not prove it. A few days reveal only a large difference. To see if a change helped, compare receipts for a month before and after."
+      "note": "This shows where to look for the cause; it does not prove it. A few days reveal only a large difference. To see if a change helped, compare receipts for a month before and after.",
+      "self": {
+        "title": "Check for yourself where the loss is",
+        "lead": "Count passers at both outlets during the same hours: 6 times for 15 minutes on a weekday and the same on a Saturday. Skip days with a holiday or a concert nearby.",
+        "weak": "Passers at the weak outlet",
+        "other": "Passers at the comparison outlet",
+        "street": "Few people seem to pass the weak outlet. Discuss rent and delivery, and do not spend on a sign yet.",
+        "inside": "Enough people seem to pass, but fewer of them buy. Next, find out whether they do not come in or leave without buying.",
+        "both": "Fewer people seem to pass, and fewer of them buy.",
+        "unclear": "The difference may be chance. A count this short gives no answer.",
+        "fewPeople": "Too few people. You need at least 100 passers at each outlet."
+      }
     }
   }
 }

@@ -296,7 +296,8 @@
         "entry": "Odamlar o‘tadi, lekin kirmaydi",
         "purchase": "Odamlar kiradi, lekin xarid qilmaydi",
         "none": "Ishonchli farq ko‘rinmayapti",
-        "unchecked": "Xulosa chiqarishga hali erta"
+        "unchecked": "Xulosa chiqarishga hali erta",
+        "buysLess": "Oʻtkinchilar yetarli, lekin kamroq xarid qilishadi"
       },
       "do": {
         "passers": "Yangi peshlavha yordam berishi qiyin. Ijarani muhokama qiling va yetkazib berish qancha berayotganini ko‘ring.",
@@ -305,7 +306,18 @@
         "none": "Farq tasodifiy bo‘lishi mumkin. Yana bir necha kun sanang yoki o‘rtacha chek va xarajatlarni solishtiring.",
         "unchecked": "Aftidan, «{step}» bosqichi orqada, lekin kamera kirganlarning bir qismini oʻtkazib yuborgan boʻlishi mumkin. Har bir nuqtada oʻsha daqiqalarda kamida 20 kirgan odamni qoʻlda belgilang."
       },
-      "note": "Hisob sababni qayerdan izlashni ko‘rsatadi, lekin uni isbotlamaydi. Bir necha kunda faqat katta farq ko‘rinadi. O‘zgarish yordam berganini bir oy oldingi va keyingi cheklardan bilib oling."
+      "note": "Hisob sababni qayerdan izlashni ko‘rsatadi, lekin uni isbotlamaydi. Bir necha kunda faqat katta farq ko‘rinadi. O‘zgarish yordam berganini bir oy oldingi va keyingi cheklardan bilib oling.",
+      "self": {
+        "title": "Yoʻqotish qayerdaligini oʻzingiz tekshiring",
+        "lead": "Ikkala nuqta yonidan oʻtganlarni bir xil soatlarda sanang: ish kuni 6 marta 15 daqiqadan va shanba kuni ham shuncha. Yaqinida bayram yoki konsert boʻlgan kunlarni olmang.",
+        "weak": "Zaif nuqta yonidan oʻtganlar",
+        "other": "Solishtiriladigan nuqta yonidan oʻtganlar",
+        "street": "Aftidan, zaif nuqta yonidan kam odam oʻtadi. Ijara va yetkazib berishni muhokama qiling, peshlavhaga hozircha pul sarflamang.",
+        "inside": "Aftidan, oʻtkinchilar yetarli, lekin kamroq xarid qilishadi. Endi ular kirmayaptimi yoki xaridsiz chiqib ketyaptimi, shuni bilish kerak.",
+        "both": "Aftidan, oʻtkinchilar ham kam, ular xaridni ham kamroq qilishadi.",
+        "unclear": "Farq tasodifiy boʻlishi mumkin. Bunday qisqa sanoq javob bermaydi.",
+        "fewPeople": "Odam kam. Har bir nuqta yonida kamida 100 oʻtkinchi kerak."
+      }
     }
   }
 }

@@ -17,7 +17,8 @@ export type StepResult = {
   behind: boolean;
 };
 /** unchecked — отстаёт вход или покупка, но вошедших по камере не сверили: это догадка, а не вывод. */
-export type Diagnosis = { steps: StepResult[]; loss: Step | null; unchecked: Step | null };
+/** buysLess — чеков на прохожего меньше: для этого вошедшие не нужны, поэтому верно и без сверки двери. */
+export type Diagnosis = { steps: StepResult[]; loss: Step | null; unchecked: Step | null; buysLess: boolean };
 export type Problem = "invalid" | "few" | "checkBoth" | "checkFew";
 
 /** Запас сверх чистой случайности: разные часы и дни, ошибка счёта. Допущение, подобранное на модели, не измерено в Ташкенте. */
@@ -72,7 +73,8 @@ export function diagnose(weak: Outlet, other: Outlet): Diagnosis | Problem {
   const worst = steps.filter((x) => x.behind).sort((a, b) => a.ratio - b.ratio)[0];
   // Камера теряет и вошедших, причём по-разному. Без сверки двери эта разница выглядит как потеря на входе или на кассе.
   const unchecked = weak.check && !doorOk && worst && worst.step !== "passers" ? worst.step : null;
-  return { steps, loss: unchecked ? null : (worst?.step ?? null), unchecked };
+  const buysLess = step("purchase", weak.checks, weak.passers, other.checks, other.passers, [1 / kw, 1 / ko], checked).behind;
+  return { steps, buysLess, loss: unchecked ? null : (worst?.step ?? null), unchecked };
 }
 
 /** Сколько чеков было бы за те же часы, если бы отстающий шаг был как у второй точки. Размер разрыва, а не прогноз. */

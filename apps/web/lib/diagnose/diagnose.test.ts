@@ -59,6 +59,12 @@ describe("outlet diagnosis", () => {
     expect(fixed.steps[1]!.ratio).toBeCloseTo(1, 6);
     expect(fixed.steps[2]!.ratio).toBeCloseTo(1, 6);
   });
+  it("receipts per passer do not depend on the door count", () => {
+    const check = { camera: 300, hand: 300 };
+    const d = diagnose({ ...o(3000, 75, 50), check }, { ...o(3000, 150, 100), check }) as Diagnosis;
+    expect([d.unchecked, d.buysLess]).toEqual(["entry", true]);
+    expect((diagnose({ ...o(3000, 180, 175), check }, { ...o(3000, 270, 175), check }) as Diagnosis).buysLess).toBe(false);
+  });
   it("few passers is a verdict even without a door check", () => {
     const check = { camera: 300, hand: 300 };
     expect(diagnose({ ...o(1000, 100, 65), check }, { ...o(2500, 250, 160), check })).toMatchObject({ loss: "passers", unchecked: null });
