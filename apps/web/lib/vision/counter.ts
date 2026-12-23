@@ -10,10 +10,14 @@ export const emptyTally = (): Tally => ({ person: { in: 0, out: 0 }, vehicle: { 
 
 /** Полоса по каждую сторону линии в долях роста объекта: у человека 0,3 роста ≈ полметра. */
 const BAND: Record<Group, number> = { person: 0.3, vehicle: 0.25 };
+/** На пороге места мало: за дверью видно шаг-другой, полоса 0,3 роста теряла 53 из 65 проходов (services/cv/README.md). */
+const DOOR_BAND = 0.1;
 const MIN_BAND = 0.012;
 /** Трекер помнит пропавшего 3 с, номер после этого не вернётся. */
 const FORGET_S = 10;
 export const DEFAULT_LINE: Line = { a: { x: 0.5, y: 0.08 }, b: { x: 0.5, y: 0.96 } };
+/** Порог двери, снятой снаружи: внутрь — вверх по кадру. */
+export const DOOR_LINE: Line = { a: { x: 0.35, y: 0.6 }, b: { x: 0.65, y: 0.6 }, door: true };
 
 const cross = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
 /** Расстояние до прямой со знаком: плюс — слева от a→b. */
@@ -57,7 +61,7 @@ export class LineCounter {
       const group = groupOf(tr.kind);
       const p = this.at({ x: tr.x + tr.w / 2, y: tr.y + tr.h });
       const d = signedDistance(this.line, p);
-      const band = Math.max(MIN_BAND, BAND[group] * tr.h);
+      const band = Math.max(MIN_BAND, (this.raw.door && group === "person" ? DOOR_BAND : BAND[group]) * tr.h);
       const clear = Math.abs(d) >= band;
       const now = d > 0 ? 1 : -1;
       const s = this.seen.get(tr.id);

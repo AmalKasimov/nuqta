@@ -1,10 +1,11 @@
 "use client";
 // Просмотр источника: кадр с рамками слева, счёт и настройки справа (на телефоне — под кадром).
 import { useEffect, useRef, useState } from "react";
-import { Button, IconButton, Spinner, cx, useT } from "@nuqta/ui-kit";
+import { Button, IconButton, SegmentedControl, Spinner, cx, useT } from "@nuqta/ui-kit";
 import { PauseIcon, PlayIcon } from "@/components/icons";
 import { LineChart } from "@/components/measure/LineChart";
 import { Panel } from "@/components/platform/Page";
+import { DEFAULT_LINE, DOOR_LINE } from "@/lib/vision/counter";
 import type { Group } from "@/lib/vision/types";
 import { CountLine } from "./CountLine";
 import { clock, flow, type Source } from "./source";
@@ -104,10 +105,19 @@ const DOT: Record<Group, string> = { person: "bg-accent", vehicle: "bg-vehicle" 
 function Counts({ r }: { r: Recognition }) {
   const t = useT();
   const { tally, now, repeats, parties } = r.stats;
+  const door = !!r.line.door;
   return (
     <Panel title={t("platform.cam.count")}>
+      <SegmentedControl
+        ariaLabel={t("platform.cam.where")}
+        items={[{ value: "street", label: t("platform.cam.street") }, { value: "door", label: t("platform.cam.door") }]}
+        value={door ? "door" : "street"}
+        onChange={(v) => r.setLine(v === "door" ? DOOR_LINE : DEFAULT_LINE)}
+        className="mb-4"
+      />
+      {door && <p className="mb-4 text-[14px] leading-snug text-ink-2">{t("platform.cam.doorHint")}</p>}
       <dl className="grid grid-cols-2 gap-4">
-        {(["person", "vehicle"] as const).map((g) => (
+        {(door ? (["person"] as const) : (["person", "vehicle"] as const)).map((g) => (
           <div key={g} data-count={g}>
             <dt className="flex items-center gap-2 text-[15px] text-ink-2">
               <span aria-hidden="true" className={cx("size-2.5 rounded-full", DOT[g])} />
@@ -115,8 +125,8 @@ function Counts({ r }: { r: Recognition }) {
             </dt>
             <dd>
               <span className="block text-[44px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums">{tally[g].in + tally[g].out}</span>
-              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.in")} {tally[g].in}</span>
-              <span className="block text-[14px] tabular-nums text-ink-2">{t("platform.cam.out")} {tally[g].out}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorIn" : "platform.cam.in")} {tally[g].in}</span>
+              <span className="block text-[14px] tabular-nums text-ink-2">{t(door ? "platform.cam.doorOut" : "platform.cam.out")} {tally[g].out}</span>
             </dd>
           </div>
         ))}
@@ -157,7 +167,7 @@ function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
           <li key={`${e.id}-${e.t}`} className="flex items-center gap-2.5 py-2">
             <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[e.group])} />
             <span className="min-w-0 flex-1">{t(e.group === "person" ? "platform.cam.kind.person" : "platform.cam.vehicles")} {e.id}</span>
-            <span className="text-ink-2">{t(`platform.cam.${e.dir}`)}</span>
+            <span className="text-ink-2">{t(r.line.door ? (e.dir === "in" ? "platform.cam.doorIn" : "platform.cam.doorOut") : `platform.cam.${e.dir}`)}</span>
             <span className="w-12 text-right tabular-nums text-ink-2">{at(e.t)}</span>
           </li>
         ))}

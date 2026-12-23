@@ -40,7 +40,7 @@ export function CountLine({ line, ratio, onChange }: { line: Line; ratio: number
         className="pointer-events-none absolute flex h-7 items-center gap-1 whitespace-nowrap rounded-pill bg-surface pl-2.5 pr-2 text-[13px] font-medium"
         style={{ left: pct((a.x + b.x) / 2), top: pct((a.y + b.y) / 2), transform: "translate(-50%, -50%)" }}
       >
-        {t("platform.cam.in")}
+        {t(line.door ? "platform.cam.doorIn" : "platform.cam.in")}
         <ArrowRightIcon width={15} height={15} style={{ transform: `rotate(${angle}deg)` }} />
       </span>
       {(["a", "b"] as const).map((end, i) => (

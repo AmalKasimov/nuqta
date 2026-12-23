@@ -24,6 +24,7 @@ ZONE_MIN_DWELL_S = 1.0  # заход в зону засчитывается по
 LINE_BAND_PX = 12.0  # гистерезис: пересечение — только когда точка ушла от линии дальше чем на 12 px (дрожание рамки — не проход)
 LINE_BAND_H = {"person": 0.3}  # и дальше 0,3 роста (≈ полметра): кто топчется у линии, никуда не прошёл
 LINE_BAND_H_VEHICLE = 0.25
+DOOR_BAND_PX, DOOR_BAND_H = 4.0, 0.1  # порог двери: за ним виден шаг-другой, полоса 0,3 роста теряла 53 из 65 проходов (README)
 VEHICLES = {"car", "bus", "moto", "truck", "bike"}
 CAR_MODELS = {"Spark", "Cobalt", "Nexia 3", "Damas", "Matiz", "Gentra", "Malibu", "Tracker"}
 
@@ -137,7 +138,10 @@ class Aggregator:
         for ln in self.lz.lines:
             # Проход = из-за полосы с одной стороны за полосу с другой. Вернулся или ходит туда-сюда — это тот же человек.
             length = ((ln.b[0] - ln.a[0]) ** 2 + (ln.b[1] - ln.a[1]) ** 2) ** 0.5 or 1.0
-            band = max(LINE_BAND_PX, LINE_BAND_H.get(tr.cls, LINE_BAND_H_VEHICLE) * o.h)
+            if ln.door and tr.cls == "person":
+                band = max(DOOR_BAND_PX, DOOR_BAND_H * o.h)
+            else:
+                band = max(LINE_BAND_PX, LINE_BAND_H.get(tr.cls, LINE_BAND_H_VEHICLE) * o.h)
             # Машина за кадр проскакивает полосу целиком и может пропасть сразу за линией: её засчитываем сразу.
             step = abs(side(ln.a, ln.b, o.pos) - side(ln.a, ln.b, tr.last_pos)) / length
             if abs(side(ln.a, ln.b, o.pos)) / length < band and not (tr.cls in VEHICLES and step >= band):
