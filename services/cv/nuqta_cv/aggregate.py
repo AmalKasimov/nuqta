@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from .config import LinesZones
+from .config import LinesZones, to_edge
 from .geometry import Point, crossing, in_polygon, side
 
 BUCKET_S = 900
@@ -90,6 +90,7 @@ def iso(ts: float) -> str:
 class Aggregator:
     def __init__(self, measurement_id: str, camera_id: str, lz: LinesZones, *, min_cell: int = MIN_CELL, bucket_s: int = BUCKET_S):
         self.measurement_id, self.camera_id, self.lz = measurement_id, camera_id, lz
+        self._lines = [to_edge(ln, lz.width, lz.height) for ln in lz.lines]
         self.min_cell, self.bucket_s = min_cell, bucket_s
         self.tables = Tables()
         self._bucket: int | None = None
@@ -135,7 +136,7 @@ class Aggregator:
         if o.age_band is not None and o.gender is not None and (tr.best_attr is None or o.attr_conf > tr.best_attr[2]):
             tr.best_attr = (o.age_band, o.gender, o.attr_conf)
 
-        for ln in self.lz.lines:
+        for ln in self._lines:
             # Проход = из-за полосы с одной стороны за полосу с другой. Вернулся или ходит туда-сюда — это тот же человек.
             length = ((ln.b[0] - ln.a[0]) ** 2 + (ln.b[1] - ln.a[1]) ** 2) ** 0.5 or 1.0
             if ln.door and tr.cls == "person":

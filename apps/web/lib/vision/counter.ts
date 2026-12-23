@@ -26,6 +26,14 @@ const cross = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.y - o.y) - (p.y
 export function signedDistance(l: Line, p: Point): number {
   return cross(l.a, l.b, p) / (Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y) || 1);
 }
+/** Конец у самого края кадра продлеваем за край: у близких людей ноги обрезаны кадром, и они прошли бы «под» линией. */
+const EDGE = 0.06;
+const BEYOND = 0.15;
+function toEdge(end: Point, other: Point): Point {
+  if (Math.min(end.x, end.y, 1 - end.x, 1 - end.y) > EDGE) return end;
+  const k = BEYOND / (Math.hypot(end.x - other.x, end.y - other.y) || 1);
+  return { x: end.x + (end.x - other.x) * k, y: end.y + (end.y - other.y) * k };
+}
 function segmentsMeet(l: Line, p: Point, q: Point): boolean {
   return cross(l.a, l.b, p) * cross(l.a, l.b, q) <= 0 && cross(p, q, l.a) * cross(p, q, l.b) <= 0;
 }
@@ -48,12 +56,13 @@ export class LineCounter {
     return !!this.raw.door;
   }
   private at = (p: Point): Point => ({ x: p.x * this.ratio, y: p.y });
+  private place = (l: Line): Line => ({ a: this.at(toEdge(l.a, l.b)), b: this.at(toEdge(l.b, l.a)) });
 
   /** Новая линия — счёт с нуля: старые проходы к ней не относятся. */
   reset(line: Line = this.raw, ratio = this.ratio) {
     this.ratio = ratio;
     this.raw = line;
-    this.line = { a: this.at(line.a), b: this.at(line.b) };
+    this.line = this.place(line);
     this.seen.clear();
     this.tally = emptyTally();
     this.repeats = 0;
@@ -62,7 +71,7 @@ export class LineCounter {
   /** Кадр сменил форму (повернули телефон, камера вернулась с другим размером): счёт остаётся, точки прежних кадров забываем. */
   resize(ratio: number) {
     this.ratio = ratio;
-    this.line = { a: this.at(this.raw.a), b: this.at(this.raw.b) };
+    this.line = this.place(this.raw);
     this.seen.clear();
   }
 
