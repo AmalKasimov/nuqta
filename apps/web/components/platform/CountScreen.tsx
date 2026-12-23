@@ -1,8 +1,11 @@
 "use client";
 // Ручной счёт у двери: одна большая кнопка. Всё хранится на устройстве, камера и геолокация не включаются.
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Button, Input, formatInt, useLocale, useT } from "@nuqta/ui-kit";
-import { TALLY_KEY, finish, mark, observedMs, parseTallies, people, perHour, resume, startTally, tick, toCsv, undo, upsert, windows, type Tally } from "@/lib/tally/tally";
+import { ArrowRightIcon } from "@/components/icons";
+import { routes } from "@/lib/app/routes";
+import { TALLY_KEY, enter, entered, finish, mark, observedMs, parseTallies, people, perHour, resume, startTally, tick, toCsv, undo, upsert, windows, type Tally } from "@/lib/tally/tally";
 import { Page, Panel } from "./Page";
 
 const load = () => {
@@ -74,6 +77,10 @@ export function CountScreen() {
     change((x, now) => mark(x, now, k));
     navigator.vibrate?.(12);
   };
+  const tapIn = () => {
+    change(enter);
+    navigator.vibrate?.(24);
+  };
   const download = (x: Tally) => {
     const url = URL.createObjectURL(new Blob([toCsv(x)], { type: "text/csv" }));
     const a = document.createElement("a");
@@ -92,19 +99,21 @@ export function CountScreen() {
             <p className="text-[15px] text-ink-2">
               {t("platform.count.total")}
               <span data-testid="tally-total" className="block text-[48px] font-medium leading-none tracking-[-0.02em] text-ink">{n(people(active))}</span>
+              {entered(active) > 0 && <span data-testid="tally-in" className="mt-1 block">{t("platform.count.inN", { n: n(entered(active)) })}</span>}
             </p>
             <p className="text-right text-[15px] tabular-nums text-ink-2">{t("platform.count.time")}<span className="block text-[22px] font-medium text-ink">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}</span></p>
           </div>
           <button type="button" onClick={() => tap(1)} className="h-[34dvh] min-h-[200px] touch-manipulation select-none rounded-card bg-accent text-[30px] font-medium text-on-accent transition-colors duration-150 active:bg-accent-press">
             {t("platform.count.one")}
           </button>
+          <Button variant="dark" size="lg" fullWidth className="touch-manipulation" onClick={tapIn}>{t("platform.count.in")}</Button>
           <div className="grid grid-cols-3 gap-3">
             <Button variant="secondary" size="lg" className="touch-manipulation" onClick={() => tap(2)}>+2</Button>
             <Button variant="secondary" size="lg" className="touch-manipulation" onClick={() => tap(3)}>+3</Button>
             <Button variant="ghost" size="lg" className="touch-manipulation" disabled={!active.marks.length} onClick={() => change(undo)}>{t("platform.count.undo")}</Button>
           </div>
           {unsaved && <p role="alert" className="text-[15px] text-danger">{t("platform.count.unsaved")}</p>}
-          <Button variant="dark" size="lg" fullWidth className="mt-3" onClick={() => change(finish)}>{t("platform.count.finish")}</Button>
+          <Button variant="secondary" size="lg" fullWidth className="mt-3" onClick={() => change(finish)}>{t("platform.count.finish")}</Button>
         </div>
       </Page>
     );
@@ -117,15 +126,18 @@ export function CountScreen() {
           <Input label={t("platform.count.place")} placeholder={t("platform.count.placePh")} maxLength={120} autoComplete="off" value={place} onChange={(e) => setPlace(e.target.value)} />
           <Button size="lg" fullWidth className="mt-4" onClick={() => commit(startTally(crypto.randomUUID(), place, Date.now()))}>{t("platform.count.start")}</Button>
           <ul className="mt-5 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug text-ink-2">
-            {["rule1", "rule2", "rule3"].map((k) => <li key={k}>{t(`platform.count.${k}`)}</li>)}
+            {["rule1", "rule4", "rule2", "rule3"].map((k) => <li key={k}>{t(`platform.count.${k}`)}</li>)}
           </ul>
+          <Link href={routes.diagnose()} className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-medium text-accent-ink">
+            {t("platform.diagnose.link")} <ArrowRightIcon width={17} height={17} />
+          </Link>
         </Panel>
         <div className="flex min-w-0 flex-col gap-4">
           {list.map((x) => {
             const pace = perHour(x);
             return (
               <Panel key={x.id} title={x.place || t("platform.count.noPlace")}>
-                <p className="text-[15px] leading-snug text-ink-2">{new Date(x.seen[0]![0]).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}. {pace === null ? t("platform.count.short", { n: n(people(x)) }) : t("platform.count.sum", { n: n(people(x)), h: n(pace) })}</p>
+                <p className="text-[15px] leading-snug text-ink-2">{new Date(x.seen[0]![0]).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}. {pace === null ? t("platform.count.short", { n: n(people(x)) }) : t("platform.count.sum", { n: n(people(x)), h: n(pace) })}{entered(x) > 0 && ` ${t("platform.count.inN", { n: n(entered(x)) })}.`}</p>
                 <table className="mt-3 w-full text-[15px]">
                   <thead><tr className="text-left text-[13px] text-ink-2"><th className="pb-1 font-normal">{t("platform.count.from")}</th><th className="pb-1 text-right font-normal">{t("platform.count.people")}</th><th className="pb-1 text-right font-normal">{t("platform.count.minutes")}</th></tr></thead>
                   <tbody className="divide-y divide-line tabular-nums">

@@ -228,7 +228,49 @@
       "minutes": "Minutes counted",
       "csv": "Download table",
       "unsaved": "This phone is not saving the count. Keep the page open.",
-      "calcLink": "Count passers-by yourself"
+      "calcLink": "Count passers-by yourself",
+      "in": "Came in",
+      "inN": "Came in: {n}",
+      "rule4": "If someone goes into the outlet, tap “Came in”. They count as a passer-by too."
+    },
+    "diagnose": {
+      "title": "Where the outlet loses customers",
+      "lead": "Compare the weak outlet with another one of yours. See the step where it lags.",
+      "link": "Compare two outlets",
+      "weak": "Weak outlet",
+      "other": "Outlet to compare with",
+      "weakShort": "Weak",
+      "otherShort": "Other",
+      "f": {
+        "passers": "Passed by",
+        "entered": "Came in",
+        "checks": "Receipts without delivery"
+      },
+      "rule1": "Count both outlets on the same days and hours.",
+      "rule2": "Leave staff and couriers out of those who came in.",
+      "rule3": "Take receipts only for the hours when you counted people.",
+      "wait": "Fill in the numbers for both outlets.",
+      "invalid": "Check the numbers: no more people came in than passed, and no more receipts than people who came in.",
+      "few": "Not enough data. Each outlet needs at least 20 people who came in and 5 receipts.",
+      "step": "Step",
+      "s": {
+        "passers": "Passed by",
+        "entry": "Came in, of those passing",
+        "purchase": "Bought, of those who came in"
+      },
+      "v": {
+        "passers": "Few people pass by",
+        "entry": "People pass but do not come in",
+        "purchase": "People come in but do not buy",
+        "none": "No reliable difference"
+      },
+      "do": {
+        "passers": "A new sign is unlikely to help. Discuss the rent and look at what delivery brings.",
+        "entry": "Start with the sign, the window and the entrance.",
+        "purchase": "Check the queue, menu, prices and stock.",
+        "none": "The difference may be chance. Count for a few more days, or compare the average receipt and costs."
+      },
+      "note": "This shows where to look for the cause; it does not prove it. A few days reveal only a large difference. To see if a change helped, compare receipts for a month before and after."
     }
   }
 }

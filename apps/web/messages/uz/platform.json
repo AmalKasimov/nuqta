@@ -228,7 +228,49 @@
       "minutes": "Sanalgan daqiqa",
       "csv": "Jadvalni yuklab olish",
       "unsaved": "Telefon hisobni saqlamayapti. Sahifani yopmang.",
-      "calcLink": "O‘tkinchilarni o‘zingiz sanang"
+      "calcLink": "O‘tkinchilarni o‘zingiz sanang",
+      "in": "Ichkariga kirdi",
+      "inN": "Kirdi: {n}",
+      "rule4": "Odam nuqtaga kirsa, «Ichkariga kirdi» tugmasini bosing. U o‘tkinchi sifatida ham sanaladi."
+    },
+    "diagnose": {
+      "title": "Nuqta xaridorni qayerda yo‘qotyapti",
+      "lead": "Sust nuqtani boshqa nuqtangiz bilan solishtiring. Qaysi bosqichda orqada qolayotgani ko‘rinadi.",
+      "link": "Ikki nuqtani solishtirish",
+      "weak": "Sust nuqta",
+      "other": "Solishtirish uchun nuqta",
+      "weakShort": "Sust",
+      "otherShort": "Ikkinchi",
+      "f": {
+        "passers": "Yonidan o‘tdi",
+        "entered": "Kirdi",
+        "checks": "Yetkazib berishsiz cheklar"
+      },
+      "rule1": "Ikkala nuqtani bir xil kun va soatlarda sanang.",
+      "rule2": "Xodim va kuryerlarni kirganlarga qo‘shmang.",
+      "rule3": "Cheklarni faqat odam sanagan soatlaringiz uchun oling.",
+      "wait": "Ikkala nuqtaning sonlarini kiriting.",
+      "invalid": "Sonlarni tekshiring: kirganlar o‘tganlardan, cheklar esa kirganlardan ko‘p bo‘lmaydi.",
+      "few": "Ma’lumot kam. Har bir nuqtada kamida 20 kishi kirgan va 5 chek bo‘lishi kerak.",
+      "step": "Bosqich",
+      "s": {
+        "passers": "Yonidan o‘tdi",
+        "entry": "O‘tganlardan kirdi",
+        "purchase": "Kirganlardan xarid qildi"
+      },
+      "v": {
+        "passers": "Yonidan kam odam o‘tadi",
+        "entry": "Odamlar o‘tadi, lekin kirmaydi",
+        "purchase": "Odamlar kiradi, lekin xarid qilmaydi",
+        "none": "Ishonchli farq ko‘rinmayapti"
+      },
+      "do": {
+        "passers": "Yangi peshlavha yordam berishi qiyin. Ijarani muhokama qiling va yetkazib berish qancha berayotganini ko‘ring.",
+        "entry": "Peshlavha, vitrina va kirish joyidan boshlang.",
+        "purchase": "Navbat, menyu, narx va mahsulot borligini tekshiring.",
+        "none": "Farq tasodifiy bo‘lishi mumkin. Yana bir necha kun sanang yoki o‘rtacha chek va xarajatlarni solishtiring."
+      },
+      "note": "Hisob sababni qayerdan izlashni ko‘rsatadi, lekin uni isbotlamaydi. Bir necha kunda faqat katta farq ko‘rinadi. O‘zgarish yordam berganini bir oy oldingi va keyingi cheklardan bilib oling."
     }
   }
 }

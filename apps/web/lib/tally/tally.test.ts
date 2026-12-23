@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finish, mark, observedMs, parseTallies, people, perHour, resume, startTally, tick, toCsv, undo, upsert, windows, type Tally } from "./tally";
+import { enter, entered, finish, mark, observedMs, parseTallies, people, perHour, resume, startTally, tick, toCsv, undo, upsert, windows, type Tally } from "./tally";
 
 const at = (hhmmss: string) => Date.parse(`2027-01-15T${hhmmss}Z`);
 const run = (from: string, to: string, marks: [string, number][] = []): Tally =>
@@ -8,7 +8,7 @@ const run = (from: string, to: string, marks: [string, number][] = []): Tally =>
 describe("manual tally", () => {
   it("puts people on the camera's quarter-hour grid", () => {
     const t = run("13:10:00", "13:40:00", [["13:14:59", 1], ["13:15:00", 2], ["13:29:59", 3], ["13:30:00", 4]]);
-    expect(windows(t)).toEqual([
+    expect(windows(t).map(({ entered: _, ...w }) => w)).toEqual([
       { ts: "2027-01-15T13:00:00.000Z", people: 1, minutes: 5 },
       { ts: "2027-01-15T13:15:00.000Z", people: 5, minutes: 15 },
       { ts: "2027-01-15T13:30:00.000Z", people: 4, minutes: 10 },
@@ -35,6 +35,15 @@ describe("manual tally", () => {
   });
   it("exports rows the camera file can be joined to", () => {
     expect(toCsv(run("13:00:00", "13:15:00", [["13:01:00", 2]]))).toBe("ts_15m,people,minutes_observed\n2027-01-15T13:00:00.000Z,2,15\n");
+  });
+  it("a person who came in counts as both passed and entered, undo reverts both", () => {
+    let t = enter(mark(startTally("a", "x", at("13:00:00")), at("13:01:00"), 2), at("13:02:00"));
+    expect([people(t), entered(t)]).toEqual([3, 1]);
+    expect(toCsv(finish(t, at("13:15:00")))).toBe("ts_15m,people,minutes_observed,entered\n2027-01-15T13:00:00.000Z,3,15,1\n");
+    t = undo(t);
+    expect([people(t), entered(t)]).toEqual([2, 0]);
+    t = undo(mark(enter(t, at("13:03:00")), at("13:04:00"), 1));
+    expect([people(t), entered(t)]).toEqual([3, 1]);
   });
   it("storage: keeps the newest, drops broken records", () => {
     const a = run("13:00:00", "13:15:00");
