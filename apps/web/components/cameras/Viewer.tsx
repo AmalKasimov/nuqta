@@ -6,6 +6,7 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 import { LineChart } from "@/components/measure/LineChart";
 import { Panel } from "@/components/platform/Page";
 import { DEFAULT_LINE, DOOR_LINE } from "@/lib/vision/counter";
+import { lineDoubt } from "@/lib/vision/doubt";
 import { logCsv, logRows, type CamLog } from "@/lib/vision/log";
 import type { Group } from "@/lib/vision/types";
 import { CountLine } from "./CountLine";
@@ -109,6 +110,7 @@ function Counts({ r }: { r: Recognition }) {
   const t = useT();
   const { tally, passed, now, repeats, parties } = r.stats;
   const door = !!r.line.door;
+  const doubt = door ? lineDoubt(tally, passed) : null;
   return (
     <Panel title={t("platform.cam.count")}>
       <SegmentedControl
@@ -140,6 +142,16 @@ function Counts({ r }: { r: Recognition }) {
           </div>
         )}
       </dl>
+      <div role="status">
+        {doubt && (
+          <div className="mt-4 rounded-xl bg-sunken p-3 text-[15px] leading-snug">
+            {t(`platform.cam.doubt.${doubt}`, { n: passed })}
+            {doubt === "reversed" && (
+              <button type="button" onClick={() => r.setLine({ ...r.line, a: r.line.b, b: r.line.a })} className="mt-1 block h-11 font-medium text-accent-ink">{t("platform.cam.doubt.flip")}</button>
+            )}
+          </div>
+        )}
+      </div>
       {parties.groups > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.parties", { n: parties.groups, m: parties.people })}</p>}
       {repeats > 0 && <p className="mt-3 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.repeats", { n: repeats })}</p>}
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[15px]">

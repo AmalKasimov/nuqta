@@ -115,6 +115,12 @@
       "doorIn": "Entered",
       "doorOut": "Left",
       "doorHint": "Put one line on the threshold with the arrow pointing inside. Put the other across the pavement next to the door. Check the count by hand: the camera does not see everyone.",
+      "doubt": {
+        "noDoor": "{n} people passed by and nobody used the door. If people did go in, the line is not on the threshold: move it.",
+        "reversed": "Everyone is leaving and nobody enters. The arrow probably points outside.",
+        "noPassers": "People use the door but nobody passes by. Put the second line across the pavement.",
+        "flip": "Turn the arrow around"
+      },
       "passed": "Passed by",
       "quarters": "Every 15 minutes",
       "soon": "The table appears after a minute of counting.",

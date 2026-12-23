@@ -115,6 +115,12 @@
       "doorIn": "Kirdi",
       "doorOut": "Chiqdi",
       "doorHint": "Bir chiziqni ostonaga qoʻying, strelka ichkariga qarasin. Ikkinchisini eshik yonidagi yoʻlakka koʻndalang qoʻying. Hisobni qoʻlda solishtiring: kamera hammani koʻrmaydi.",
+      "doubt": {
+        "noDoor": "Yonidan {n} kishi oʻtdi, eshikdan esa hech kim. Agar odamlar kirgan boʻlsa, chiziq ostonada emas: uni suring.",
+        "reversed": "Hamma chiqyapti, hech kim kirmayapti. Strelka tashqariga qaragan boʻlishi mumkin.",
+        "noPassers": "Eshikdan odamlar oʻtyapti, yonidan esa hech kim. Ikkinchi chiziqni yoʻlakka koʻndalang qoʻying.",
+        "flip": "Strelkani aylantirish"
+      },
       "passed": "Yonidan oʻtdi",
       "quarters": "Har 15 daqiqada",
       "soon": "Jadval bir daqiqa sanagandan keyin chiqadi.",
