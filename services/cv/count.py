@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nuqta_cv.aggregate import Aggregator, Tables  # noqa: E402
 from nuqta_cv.config import load_lines_zones  # noqa: E402
 from nuqta_cv.output import write_csv, write_json  # noqa: E402
+from nuqta_cv.sync import Sync  # noqa: E402
 
 
 def _fmt(counts: dict[tuple[str, str, str], int]) -> str:
@@ -96,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--vid-stride", type=int, default=1, help="обрабатывать каждый N-й кадр")
     p.add_argument("--imgsz", type=int, default=960, help="размер входа YOLO (больше — лучше видит мелких людей, медленнее)")
     p.add_argument("--log-every", type=float, default=30, help="лог счётчиков в консоль каждые N секунд (для --stream)")
+    p.add_argument("--sync", metavar="URL", help="адрес сайта Nuqta: окна уходят в замер по мере готовности (ключ — --token или NUQTA_CAMERA_TOKEN)")
+    p.add_argument("--token", default=os.environ.get("NUQTA_CAMERA_TOKEN"), help="ключ камеры со страницы замера")
     p.add_argument("--no-view-guard", action="store_true", help="не проверять ракурс (по умолчанию кадры с другим ракурсом не считаются)")
     p.add_argument("--synthetic", action="store_true", help="демо-профиль без видео, demo: true")
     p.add_argument("--synthetic-minutes", type=int, default=60)
@@ -103,6 +106,9 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     out = Path(args.out_dir)
+    if args.sync and not args.token:
+        p.error("--sync: нужен ключ камеры, --token или NUQTA_CAMERA_TOKEN")
+    sync = Sync(args.sync, args.measurement, args.token, args.camera_id, out / "outbox") if args.sync else None
 
     def save(tables: Tables, meta: dict) -> list[Path]:
         written = []
@@ -110,10 +116,15 @@ def main(argv: list[str] | None = None) -> int:
             written.append(write_json(out / f"{args.measurement}.json", tables, meta))
         if args.format in ("csv", "both"):
             written += write_csv(out / args.measurement, tables)
+        if sync:
+            sync.add(tables, demo=meta["demo"])
         return written
 
     tables, meta = run(args, on_window=save)
     written = save(tables, meta)
+    if sync:
+        left = sync.close()
+        print(f"отправлено окон: {sync.sent}" + (f", ждут связи: {left} (уйдут при следующем запуске)" if left else ""), flush=True)
     print(f"demo={meta['demo']} windows={len(tables.measurement_quality_15m)} -> " + ", ".join(str(w) for w in written))
     return 0
 

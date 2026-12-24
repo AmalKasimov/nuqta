@@ -34,14 +34,14 @@ describe("геокодер: ориентир в грязной фразе", () =
       const q = new URL(url).searchParams.get("q")!;
       qs.push(q);
       // как отвечает настоящий Nominatim: кириллицу не знает, район в address.district
-      const rows = q === "Oybek metrosi"
-        ? [{ display_name: "Oybek metrosi, Shahrisabz ko'chasi, Mirobod Tumani, Toshkent", lat: "41.299", lon: "69.274", address: { district: "Mirobod Tumani" } }]
+      const rows = q === "Askiya bozori"
+        ? [{ display_name: "Askiya bozori, Shahrisabz ko'chasi, Mirobod Tumani, Toshkent", lat: "41.299", lon: "69.274", address: { district: "Mirobod Tumani" } }]
         : [];
       return new Response(JSON.stringify(rows));
     }) as typeof fetch;
     const geo = streetGeocoder({ fetchFn, streets: () => [], houses: () => ({}) });
-    const hit = await geo("в районе метро ойбек");
-    expect(qs).toEqual(["в районе метро ойбек", "Oybek metrosi"]);
+    const hit = await geo("в районе рынка аския");
+    expect(qs).toEqual(["в районе рынка аския", "Askiya bozori"]);
     expect(hit?.district).toBe("Mirobod Tumani");
   });
 

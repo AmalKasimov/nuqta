@@ -6,10 +6,10 @@
 export type StreetRow = [name: string, lat: number, lon: number, aliases: string[], oldNames?: string[]];
 /** Вид улицы: основная, проезд (o'tish, проезд, yo'li), тупик (berk, тупик). Одно имя часто у всех трёх. */
 export type StreetKind = "main" | "pass" | "dead";
-type Key = { core: string; lane: number | null; kind: StreetKind; old: boolean };
+type Key = { core: string; lane: number | null; kind: StreetKind; avenue: boolean; old: boolean };
 /** cyr — кириллическое название из OSM (name:ru), если есть: подсказки русскому интерфейсу. */
-export type Street = { name: string; lat: number; lon: number; keys: Key[]; cyr?: string };
-export type ParsedAddress = { street: string; core: string; lane: number | null; kind: StreetKind; house: string | null };
+export type Street = { name: string; lat: number; lon: number; keys: Key[]; cyr?: string; /** За границей районов Ташкента (область): уступает одноимённой городской. */ outside?: boolean };
+export type ParsedAddress = { street: string; core: string; lane: number | null; kind: StreetKind; avenue: boolean; house: string | null };
 export type StreetMatch = { street: Street; score: number };
 
 const CYR: Record<string, string> = {
@@ -46,7 +46,12 @@ export function fold(s: string): string {
 const TYPE_WORDS = new Set(TYPE_RAW.map((w) => fold(w)));
 const KIND_WORDS = new Map(Object.entries(KIND_RAW).map(([w, k]) => [fold(w), k]));
 
-function keyOf(text: string): { core: string; lane: number | null; kind: StreetKind } {
+/** Проспект: «проспект», «пр-т», «shoh ko'chasi», «avenue». В городе по нескольку одноимённых улиц, и проспект — главная из них. */
+const AVENUE_RE = /(^|[\s,.])(проспект\p{L}*|пр-т|пр-кт|prospekt\p{L}*|shoh|avenue)(?=[\s,.]|$)/iu;
+
+function keyOf(raw0: string): { core: string; lane: number | null; kind: StreetKind; avenue: boolean } {
+  const avenue = AVENUE_RE.test(raw0);
+  const text = raw0.replace(/(^|[\s,.])пр-к?т(?=[\s,.]|$)/giu, "$1проспект");
   let lane: number | null = null;
   let kind: StreetKind = "main";
   const words: string[] = [];
@@ -66,7 +71,7 @@ function keyOf(text: string): { core: string; lane: number | null; kind: StreetK
       if (f && !TYPE_WORDS.has(f) && !k) words.push(f);
     }
   }
-  return { core: words.join(" "), lane, kind };
+  return { core: words.join(" "), lane, kind, avenue };
 }
 
 export function buildStreets(rows: readonly StreetRow[]): Street[] {
@@ -75,7 +80,7 @@ export function buildStreets(rows: readonly StreetRow[]): Street[] {
     for (const [list, old] of [[[name, ...aliases], false], [oldNames, true]] as const) {
       for (const a of list) {
         const k = keyOf(a);
-        const id = `${k.core}|${k.lane}|${k.kind}`;
+        const id = `${k.core}|${k.lane}|${k.kind}|${k.avenue}`;
         if (k.core && !keys.has(id)) keys.set(id, { ...k, old });
       }
     }
@@ -94,7 +99,7 @@ export function parseAddress(input: string): ParsedAddress {
     street = s.slice(0, m.index).replace(/[\s,]+$/, "");
   }
   const k = keyOf(street);
-  return { street, core: k.core, lane: k.lane, kind: k.kind, house };
+  return { street, core: k.core, lane: k.lane, kind: k.kind, avenue: k.avenue, house };
 }
 
 function lev(a: string, b: string): number {
@@ -127,6 +132,10 @@ export function matchStreets(streets: readonly Street[], p: ParsedAddress, limit
       if (p.lane !== null) sc -= k.lane === p.lane ? 0 : k.lane === null ? 0.2 : 0.35;
       else if (k.lane !== null) sc -= 0.1;
       if (k.kind !== p.kind) sc -= 0.08;
+      // Назвали проспект — нужен проспект; назвали просто «Навои» — при равных именах он же, как главная улица.
+      if (p.avenue) sc += k.avenue ? 0.03 : -0.1;
+      else if (k.avenue && k.kind === p.kind) sc += 0.02;
+      if (st.outside) sc -= 0.1;
       if (k.old) sc -= 0.05;
       if (i === 0) sc += 0.02; // совпало основное имя улицы, а не псевдоним
 

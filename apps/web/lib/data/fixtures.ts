@@ -2,10 +2,10 @@ import { salesBotOn, weekdaysOnly } from "@/lib/flags";
 // Адаптер DATA_SOURCE=fixtures: места и шорт-листы считает @nuqta/places из data/ (любой формат, район, адрес),
 // замеры — @nuqta/measure; состояние сессий (сохранённые места, заказы, паспорта) — в памяти процесса.
 import { randomUUID } from "node:crypto";
-import type { Format, Lang, MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
+import type { CameraWindow, Format, Lang, MeasurementsListResponse, PlaceTeaser } from "@nuqta/contracts";
 import * as fx from "@nuqta/fixtures";
 import {
-  DEMO_MEASUREMENTS, addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
+  DEMO_MEASUREMENTS, addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, liveStatus, measurementFromWindows, windowInOrder, windowUsable,
   type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
@@ -15,7 +15,7 @@ import { newShareToken } from "./share-token";
 import { DEMO_SESSION_ID } from "@nuqta/db";
 import type { DataSource } from "./types";
 
-type Ordered = { sessionId: string; data: MeasurementData };
+type Ordered = { sessionId: string; data: MeasurementData; camera?: { id: string; windows: Map<string, CameraWindow> } };
 
 export function shortlistIds(req: { format: string; districts?: string[]; rentMaxUsd?: number; near?: { lat: number; lon: number; radiusM: number } }) {
   const key = [req.format, (req.districts ?? []).join("+") || "all", req.rentMaxUsd ?? "any", req.near ? `${req.near.lat.toFixed(4)},${req.near.lon.toFixed(4)},${req.near.radiusM}` : ""].join("|");
@@ -35,7 +35,7 @@ export function createFixturesSource(): DataSource {
     const o = ordered.get(id);
     const m = demoById.get(id) ?? (o && (sessionId === undefined || o.sessionId === sessionId) ? o.data : undefined);
     if (!m) throw new DataError("not_found", `measurement ${id} not found`);
-    return m;
+    return { ...m, status: liveStatus(m, now().getTime()) };
   };
   const passports = new Map<string, fx.PassportRecord>([[fx.passportKatortolRecord.passportId, fx.passportKatortolRecord]]);
   const renderPassport = (r: fx.PassportRecord, lang: Lang) => ({
@@ -81,9 +81,36 @@ export function createFixturesSource(): DataSource {
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const o = ordered.get(id);
       if (!o || o.sessionId !== sessionId || sessionId === DEMO_SESSION_ID || demoById.has(id)) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      // Камера уже считает: синтетика не должна затереть настоящие данные.
+      if (o.camera) throw new DataError("bad_request", `measurement ${id} has camera data`);
       const { measurementId, placeTitle, placeId, days, from } = o.data;
       o.data = { ...weekdaysOnly(syntheticMeasurement({ measurementId, placeTitle, days, from })), ...(placeId ? { placeId } : {}) };
       return renderMeasurement(o.data, lang);
+    },
+
+    async assertOwnMeasurement(sessionId, id) {
+      if (ordered.get(id)?.sessionId !== sessionId) throw new DataError("not_found", `measurement ${id} not found for this session`);
+    },
+
+    async putCameraWindows(id, upload) {
+      const o = ordered.get(id);
+      if (!o) throw new DataError("not_found", `measurement ${id} not found`);
+      const cam = o.camera ?? { id: upload.cameraId, windows: new Map<string, CameraWindow>() };
+      if (cam.id !== upload.cameraId) throw new DataError("bad_request", `measurement ${id} already has camera ${cam.id}`);
+      const nowMs = now().getTime();
+      const inOrder = upload.windows.filter((w) => windowInOrder(w.ts, o.data, nowMs));
+      for (const w of inOrder) {
+        const old = cam.windows.get(w.ts);
+        // Камера перезапустилась посреди окна: огрызок не затирает уже принятое полное окно.
+        if (!(old && windowUsable(old) && !windowUsable(w))) cam.windows.set(w.ts, w);
+      }
+      if (inOrder.length) {
+        const d = o.data;
+        const base = scheduledMeasurement({ measurementId: d.measurementId, placeTitle: d.placeTitle, placeId: d.placeId, days: d.days, from: d.from, to: d.to, asOf: d.asOf });
+        o.data = measurementFromWindows(base, [...cam.windows.values()], upload.demo || (!!o.camera && d.demo));
+        o.camera = cam;
+      }
+      return { accepted: inOrder.length, skipped: upload.windows.length - inOrder.length, status: liveStatus(o.data, nowMs) };
     },
 
     async orderMeasurement(sessionId, req) {
@@ -108,7 +135,7 @@ export function createFixturesSource(): DataSource {
       const demo = demoById.get(fx.measurementDemoEvos.measurementId)!;
       const own = [...ordered.values()].filter((o) => o.sessionId === sessionId).map(({ data: m }) => m);
       return {
-        items: [demo, ...own].map((m) => ({ measurementId: m.measurementId, placeTitle: m.placeTitle, ...(m.placeId ? { placeId: m.placeId } : {}), day: m.from, days: m.days, status: m.status })),
+        items: [demo, ...own].map((m) => ({ measurementId: m.measurementId, placeTitle: m.placeTitle, ...(m.placeId ? { placeId: m.placeId } : {}), day: m.from, days: m.days, status: liveStatus(m, now().getTime()) })),
       };
     },
 

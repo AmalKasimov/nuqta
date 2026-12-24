@@ -117,6 +117,19 @@
       "chart": "By hour · {segment}, measurement",
       "loading": "Connecting to the camera…",
       "error": "Could not load the camera recording"
+    },
+    "camera": {
+      "last": "Latest data: {time}",
+      "title": "For the camera installer",
+      "text": "Run this command on the computer next to the camera. Fill in the camera address and the frame layout file. Counts appear here in 15–30 minutes.",
+      "get": "Show the command",
+      "copy": "Copy",
+      "copied": "Command copied",
+      "copyError": "Could not copy. Select the command by hand",
+      "error": "Could not get the camera key",
+      "secret": "The command contains the key to this measurement. Share it only with the installer.",
+      "source": "CAMERA_ADDRESS",
+      "zones": "LAYOUT.json"
     }
   }
 }

@@ -24,6 +24,10 @@ export type MeasurementData = {
   audience: { ageBand: AgeBand; share: number }[];
   womenShare: number | null;
   cameraOkPct: number;
+  /** Есть, только если окна прислала камера: конец последнего окна (UTC) и сколько их. */
+  camera?: { lastWindowAt: string; windows: number };
+  /** Камера, за которой закреплён замер; наружу не отдаётся. */
+  cameraId?: string;
 };
 
 export type { Lang };

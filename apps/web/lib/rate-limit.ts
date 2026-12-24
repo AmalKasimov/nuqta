@@ -32,6 +32,8 @@ export const WRITE_LIMITS = {
   compare: { ip: { limit: 120, windowS: 600 } },
   /** /api/requests/parse — может идти в геокодер (Nominatim): по сессии и потолок по IP. */
   parse: { session: { limit: 30, windowS: 600 }, ip: { limit: 300, windowS: 600 } },
+  /** Окна камеры: раз в 15 минут, после обрыва — пачками; за одним адресом может стоять несколько камер. */
+  camera: { ip: { limit: 600, windowS: 600 } },
   /** /api/p/:token — только IP: перебор токенов. */
   publicPassport: { ip: { limit: 60, windowS: 60 } },
 } as const satisfies Record<string, { session?: { limit: number; windowS: number }; ip: { limit: number; windowS: number } }>;

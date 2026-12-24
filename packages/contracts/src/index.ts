@@ -367,8 +367,38 @@ export const MeasurementDetail = z.object({
   womenShare: Share.nullable(),
   zones: z.array(z.object({ id: z.string(), label: z.string(), kind: z.enum(["line", "zone"]) })),
   quality: z.object({ hoursNoData: z.number().nonnegative(), cameraOkPct: z.number().min(0).max(100) }),
+  /** Связь с камерой: конец последнего принятого окна и сколько окон пришло. Нет поля — камера ещё ничего не прислала. */
+  camera: z.object({ lastWindowAt: z.string(), windows: z.number().int().positive() }).optional(),
 });
 export type MeasurementDetail = z.infer<typeof MeasurementDetail>;
+
+// ---------- Камера → сервис (docs/08 §Камера) ----------
+const Count = z.number().int().min(0).max(100_000);
+/** Окно 15 минут с камеры: только счётчики, без кадров, лиц и номеров (docs/07 §B). */
+export const CameraWindow = z.object({
+  /** Начало окна, UTC, кратно 15 минутам: «2026-12-23T04:15:00Z». */
+  ts: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:(?:00|15|30|45):00Z$/).refine((v) => !Number.isNaN(Date.parse(v))),
+  /** Ракурс и кадры в порядке. */
+  cameraOk: z.boolean(),
+  /** Какую часть 15 минут камера реально смотрела. Меньше 70 % — окно не идёт в расчёт. */
+  coveredPct: z.number().min(0).max(100),
+  framesPct: z.number().min(0).max(100),
+  fps: z.number().min(0).max(1000),
+  counts: z.array(z.object({
+    id: z.string().min(1).max(64), class: z.enum(["person", "car", "bus", "moto", "truck", "bike"]), direction: z.string().min(1).max(16), count: Count,
+    dwellP50: z.number().min(0).nullable(), dwellP90: z.number().min(0).nullable(),
+  })).max(200),
+  people: z.array(z.object({ ageBand: z.enum([...AgeBand.options, "unknown"]), gender: z.enum(["m", "f", "unknown"]), count: Count })).max(15),
+  cars: z.array(z.object({ model: z.string().min(1).max(40), state: z.enum(["parked", "passing"]), count: Count })).max(200),
+});
+export type CameraWindow = z.infer<typeof CameraWindow>;
+export const CameraUpload = z.object({ cameraId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), demo: z.boolean(), windows: z.array(CameraWindow).min(1).max(96) });
+export type CameraUpload = z.infer<typeof CameraUpload>;
+/** skipped — окна вне дат замера или из будущего: повторно слать не нужно. */
+export const CameraUploadResponse = z.object({ accepted: z.number().int(), skipped: z.number().int(), status: MeasurementStatus });
+export type CameraUploadResponse = z.infer<typeof CameraUploadResponse>;
+export const CameraTokenResponse = z.object({ measurementId: z.string(), token: z.string().min(1) });
+export type CameraTokenResponse = z.infer<typeof CameraTokenResponse>;
 
 /** Управляющие символы и bidi-override (U+202A–202E, U+2066–2069, LRM/RLM/ALM) — подмена текста адреса в паспорте и ссылке. */
 const CONTROL_RE = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;

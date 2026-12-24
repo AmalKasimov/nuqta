@@ -5,3 +5,4 @@ export { syntheticMeasurement, incomeIndexOf, addDays, ageShares, MIN_SENIOR_SHA
 export { renderMeasurement, measurementSummary, measureOptions, salesOptions, scheduledMeasurement, peakHour, KPI_KEYS, TARIFF_USD } from "./render";
 export { EVOS_DEMO, KATORTOL_DEMO, DEMO_MEASUREMENTS } from "./demo";
 export * from "./pricing";
+export { measurementFromWindows, liveStatus, windowUsable, windowInOrder, MIN_DAY_HOURS } from "./camera";

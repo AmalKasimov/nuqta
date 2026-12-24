@@ -21,6 +21,8 @@ export const SESSION = sid("route-test-session");
 /** Fresh module graph per mode, so getData() caches a source of that kind. */
 export async function loadRoute<T>(mode: Mode, importer: () => Promise<T>): Promise<T> {
   process.env.DATA_SOURCE = mode;
+  // Лимитер живёт в globalThis и пережил бы смену режима: счётчики первого режима роняли бы второй.
+  delete (globalThis as { __nuqtaLimiter?: unknown }).__nuqtaLimiter;
   vi.resetModules();
   return importer();
 }

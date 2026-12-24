@@ -15,6 +15,7 @@ import { Bars } from "./Bars";
 import { MeasureHeader } from "./MeasureHeader";
 import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { KPI, factMissing, factText, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, measurementDay, peakIndex, pct, topBy } from "./stats";
+import { CameraConnect, useTashkentTime } from "./CameraConnect";
 import { useDays, useMeasurement, useMeasurementPlace, useShortDate, type MeasurementPlace } from "./useMeasurement";
 
 type Segment = "weekday" | "weekend";
@@ -51,7 +52,14 @@ function Ready({ m, place, onReplace }: { m: MeasurementDetail; place: Measureme
   return (
     <>
       <MeasureHeader title={L.title(place?.title ?? m.placeTitle)} lines={lines} badge={m.demo ? <DemoBadge /> : undefined} />
-      <div className="mt-2.5">{m.status === "done" ? <Result m={m} /> : <Pending m={m} onReplace={onReplace} />}</div>
+      <div className="mt-2.5">{m.status === "done" ? <Result m={m} /> : (
+        <div className="flex flex-col gap-2.5">
+          <Pending m={m} onReplace={onReplace} />
+          {/* Камера уже считает: показываем, что набралось, не дожидаясь конца замера. */}
+          {(hasData(m.hourly.weekday) || hasData(m.hourly.weekend)) && <Result m={m} />}
+          <CameraConnect m={m} />
+        </div>
+      )}</div>
     </>
   );
 }
@@ -238,6 +246,7 @@ function Pending({ m, onReplace }: { m: MeasurementDetail; onReplace: (m: Measur
   const toast = useToast();
   const days = useDays();
   const date = useShortDate();
+  const time = useTashkentTime();
   const [busy, setBusy] = useState(false);
   const text =
     m.status === "running"
@@ -259,8 +268,11 @@ function Pending({ m, onReplace }: { m: MeasurementDetail; onReplace: (m: Measur
     <CardEnter>
       <Card className="flex flex-col items-center gap-5 py-8 text-center">
         <Pulse size={16} pulse={m.status !== "offline"} />
-        <p className="text-[18px] leading-snug">{text}</p>
-        {m.status !== "offline" && (
+        <div>
+          <p className="text-[18px] leading-snug">{text}</p>
+          {m.camera && <p className="mt-1 text-[14px] tabular-nums text-ink-2">{t("measure.camera.last", { time: time(m.camera.lastWindowAt) })}</p>}
+        </div>
+        {!m.camera && m.status !== "offline" && (
           <Button variant="primary" size="lg" fullWidth loading={busy} onClick={simulate}>
             {t("measure.pending.simulate")}
           </Button>

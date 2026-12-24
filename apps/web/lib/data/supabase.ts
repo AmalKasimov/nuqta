@@ -6,12 +6,13 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse, PassportDetail, PlaceTeaser, PublicPassport,
-  Format, ShortlistResponse, StartPassportResponse, type Lang,
+  Format, ShortlistResponse, StartPassportResponse, type CameraWindow, type Lang,
 } from "@nuqta/contracts";
 import { DEMO_ORG_ID_DEFAULT, DEMO_SESSION_ID as DEMO_SESSION } from "@nuqta/db";
 import * as fx from "@nuqta/fixtures";
 import {
-  addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement, type MeasurementData,
+  addDays, measureOptions, salesOptions, renderMeasurement, scheduledMeasurement, syntheticMeasurement,
+  liveStatus, measurementFromWindows, windowInOrder, windowUsable, type MeasurementData,
 } from "@nuqta/measure";
 import { buildCompare, buildPlace, buildShortlist, passportFacts, pointPlaceId, resolvePlace } from "@nuqta/places";
 import { now } from "../clock";
@@ -45,6 +46,8 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 }
 
 
+const isoWindow = (ts: string) => new Date(ts).toISOString().replace(".000Z", "Z");
+
 export function createSupabaseSource(client: SupabaseClient = createSupabaseClient()): DataSource {
   const db = client;
   const world = fx.world;
@@ -75,13 +78,46 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     if (sessionId !== undefined && m.session_id !== sessionId && m.session_id !== DEMO_SESSION) {
       throw new DataError("not_found", `measurement ${id} not found for this session`);
     }
-    if (m.data) return MeasurementDetail.parse(renderMeasurement({ ...(m.data as MeasurementData), placeId: m.address_id }, lang));
+    if (m.data) {
+      const data = m.data as MeasurementData;
+      return MeasurementDetail.parse(renderMeasurement({ ...data, status: liveStatus(data, now().getTime()), placeId: m.address_id }, lang));
+    }
     const report = check<Row>(await db.from("reports").select("snapshot").eq("type", "measurement").eq("ref_id", id).maybeSingle());
     if (report) return MeasurementDetail.parse(report.snapshot);
     // Legacy row without data: same shape as a scheduled order, no invented numbers.
     return MeasurementDetail.parse(renderMeasurement(scheduledMeasurement({
       measurementId: m.id, placeTitle: m.addresses.title, placeId: m.address_id, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on,
     }), lang));
+  }
+
+  /** PostgREST отдаёт не больше 1000 строк за раз, а у месячного замера их десятки тысяч: читаем страницами по ключу. */
+  async function allRows(table: string, columns: string, id: string, order: string[]): Promise<Row[]> {
+    const out: Row[] = [];
+    for (let from = 0; ; from += 1000) {
+      let q = db.from(table).select(columns).eq("measurement_id", id);
+      for (const c of order) q = q.order(c);
+      const page = check<Row[]>((await q.range(from, from + 999)) as { data: Row[] | null; error: { message: string } | null }) ?? [];
+      out.push(...page);
+      if (page.length < 1000) return out;
+    }
+  }
+
+  /** Все принятые окна замера из таблиц docs/07 §B3. Окно без строки качества — недописанное, его нет. */
+  async function cameraWindows(id: string): Promise<CameraWindow[]> {
+    const [quality, counts, people, cars] = await Promise.all([
+      allRows("measurement_quality_15m", "ts_15m, camera_ok, frames_processed_pct, fps", id, ["ts_15m", "camera_id"]),
+      allRows("agg_15m", "line_or_zone_id, ts_15m, class, direction, count, dwell_p50, dwell_p90", id, ["ts_15m", "camera_id", "line_or_zone_id", "class", "direction"]),
+      allRows("agg_people_15m", "ts_15m, age_band, gender, count", id, ["ts_15m", "age_band", "gender"]),
+      allRows("agg_cars_15m", "ts_15m, make_model, parked_or_passing, count", id, ["ts_15m", "make_model", "parked_or_passing"]),
+    ]);
+    const byTs = new Map<number, CameraWindow>(quality.map((r) => [Date.parse(r.ts_15m), {
+      // camera_ok в базе уже учитывает долю покрытия окна (putCameraWindows).
+      ts: isoWindow(r.ts_15m), cameraOk: r.camera_ok, coveredPct: 100, framesPct: Number(r.frames_processed_pct ?? 0), fps: Number(r.fps ?? 0), counts: [], people: [], cars: [],
+    }]));
+    for (const r of counts) byTs.get(Date.parse(r.ts_15m))?.counts.push({ id: r.line_or_zone_id, class: r.class, direction: r.direction, count: r.count, dwellP50: r.dwell_p50 === null ? null : Number(r.dwell_p50), dwellP90: r.dwell_p90 === null ? null : Number(r.dwell_p90) });
+    for (const r of people) byTs.get(Date.parse(r.ts_15m))?.people.push({ ageBand: r.age_band, gender: r.gender, count: r.count });
+    for (const r of cars) byTs.get(Date.parse(r.ts_15m))?.cars.push({ model: r.make_model, state: r.parked_or_passing, count: r.count });
+    return [...byTs.values()];
   }
 
   async function loadPassport(column: "id" | "token", value: string, lang: Lang, sessionId?: string) {
@@ -155,20 +191,68 @@ export function createSupabaseSource(client: SupabaseClient = createSupabaseClie
     async simulateMeasurement(sessionId, id, lang = "ru") {
       const m = await measurementRow(id);
       if (m.session_id !== session(sessionId) || m.session_id === DEMO_SESSION) throw new DataError("not_found", `measurement ${id} not found for this session`);
+      // Камера уже считает: синтетика не должна затереть настоящие данные.
+      if ((m.data as MeasurementData | null)?.camera) throw new DataError("bad_request", `measurement ${id} has camera data`);
       const data = weekdaysOnly(syntheticMeasurement({ measurementId: m.id, placeTitle: m.addresses.title, days: m.days, from: m.starts_on }));
       check(await db.from("measurements").update({ data, status: "done", demo: true, calibration: data.calibration }).eq("id", id));
       return MeasurementDetail.parse(renderMeasurement({ ...data, placeId: m.address_id }, lang));
     },
 
+    async assertOwnMeasurement(sessionId, id) {
+      const m = await measurementRow(id);
+      if (m.session_id !== session(sessionId)) throw new DataError("not_found", `measurement ${id} not found for this session`);
+    },
+
+    async putCameraWindows(id, upload) {
+      const m = await measurementRow(id);
+      if (m.session_id === DEMO_SESSION) throw new DataError("not_found", `measurement ${id} is read-only`);
+      const nowMs = now().getTime();
+      const old = m.data as MeasurementData | null;
+      const inOrder = [...new Map(upload.windows.filter((w) => windowInOrder(w.ts, { from: m.starts_on, to: m.ends_on }, nowMs)).map((w) => [w.ts, w])).values()];
+      const skipped = upload.windows.filter((w) => !windowInOrder(w.ts, { from: m.starts_on, to: m.ends_on }, nowMs)).length;
+      if (!inOrder.length) return { accepted: 0, skipped, status: old ? liveStatus(old, nowMs) : m.status };
+
+      const other = check<Row>(await db.from("measurement_quality_15m").select("camera_id").eq("measurement_id", id).neq("camera_id", upload.cameraId).limit(1).maybeSingle());
+      if (other) throw new DataError("bad_request", `measurement ${id} already has camera ${other.camera_id}`);
+      const base = { ...scheduledMeasurement({ measurementId: id, placeTitle: m.addresses.title, placeId: m.address_id, days: m.days, from: m.starts_on, to: m.ends_on, asOf: m.starts_on }), cameraId: upload.cameraId };
+      // Замер закрепляется за первой камерой одним условным update: две, начавшие одновременно, обе прошли бы проверку выше.
+      if (old?.cameraId !== upload.cameraId) {
+        const claimed = check<Row[]>(await db.from("measurements").update({ data: { ...(old ?? base), cameraId: upload.cameraId } }).eq("id", id).is("data->>cameraId", null).select("id")) ?? [];
+        const owner = claimed.length ? upload.cameraId : ((await measurementRow(id)).data as MeasurementData | null)?.cameraId;
+        if (owner !== upload.cameraId) throw new DataError("bad_request", `measurement ${id} already has camera ${owner}`);
+      }
+      const stored = check<Row[]>(await db.from("measurement_quality_15m").select("ts_15m").eq("measurement_id", id).eq("camera_ok", true).in("ts_15m", inOrder.map((w) => w.ts))) ?? [];
+      const good = new Set(stored.map((r) => isoWindow(r.ts_15m)));
+      // Камера перезапустилась посреди окна: огрызок не затирает уже принятое полное окно.
+      const write = inOrder.filter((w) => windowUsable(w) || !good.has(w.ts));
+      if (write.length) {
+        const key = { measurement_id: id };
+        const ts = write.map((w) => w.ts);
+        // Строка качества уходит первой и пишется последней: оборвалось на середине — окна нет, камера пришлёт его снова.
+        for (const t of ["measurement_quality_15m", "agg_15m", "agg_people_15m", "agg_cars_15m"]) check(await db.from(t).delete().eq("measurement_id", id).in("ts_15m", ts));
+        const counts = write.flatMap((w) => w.counts.map((c) => ({ ...key, camera_id: upload.cameraId, line_or_zone_id: c.id, ts_15m: w.ts, class: c.class, direction: c.direction, count: c.count, dwell_p50: c.dwellP50, dwell_p90: c.dwellP90 })));
+        const people = write.flatMap((w) => w.people.map((p) => ({ ...key, ts_15m: w.ts, age_band: p.ageBand, gender: p.gender, count: p.count })));
+        const cars = write.flatMap((w) => w.cars.map((c) => ({ ...key, ts_15m: w.ts, make_model: c.model, parked_or_passing: c.state, count: c.count })));
+        if (counts.length) check(await db.from("agg_15m").upsert(counts));
+        if (people.length) check(await db.from("agg_people_15m").upsert(people));
+        if (cars.length) check(await db.from("agg_cars_15m").upsert(cars));
+        check(await db.from("measurement_quality_15m").upsert(write.map((w) => ({ ...key, camera_id: upload.cameraId, ts_15m: w.ts, fps: w.fps, frames_processed_pct: w.framesPct, camera_ok: windowUsable(w) }))));
+      }
+      const data = measurementFromWindows(base, await cameraWindows(id), upload.demo || (!!old?.camera && old.demo));
+      const status = liveStatus(data, nowMs);
+      check(await db.from("measurements").update({ data, status, demo: data.demo, calibration: null }).eq("id", id));
+      return { accepted: inOrder.length, skipped, status };
+    },
+
     getMeasurement: (id, lang, sessionId) => loadMeasurement(id, lang, sessionId),
 
     async listMeasurements(sessionId) {
-      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, status, demo, created_at, session_id, address_id, addresses(title)")
+      const rows = check<Row[]>(await db.from("measurements").select("id, days, starts_on, ends_on, status, camera:data->camera, demo, created_at, session_id, address_id, addresses(title)")
         .or(`session_id.eq.${session(sessionId)},and(demo.eq.true,session_id.eq.${DEMO_SESSION})`).order("created_at", { ascending: true })) ?? [];
       const demo = rows.filter((r) => r.session_id !== sessionId && r.id === fx.measurementDemoEvos.measurementId);
       const own = rows.filter((r) => r.session_id === sessionId);
       return MeasurementsListResponse.parse({
-        items: [...demo, ...own].map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, placeId: r.address_id, day: r.starts_on, days: r.days, status: r.status })),
+        items: [...demo, ...own].map((r) => ({ measurementId: r.id, placeTitle: r.addresses.title, placeId: r.address_id, day: r.starts_on, days: r.days, status: liveStatus({ status: r.status, to: r.ends_on, ...(r.camera ? { camera: r.camera } : {}) }, now().getTime()) })),
       });
     },
 

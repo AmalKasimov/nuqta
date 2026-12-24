@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cellAt } from "@nuqta/places";
 import { findDataDir, loadWorld } from "@nuqta/places/node";
-import { landmarkPhrase, landmarkQueries } from "./landmark";
+import { knownLandmark, landmarkPhrase, landmarkQueries } from "./landmark";
 import { buildStreets, fold, isClear, matchStreets, parseAddress, type Street, type StreetMatch, type StreetRow } from "./address";
 
 export type GeoHit = {
@@ -21,11 +21,11 @@ export type Geocoder = (query: string) => Promise<GeoHit | null>;
 
 const TASHKENT_BOX = "69.1,41.42,69.45,41.18";
 /** Ориентир, а не улица: ищем у Nominatim как есть, прежде чем подбирать улицу. */
-const LANDMARK_RE = /(^|\s)(тц|трц|рынок|базар|бозор|метро|станция|bekat|универ|институт|школа|больниц|клиник|парк|mall|market|bazaar|center|центр|savdo|ресторан|кафе|отель|hotel|мечеть|бц|квартал|kvartal|массив|massiv|mavze|мавзе|махалл|mahalla)/i;
+const LANDMARK_RE = /(^|\s)(тц|трц|рынок|рынк[аеу]|рынком|базар|бозор|метро|станция|bekat|универ|институт|школа|больниц|клиник|парк|mall|market|bazaar|center|центр|savdo|ресторан|кафе|отель|hotel|мечеть|бц|квартал|kvartal|массив|massiv|mavze|мавзе|махалл|mahalla)/i;
 type NomRow = { display_name?: string; lat?: string; lon?: string; address?: Record<string, string> };
 
 /** Человек назвал именно улицу: «ул.», «улица», «ko'chasi». */
-const MAIN_WORD_RE = /(^|[\s,])(ул\.?|улица|ko['ʻ’]?chasi|кўчаси)(?=[\s,.]|$)/iu;
+const MAIN_WORD_RE = /(^|[\s,])(ул\.?|улица|проспект|пр-т|ko['ʻ’]?chasi|кўчаси)(?=[\s,.]|$)/iu;
 
 /** Дом на улице: точный, ближайший по номеру (до 10) — примерно, иначе середина улицы — примерно. */
 function onStreet(st: Street, label: string, house: string, H: Houses): GeoHit {
@@ -43,7 +43,7 @@ const g = globalThis as { __nuqtaNomQueue?: Promise<void> };
 export function loadStreets(dataDir: string = findDataDir()): Street[] {
   if (cached) return cached;
   const raw = JSON.parse(readFileSync(join(dataDir, "raw/derived/streets.json"), "utf8")) as { streets: StreetRow[] };
-  cached = buildStreets(raw.streets);
+  cached = buildStreets(raw.streets).map((s) => (gridDistrict(s.lat, s.lon) ? s : { ...s, outside: true }));
   return cached;
 }
 
@@ -87,6 +87,8 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
   }
 
   async function resolve(query: string): Promise<GeoHit | null> {
+    const place = knownLandmark(query);
+    if (place) return { displayName: place.ru, district: place.district, lat: place.lat, lon: place.lon };
     const p = parseAddress(query);
     if (LANDMARK_RE.test(query)) {
       // Ориентир или квартал — подобрать «похожую улицу» тут хуже, чем честно переспросить.
@@ -125,7 +127,7 @@ export function streetGeocoder(opts: { fetchFn?: typeof fetch; base?: string; st
       // «ул. Катартал, 12» — сама улица, а не её проезды «Qatortol 2-chi o'tish yo'li, 12» (QA 20.12, M3):
       // названа именно улица (без номера проезда) — дом на ней, ближайший номер или середина улицы.
       const main = MAIN_WORD_RE.test(query) && p.lane === null && p.kind === "main"
-        ? siblings.find((st) => st.keys.some((k) => !k.old && cores.has(k.core) && k.kind === "main" && k.lane === null))
+        ? [...near.map((m) => m.street), ...siblings].find((st) => st.keys.some((k) => !k.old && cores.has(k.core) && k.kind === "main" && k.lane === null))
         : undefined;
       if (main) return onStreet(main, p.house!, house, houses());
       const found = siblings.flatMap((st) => (H[st.name] ?? []).filter((h) => houseKey(h[0]) === house).map((h) => ({ st, h })));
@@ -190,6 +192,12 @@ export function streetSuggest(opts: { streets?: () => Street[]; houses?: () => H
     const cyrQuery = /[а-яёўқғҳ]/i.test(query);
     const seen = new Set<string>();
     const out: Suggestion[] = [];
+    const place = knownLandmark(query);
+    if (place) {
+      const label = cyrQuery ? place.ru : place.uz;
+      seen.add(label);
+      out.push({ label, district: place.district, lat: place.lat, lon: place.lon });
+    }
     for (const m of matchStreets(streets(), p, 6)) {
       const h = house ? (houses()[m.street.name] ?? []).find((x) => houseKey(x[0]) === house) : undefined;
       const name = cyrQuery && m.street.cyr ? m.street.cyr : m.street.name;

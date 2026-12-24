@@ -1,4 +1,5 @@
 import type {
+  CameraUpload, CameraUploadResponse,
   CompareResponse, Format, Lang, MeasureOptionsResponse, MeasurementDetail, MeasurementsListResponse,
   OrderMeasurementRequest, OrderMeasurementResponse, PassportDetail, PlaceDetail, PlaceTeaser, PublicPassport,
   ShortlistRequest, ShortlistResponse, StartPassportRequest, StartPassportResponse,
@@ -17,6 +18,10 @@ export interface DataSource {
   getMeasurement(id: string, lang?: Lang, sessionId?: string): Promise<MeasurementDetail>;
   /** Демо «перемотать»: заказ этой сессии заполняется синтетикой (demo: true) и получает статус done. */
   simulateMeasurement(sessionId: string, id: string, lang?: Lang): Promise<MeasurementDetail>;
+  /** Заказ этой сессии, к которому можно подключить камеру; чужой, демо — not_found. */
+  assertOwnMeasurement(sessionId: string, id: string): Promise<void>;
+  /** Окна камеры (доступ проверен по токену в роуте): повтор окна заменяет его, замер пересчитывается целиком. */
+  putCameraWindows(id: string, upload: CameraUpload): Promise<CameraUploadResponse>;
   listMeasurements(sessionId: string, lang?: Lang): Promise<MeasurementsListResponse>;
   listPlaces(sessionId: string, lang?: Lang): Promise<PlaceTeaser[]>;
   startPassport(sessionId: string, req: StartPassportRequest): Promise<StartPassportResponse>;
