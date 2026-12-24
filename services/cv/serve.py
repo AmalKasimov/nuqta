@@ -26,6 +26,11 @@ HERE = Path(__file__).resolve().parent
 OUT_W = 960
 LOW_CONF = 0.1  # слабые рамки нужны трекеру в браузере (apps/web/lib/vision/tracker.ts): он один для всех источников
 HIDE_CONF = 0.15  # лица и номера скрываем и у неуверенных рамок
+IMGSZ = 960
+# Вплотную модель людей и машины не узнаёт, а издали узнаёт: смотрим ещё раз мельче в 2 и в 4 раза.
+# (вход, доля кадра для машины, для человека) — как LOOKS в apps/web/lib/vision/hide.ts.
+LOOKS = ((480, 0.05, 0.2), (256, 0.1, 0.3))
+HUGE, SURE, SEEN = 0.4, 0.35, 0.2  # огромную и сомнительную машину (витрину) должен подтвердить взгляд 1/2
 IDLE_S = 8.0  # никто не смотрит — камера отключается
 FIRST_FRAME_S = 45.0
 MAX_SOURCES = 24
@@ -49,6 +54,48 @@ def check_url(url: str, allow_lan: bool) -> str:
         if not (ip.is_global or lan_ok):
             raise ValueError("private_host")
     return url.strip()
+
+
+def _big(dets, person: bool, area: float) -> list[dict]:
+    return [d for d in dets if (d["kind"] == "person") == person and d["conf"] >= HIDE_CONF and d["w"] * d["h"] >= area]
+
+
+def to_hide(dets, looks) -> list[dict]:
+    """Что закрыть мозаикой: как toHide в apps/web/lib/vision/hide.ts. looks — рамки того же кадра в порядке LOOKS."""
+    confirmed = bool(_big(looks[0], False, SEEN))
+    out = [d for d in dets if d["conf"] >= HIDE_CONF
+           and (confirmed or d["kind"] == "person" or d["w"] * d["h"] < HUGE or d["conf"] >= SURE)]
+    for (_, vehicle, person), look in zip(LOOKS, looks):
+        out += _big(look, False, vehicle) + _big(look, True, person)
+    return out
+
+
+def detect(model, frame, imgsz: int, conf: float, device) -> list[dict]:
+    from nuqta_cv.detect import COCO_CLASSES
+
+    r = model.predict(frame, conf=conf, iou=0.6, imgsz=imgsz, classes=list(COCO_CLASSES), verbose=False, save=False, device=device)[0]
+    h, w = frame.shape[:2]
+    if r.boxes is None:
+        return []
+    return [{"kind": COCO_CLASSES[cls], "conf": round(score, 3), "x": round(x1 / w, 4), "y": round(y1 / h, 4),
+             "w": round((x2 - x1) / w, 4), "h": round((y2 - y1) / h, 4)}
+            for (x1, y1, x2, y2), cls, score in zip(r.boxes.xyxy.tolist(), r.boxes.cls.int().tolist(), r.boxes.conf.tolist())]
+
+
+class Pace:
+    """Не успеваем за камерой — пропускаем кадр целиком, а не копим отставание. Без мозаики кадр не уходит никогда."""
+
+    def __init__(self, tick: float):
+        self.tick, self.debt = tick, 0.0
+
+    def spent(self, seconds: float) -> None:
+        self.debt = max(0.0, self.debt + seconds - self.tick)
+
+    def skip(self) -> bool:
+        if self.debt < self.tick:
+            return False
+        self.debt -= self.tick
+        return True
 
 
 def head_share(y: float, bw: float, bh: float, ratio: float) -> float:
@@ -123,7 +170,7 @@ class Camera:
         import cv2
         from ultralytics import YOLO
 
-        from nuqta_cv.detect import COCO_CLASSES, _device
+        from nuqta_cv.detect import _device
         from nuqta_cv.live import ffmpeg_reader, paced
         from nuqta_cv.stream import resolve_source
 
@@ -134,7 +181,7 @@ class Camera:
             s = first.pop() if first else resolve_source(self.url)  # токены истекают: переподключение со свежей ссылкой
             return ffmpeg_reader(s.url, fps=self.fps, headers=s.headers)
 
-        model, device = YOLO(self.weights), _device()
+        model, device, pace = YOLO(self.weights), _device(), Pace(1 / self.fps)
         started, due = time.time(), time.time()
         for frame in paced(open_reader, fps=self.fps):
             if self._abandoned():
@@ -145,17 +192,14 @@ class Camera:
                 continue
             due = max(due + 1 / self.fps, time.time() - 1.0)  # HLS приходит пачками — показываем ровно
             time.sleep(max(0.0, due - time.time()))
+            if pace.skip():
+                continue
             t0 = time.time()
-            r = model.predict(frame, conf=LOW_CONF, iou=0.6, imgsz=960, classes=list(COCO_CLASSES),
-                            verbose=False, save=False, device=device)[0]
+            dets = detect(model, frame, IMGSZ, LOW_CONF, device)
+            looks = [detect(model, frame, size, HIDE_CONF, device) for size, _, _ in LOOKS]  # только для мозаики, в счёт не идут
             h, w = frame.shape[:2]
-            dets = []
-            if r.boxes is not None:
-                for (x1, y1, x2, y2), cls, conf in zip(r.boxes.xyxy.tolist(), r.boxes.cls.int().tolist(), r.boxes.conf.tolist()):
-                    dets.append({"kind": COCO_CLASSES[cls], "conf": round(conf, 3), "x": round(x1 / w, 4), "y": round(y1 / h, 4),
-                                   "w": round((x2 - x1) / w, 4), "h": round((y2 - y1) / h, 4)})
             out = cv2.resize(frame, (OUT_W, round(OUT_W * h / w)), interpolation=cv2.INTER_AREA)
-            hide_identity(out, [d for d in dets if d["conf"] >= HIDE_CONF])
+            hide_identity(out, to_hide(dets, looks))
             ok, jpg = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 72])
             if not ok:
                 continue
@@ -164,6 +208,7 @@ class Camera:
             with self.cond:
                 self.packet, self.seq = body, self.seq + 1
                 self.cond.notify_all()
+            pace.spent(time.time() - t0)
 
 
 def preset_line(cid: str):
