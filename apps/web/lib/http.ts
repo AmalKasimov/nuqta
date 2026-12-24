@@ -7,12 +7,12 @@ import { DataError, type DataErrorCode } from "./data/errors";
 import { sessionFromCookie } from "./rate-limit";
 
 /** Коды только уровня HTTP (не из источника данных): тип тела, размер, фото. */
-export type HttpErrorCode = "unsupported_media_type" | "too_large" | "bad_image" | "no_model" | "photo_failed";
+export type HttpErrorCode = "unauthorized" | "unsupported_media_type" | "too_large" | "bad_image" | "no_model" | "photo_failed";
 export type ApiErrorCode = DataErrorCode | HttpErrorCode | "internal";
 
 const STATUS: Record<ApiErrorCode, number> = {
   not_found: 404, bad_request: 400, bad_date: 400, min_days: 400, rate_limited: 429, not_configured: 503, internal: 500,
-  unsupported_media_type: 415, too_large: 413, bad_image: 400, no_model: 503, photo_failed: 502,
+  unauthorized: 401, unsupported_media_type: 415, too_large: 413, bad_image: 400, no_model: 503, photo_failed: 502,
 };
 
 /** Ошибка уровня HTTP из роута; errorResponse отдаёт её кодом из словаря. */
@@ -32,6 +32,7 @@ const MESSAGES: Record<Lang, Record<ApiErrorCode, (v: Vars) => string>> = {
     rate_limited: (v) => `Слишком много запросов подряд. Попробуйте через ${v.min ?? 1} мин.`,
     not_configured: () => "Сервис временно недоступен.",
     internal: () => "Что-то пошло не так. Попробуйте ещё раз.",
+    unauthorized: () => "Ключ камеры не подходит. Возьмите новую команду на странице замера.",
     unsupported_media_type: () => "Запрос должен быть в формате JSON.",
     too_large: () => "Запрос слишком большой.",
     bad_image: () => "Не смог прочитать фото. Подойдут JPG, PNG или WebP до 4 МБ.",
@@ -46,6 +47,7 @@ const MESSAGES: Record<Lang, Record<ApiErrorCode, (v: Vars) => string>> = {
     rate_limited: (v) => `Juda ko'p so'rov. ${v.min ?? 1} daqiqadan keyin urinib ko'ring.`,
     not_configured: () => "Xizmat vaqtincha ishlamayapti.",
     internal: () => "Nimadir xato ketdi. Qayta urinib ko'ring.",
+    unauthorized: () => "Kamera kaliti mos kelmadi. O'lchov sahifasidan yangi buyruqni oling.",
     unsupported_media_type: () => "So'rov JSON formatida bo'lishi kerak.",
     too_large: () => "So'rov juda katta.",
     bad_image: () => "Suratni o'qib bo'lmadi. JPG, PNG yoki WebP, 4 MB gacha.",
@@ -60,6 +62,7 @@ const MESSAGES: Record<Lang, Record<ApiErrorCode, (v: Vars) => string>> = {
     rate_limited: (v) => `Too many requests in a row. Try again in ${v.min ?? 1} min.`,
     not_configured: () => "The service is temporarily unavailable.",
     internal: () => "Something went wrong. Try again.",
+    unauthorized: () => "The camera key does not match. Get a new command on the measurement page.",
     unsupported_media_type: () => "The request must be in JSON format.",
     too_large: () => "The request is too large.",
     bad_image: () => "Could not read the photo. Use JPG, PNG or WebP up to 4 MB.",

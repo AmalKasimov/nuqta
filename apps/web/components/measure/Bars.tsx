@@ -55,7 +55,8 @@ export function Bars({ values, max, highlight, highlightLabel, topLabels, labels
                   initial={{ y: "100%" }}
                   animate={{ y }}
                   transition={transition(i)}
-                  onAnimationComplete={() => i === n - 1 && inView && setEntered(true)}
+                  // Ждём выделенный столбик, а не последний: у неполного дня последний пуст и не двигается.
+                  onAnimationComplete={() => i === (highlight ?? n - 1) && inView && setEntered(true)}
                 >
                   <motion.div
                     className="absolute inset-0 rounded-t-[8px] bg-accent"

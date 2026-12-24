@@ -101,7 +101,21 @@ export const EXTEND_RE = /продл|uzayt|extend/iu;
 /** «замер на 1 день», «на один день», «на сутки». */
 export const ONE_DAY_RE = /(?:^|[^\d])(?:1|один|одн\p{L}*)\s*(?:день|дня|сутк\p{L}*)|на\s+сутки|на\s+день|bir\s+kun|1\s+kun|(?:^|\D)(?:1|one|single)[\s-]day/iu;
 /** Другие города Узбекистана: считаем только Ташкент. «ТЦ Самарканд Дарвоза» — ориентир в Ташкенте, не город. */
-export const OTHER_CITY_RE = /самарканд(?!\p{L}*\s+дарвоз)|samar[qk]and(?!\s+darv)|бухар|buxoro|bukhara|андижан|andijon|наманган|namangan|ферган|farg'on|fergana|нукус|nukus|карши|qarshi|термез|termiz|ургенч|urganch|навои(?!\p{L}*\s+(?:улиц|ko'ch|кўч|проспект))|джизак|jizzax|гулистан|guliston|коканд|qo'qon/iu;
+export const OTHER_CITY_RE = /самарканд(?!\p{L}*\s+дарв[оа]з)|samar[qk]and(?!\s+darv)|бухар|buxoro|bukhara|андижан|andijon|наманган|namangan|ферган|farg'on|fergana|нукус|nukus|карши|qarshi|термез|termiz|ургенч|urganch|навои|navoiy?|джизак|jizzax|гулистан|guliston|коканд|qo'qon/iu;
+/** Слово-город — часть адреса в Ташкенте: «ул. Навои 30», «Навои 30», «Farg'ona yo'li 5», «Бухарская улица». «в Навои» — город. */
+const STREET_WORD = "ул\\.?|улиц\\p{L}*|проспект\\p{L}*|пр-т|переул\\p{L}*|пер\\.|ko'cha\\p{L}*|кўча\\p{L}*|yo'li|shoh|street|avenue";
+const STREET_LEFT_RE = new RegExp(`(?:^|[\\s,])(?:${STREET_WORD})\\s*(?:алишер\\p{L}*\\s+|alisher\\s+)?$`, "iu");
+const STREET_RIGHT_RE = new RegExp(`^\\p{L}*[\\s,-]*(?:(?:${STREET_WORD})(?![\\p{L}])|\\d{1,3}\\s?[а-гa-d]?(?=$|[,;?!]|\\.(?!\\d)))`, "iu");
+const IN_CITY_RE = /(?:^|\s)(?:в|во|из|in|from|г\.?|город\p{L}*)\s*$/iu;
+/** Человек спрашивает про другой город (а не про ташкентскую улицу с таким именем). */
+export function otherCity(text: string): boolean {
+  for (const m of text.matchAll(new RegExp(OTHER_CITY_RE.source, "giu"))) {
+    const before = text.slice(0, m.index), after = text.slice(m.index + m[0].length);
+    if (IN_CITY_RE.test(before)) return true;
+    if (!STREET_LEFT_RE.test(before) && !STREET_RIGHT_RE.test(after)) return true;
+  }
+  return false;
+}
 /** Часы, о которых спрашивают в чате места: окно почасового ряда (07:00 = индекс 0). */
 export const HOUR_WINDOWS: { re: RegExp; from: number; to: number; ru: string; uz: string; en: string }[] = [
   { re: /обед|tushlik|lunch/iu, from: 12, to: 14, ru: "в обед (12:00–14:00)", uz: "tushlikda (12:00–14:00)", en: "at lunch (12:00–14:00)" },

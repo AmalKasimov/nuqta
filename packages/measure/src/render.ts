@@ -1,6 +1,7 @@
 import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, SourceRef } from "@nuqta/contracts";
 import { DICT } from "./i18n";
 import { CHAIN_TARIFF, FINALISTS_TARIFF, MEASURE_TARIFFS, MIN_DAYS, PRICING_AS_OF, USD_RATE_UZS, type TariffId } from "./pricing";
+import { MIN_DAY_HOURS } from "./camera";
 import { HOURS, type MeasurementData } from "./types";
 
 /** Цены в $ — производные от единственного прайса в сумах (MEASURE_TARIFFS, pricing.ts) по курсу ЦБ USD_RATE_UZS (аудит 20.12, п. 15).
@@ -16,18 +17,22 @@ const ZONE_KIND = { "line-sidewalk": "line", "zone-entrance": "zone", "zone-food
 export const KPI_KEYS = ["passersWeekday", "passersWeekend", "peak", "foodCluster", "carsPerDay"] as const;
 export type KpiKey = (typeof KPI_KEYS)[number];
 
-const sum = (xs: (number | null)[]) => (xs.some((x) => x !== null) ? xs.reduce<number>((a, b) => a + (b ?? 0), 0) : null);
+/** Сумма за день — только если измерен почти весь день: два часа данных «людей в день» не дают. */
+const complete = (xs: (number | null)[]) => xs.filter((x) => x !== null).length >= MIN_DAY_HOURS;
+const sum = (xs: (number | null)[]) => (complete(xs) ? xs.reduce<number>((a, b) => a + (b ?? 0), 0) : null);
 
 export function peakHour(hourly: MeasurementData["hourly"]): string | null {
-  const merged = hourly.weekday.map((v, i) => (v ?? 0) + (hourly.weekend[i] ?? 0));
+  const days = [hourly.weekday, hourly.weekend].filter(complete);
+  const merged = hourly.weekday.map((_, i) => days.reduce((a, d) => a + (d[i] ?? 0), 0));
   if (merged.every((v) => v === 0)) return null;
   const h = 7 + merged.indexOf(Math.max(...merged));
   return `${h}–${h + 1}`;
 }
 
-export function measurementSource(m: Pick<MeasurementData, "measurementId" | "asOf" | "status">, lang: Lang): SourceRef {
+export function measurementSource(m: Pick<MeasurementData, "measurementId" | "asOf" | "status" | "demo" | "camera">, lang: Lang): SourceRef {
   const d = DICT[lang];
-  return m.status === "done"
+  if (m.camera && !m.demo) return { id: "nuqta-camera", name: d.sourceCamera, asOf: m.asOf };
+  return m.status === "done" || m.camera
     ? { id: "nuqta-camera-demo", name: d.source, asOf: m.asOf }
     : { id: "nuqta-measurement-pending", name: d.sourcePending, asOf: m.asOf };
 }
@@ -73,6 +78,7 @@ export function renderMeasurement(m: MeasurementData, lang: Lang = "ru"): Measur
     womenShare: m.womenShare,
     zones: ZONES.map((id) => ({ id, label: d.zones[id], kind: ZONE_KIND[id] })),
     quality: { hoursNoData: nullHours, cameraOkPct: m.cameraOkPct },
+    ...(m.camera ? { camera: m.camera } : {}),
   };
 }
 

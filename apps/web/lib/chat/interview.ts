@@ -107,6 +107,10 @@ export function namedFormats(rawText: string): (Format | "other")[] {
   return [...new Set(hits.sort((a, b) => a.at - b.at).map((h) => h.value))];
 }
 
+/** Сумма без слова «аренда» не больше этой — месячная аренда, а не вложения в бизнес. */
+const RENT_LIKE_USD = 2_000;
+const INVEST_RE = /бюджет|вложени|инвест|на\s+открыти|средн\p{L}*\s+чек|чек\s|sarmoya|o'rtacha\s+chek|invest|capital|average\s+(?:check|spend)/iu;
+
 /** Извлечение правилами. pending — слот, о котором спрашивали последним (число без слов «аренда» относим к нему). */
 export function extractRules(rawText: string, slots: Slots, pending?: string): Slots {
   const text = normApostrophes(rawText);
@@ -126,7 +130,8 @@ export function extractRules(rawText: string, slots: Slots, pending?: string): S
   else if (ANY_AREA_RE.test(text) && (pending === "area" || (!pending && !s.area))) s.area = "any";
   const { budget, rent } = detectMoney(text);
   if (rent !== undefined) s.rentBudget = { maxUsd: rent };
-  else if (budget !== undefined && pending === "rentBudget") s.rentBudget = { maxUsd: budget };
+  // «аптека до 5 млн сум»: такая сумма — аренда в месяц, на открытие её не хватит. «до $10k» — вложения, про аренду спросим.
+  else if (budget !== undefined && (pending === "rentBudget" || (!s.rentBudget && budget <= RENT_LIKE_USD && !INVEST_RE.test(text)))) s.rentBudget = { maxUsd: budget };
   const sqm = SQM_RE.exec(text)?.[1];
   if (sqm) {
     if (s.mode === "landlord") s.areaM2 = Number(sqm);

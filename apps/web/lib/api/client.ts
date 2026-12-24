@@ -1,7 +1,7 @@
 // Типизированный клиент ко всем роутам docs/08 (тот же домен, cookie nuqta_sid уходит сама).
 // Ответы проверяются zod-схемами packages/contracts: форма расходится — ошибка, а не тихий undefined.
 import {
-  ApiError, ChatHistoryResponse, ChatThreadsResponse, CompareResponse, DistrictsFeatureCollection, GeocodeResponse,
+  ApiError, CameraTokenResponse, CameraUploadResponse, type CameraUpload, ChatHistoryResponse, ChatThreadsResponse, CompareResponse, DistrictsFeatureCollection, GeocodeResponse,
   GridFeatureCollection, MeasureOptionsResponse, MeasurementDetail, MeasurementsListResponse, OrderMeasurementResponse,
   ParseRequestResponse, PassportDetail, PhotoResponse, type PhotoRequest, PlaceDetail, PlacesListResponse, PublicPassport, ShortlistResponse, StartPassportResponse,
   type ChatRequest, type Format, type Lang, type MeasureDays, type ShortlistRequest, type StartPassportRequest,
@@ -41,8 +41,8 @@ export function createApi(opts: ApiOptions) {
     if (!res.ok) return fail(res);
     return schema.parse(await res.json());
   }
-  async function post<S extends z.ZodTypeAny>(schema: S, path: string, body: unknown, signal?: AbortSignal): Promise<z.infer<S>> {
-    const res = await doFetch(`${base}${path}`, { method: "POST", headers: headers(true), credentials: "same-origin", body: JSON.stringify({ lang: lang(), ...(body as object) }), signal });
+  async function post<S extends z.ZodTypeAny>(schema: S, path: string, body: unknown, signal?: AbortSignal, extra?: Record<string, string>): Promise<z.infer<S>> {
+    const res = await doFetch(`${base}${path}`, { method: "POST", headers: { ...headers(true), ...extra }, credentials: "same-origin", body: JSON.stringify({ lang: lang(), ...(body as object) }), signal });
     if (!res.ok) return fail(res);
     return schema.parse(await res.json());
   }
@@ -79,6 +79,10 @@ export function createApi(opts: ApiOptions) {
     orderMeasurement: (placeId: string, days: MeasureDays, startDate: string) => post(OrderMeasurementResponse, "/api/measurements", { placeId, days, startDate }),
     measurement: (id: string) => get(MeasurementDetail, `/api/measurements/${enc(id)}`),
     measurements: () => get(MeasurementsListResponse, "/api/measurements", { sessionId: opts.sessionId }),
+    /** Ключ, с которым камера шлёт окна в этот замер. */
+    cameraToken: (id: string) => post(CameraTokenResponse, `/api/measurements/${enc(id)}/camera`, {}),
+    /** Законченные окна камеры; ключ — из cameraToken. */
+    sendCameraWindows: (id: string, token: string, body: CameraUpload) => post(CameraUploadResponse, `/api/measurements/${enc(id)}/camera/windows`, body, undefined, { authorization: `Bearer ${token}` }),
     simulateMeasurement: (id: string) => post(MeasurementDetail, `/api/measurements/${enc(id)}/simulate`, {}),
     startPassport: (req: StartPassportRequest) => post(StartPassportResponse, "/api/passports", req),
     passport: (id: string) => get(PassportDetail, `/api/passports/${enc(id)}`),

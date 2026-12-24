@@ -69,6 +69,20 @@
       "tryCamera": "How the camera works"
     },
     "cam": {
+      "sync": {
+        "title": "Counting into the measurement",
+        "lead": "Turn on this device's camera: the people it counts go into your measurement.",
+        "connecting": "Connecting the measurement…",
+        "wait": "The first data is sent when the current quarter hour ends.",
+        "sent": "Everything up to {time} is sent.",
+        "rule": "An hour appears in the measurement once the camera has worked at least 45 minutes of it. Keep this page open and the screen on.",
+        "early": "The measurement starts on {date}. Counts before that day are not included.",
+        "over": "The measurement period is over, new counts are not included.",
+        "offline": "Not sending right now. The count is saved on this device and we will retry.",
+        "notFound": "Measurement not found. Open the camera from the measurement page on the device you ordered it from.",
+        "taken": "The site did not accept the count. Another camera is probably connected to this measurement.",
+        "open": "Open the measurement"
+      },
       "lead": "Turn on a camera or upload a recording and see how the system finds and counts people and vehicles.",
       "device": "Phone or laptop camera",
       "file": "Camera recording",

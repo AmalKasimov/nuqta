@@ -25,7 +25,7 @@ const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 const FINAL = ["denied", "insecure", "ended", "gone"];
 const UI_MS = 250; // цифры в панели обновляются 4 раза в секунду, кадр — с полной частотой
 
-const readLogs = () => {
+export const readLogs = () => {
   try {
     return parseLogs(window.localStorage.getItem(LOG_KEY));
   } catch {
@@ -39,7 +39,7 @@ function palette(el: HTMLElement): Palette {
   return { person: v("--color-accent"), vehicle: v("--color-vehicle"), onColor: v("--color-on-accent") };
 }
 
-export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasElement | null>, video: RefObject<HTMLVideoElement | null>) {
+export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasElement | null>, video: RefObject<HTMLVideoElement | null>, measurementId?: string) {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ state: "loading" });
   const [loaded, setLoaded] = useState<number | null>(null);
@@ -90,14 +90,14 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     // Линию сдвинули или счёт обнулили: прежняя таблица сохраняется, новая начинается отдельно.
     saveLog();
     counter.current.reset(next);
-    log.current = isLiveSource ? startLog(crypto.randomUUID(), Date.now(), counter.current.door) : null;
+    log.current = isLiveSource ? startLog(crypto.randomUUID(), Date.now(), counter.current.door, measurementId) : null;
     setLogId(log.current?.id ?? null);
     passers.current.reset(pass);
     groups.current.resetPasses();
     events.current = [];
     from.current = null;
     setStats((s) => ({ ...EMPTY, now: s.now, fps: s.fps, from: s.t, t: s.t }));
-  }, [isLiveSource, saveLog]);
+  }, [isLiveSource, measurementId, saveLog]);
 
   useEffect(() => {
     let alive = true;

@@ -19,8 +19,8 @@ export const routes = {
   diagnose: () => "/diagnose",
   /** Карта города с оценкой каждого квадрата. */
   cityMap: (format?: string) => `/map${q({ format })}`,
-  /** Живое распознавание: камера устройства, запись, камера по ссылке. */
-  cameras: () => "/cameras",
+  /** Живое распознавание: камера устройства, запись, камера по ссылке. measurementId — счёт с неё идёт в замер. */
+  cameras: (measurementId?: string) => `/cameras${q({ measurement: measurementId })}`,
   /** Мои места и замеры. */
   my: (tab?: "places" | "measurements") => `/my${q({ tab: tab === "measurements" ? tab : undefined })}`,
   /** S1–S5: чат-помощник (интервью). */
