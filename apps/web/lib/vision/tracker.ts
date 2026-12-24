@@ -7,8 +7,8 @@ import { groupOf, type Box, type Detection, type Track } from "./types";
 type State = Track & { vx: number; vy: number; seen: number; born: number; hits: number; spot: { x: number; y: number; t: number } };
 /** Сколько секунд помним пропавшего. */
 const KEEP_S = 3;
-/** Скорость пропавшего гасим: дальше этого времени он мог и остановиться. */
-const COAST_S = 0.5;
+/** Столько секунд пропавший, по нашей догадке, идёт дальше с той же скоростью. Человека дольше: его закрывает встречный или попутчик. */
+const COAST_S = { person: 1, vehicle: 0.5 };
 /** Новый трек показываем и считаем с третьего подтверждения и не раньше: одиночные ложные рамки отпадают. */
 const MIN_HITS = 3;
 const MIN_AGE_S = 0.2;
@@ -60,7 +60,7 @@ export class Tracker {
     const pairs: { s: State; d: Detection; score: number }[] = [];
     for (const s of free) {
       const gap = t - s.seen;
-      const go = Math.min(gap, COAST_S);
+      const go = Math.min(gap, COAST_S[groupOf(s.kind)]);
       const guess = { x: s.x + s.vx * go, y: s.y + s.vy * go, w: s.w, h: s.h };
       const g = center(guess);
       const still = s.seen - s.spot.t >= STILL_S;
@@ -71,7 +71,9 @@ export class Tracker {
         // Машину у края кадра или за столбом видно частью: её рамка меняется в разы и сама по себе.
         if (d.kind === "person" && size > SAME_SIZE + gap * 0.3) continue;
         if (over > (still ? STILL_OVER : strong ? 0.15 : 0.35)) {
-          pairs.push({ s, d, score: 1 + over });
+          // Идут рядом, рамки накрывают друг друга: своего узнаём по линии ног — кто дальше от камеры, у того ноги выше в кадре.
+          const feet = d.kind === "person" ? Math.abs(guess.y + guess.h - d.y - d.h) / Math.max(s.h, d.h) : 0;
+          pairs.push({ s, d, score: 1 + over - feet });
           continue;
         }
         if (!strong) continue;

@@ -134,6 +134,19 @@ describe("Tracker", () => {
     for (let i = 0; i < 40; i++) for (const x of tr.update(i >= 10 && i < 30 ? [] : [person(0.4)], i * 0.1)) ids.add(x.id);
     expect(ids.size).toBe(1);
   });
+  it("a fast walker hidden for a second is looked for further along the way", () => {
+    const tr = new Tracker();
+    let id = 0;
+    for (let i = 0; i < 8; i++) id = tr.update([person(0.1 + i * 0.021)], i / 10)[0]?.id ?? id;
+    expect(tr.update([person(0.1 + 17 * 0.021)], 1.7).map((x) => x.id)).toEqual([id]);
+  });
+  it("of two people walking side by side the visible one keeps the number: feet tell who is closer", () => {
+    const tr = new Tracker();
+    const far = (x: number) => person(x), near = (x: number) => person(x + 0.01, 0.435);
+    let ids: number[] = [];
+    for (let i = 0; i < 6; i++) ids = tr.update([far(0.3), near(0.3)], i / 10).map((x) => x.id);
+    expect(tr.update([near(0.29)], 0.6).map((x) => x.id)).toEqual([ids[1]]);
+  });
   it("the number of a small distant person does not jump to a tall one who walks in front", () => {
     const tr = new Tracker();
     const far: Detection = { kind: "person", conf: 0.9, x: 0.46, y: 0.4, w: 0.08, h: 0.3 };
