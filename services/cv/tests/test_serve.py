@@ -61,6 +61,32 @@ def test_head_share_grows_when_close():
     assert [serve.head_share(y, w, h, 4 / 3) for w, y, h in ((0.2, 0.1, 0.8), (0.2, 0.2, 0.8), (0.4, 0.1, 0.9), (0.8, 0, 1))] == [0.24, 0.5, 0.7, 1]
 
 
+def test_to_hide():
+    def box(kind, conf, w, h):
+        return {"kind": kind, "conf": conf, "x": 0, "y": 0, "w": w, "h": h}
+
+    front, person = box("truck", 0.2, 0.72, 0.94), box("person", 0.16, 0.05, 0.2)
+    assert serve.to_hide([front, person], [[], []]) == [person]  # витрина, а не машина
+    seen = box("car", 0.15, 0.6, 0.7)
+    assert front in serve.to_hide([front], [[seen], []])
+    for near in (box("person", 0.2, 0.9, 1), box("car", 0.8, 0.9, 0.9)):  # вплотную: видит только взгляд издали
+        assert serve.to_hide([], [[near], []]) == [near] == serve.to_hide([], [[], [near]])
+    assert serve.to_hide([], [[box("person", 0.9, 0.2, 0.9)], [box("car", 0.9, 0.3, 0.3)]]) == []
+
+
+def test_pace_drops_frames_only_when_slow():
+    def shown(work):
+        pace, n = serve.Pace(0.125), 0
+        for _ in range(80):  # 10 секунд потока
+            if not pace.skip():
+                n += 1
+                pace.spent(work)
+        return n
+
+    assert shown(0.05) == shown(0.125) == 80
+    assert 9.5 <= shown(0.17) * 0.17 <= 10.5  # успеваем ровно столько, сколько идёт время
+
+
 def test_hide_identity():
     np = pytest.importorskip("numpy")
     pytest.importorskip("cv2")
