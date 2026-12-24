@@ -57,6 +57,10 @@ def test_http(dns):
         srv.shutdown()
 
 
+def test_head_share_grows_when_close():
+    assert [serve.head_share(y, w, h, 4 / 3) for w, y, h in ((0.2, 0.1, 0.8), (0.2, 0.2, 0.8), (0.4, 0.1, 0.9), (0.8, 0, 1))] == [0.24, 0.5, 0.7, 1]
+
+
 def test_hide_identity():
     np = pytest.importorskip("numpy")
     pytest.importorskip("cv2")

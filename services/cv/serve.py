@@ -51,6 +51,14 @@ def check_url(url: str, allow_lan: bool) -> str:
     return url.strip()
 
 
+def head_share(y: float, bw: float, bh: float, ratio: float) -> float:
+    """Какую часть рамки человека закрыть: как headShare в apps/web/lib/vision/hide.ts."""
+    if y + bh <= 0.97:
+        return 0.24
+    wide = bw * ratio / bh
+    return 0.5 if wide < 0.45 else 0.7 if wide < 0.7 else 1
+
+
 def hide_identity(frame, tracks) -> None:
     """Мозаика на голову человека и нижнюю часть машины (номер) — до отправки кадра."""
     import cv2
@@ -59,7 +67,7 @@ def hide_identity(frame, tracks) -> None:
     for t in tracks:
         x, y, bw, bh = t["x"], t["y"], t["w"], t["h"]
         if t["kind"] == "person":
-            a = (x, y - bh * 0.02, x + bw, y + bh * (0.5 if y + bh > 0.97 else 0.24))
+            a = (x, y - bh * 0.02, x + bw, y + bh * head_share(y, bw, bh, w / h))
         elif t["kind"] == "bike":
             continue
         else:
