@@ -188,7 +188,15 @@
       "precise": "Aniq model",
       "preciseHint": "Koʻproq odam topadi, lekin qurilmani koʻproq yuklaydi.",
       "preciseSlow": "Qurilmaga ogʻir, shuning uchun tez model ishlayapti.",
-      "parties": "Guruh boʻlib oʻtganlar: {n}, ulardagi odamlar: {m}"
+      "parties": "Guruh boʻlib oʻtganlar: {n}, ulardagi odamlar: {m}",
+      "cars": "Mashina markalari",
+      "carsOn": "Mashina markalarini aniqlash",
+      "carsHint": "Yana 22 MB yuklanadi. Hisob shu qurilmada bajariladi.",
+      "carsLoading": "Markalarni aniqlash tayyorlanmoqda",
+      "carsFailed": "Markalar yuklanmadi. Odamlar va mashinalar odatdagidek sanaladi.",
+      "carsNone": "Mashinalar chiziqdan oʻtganda markalar shu yerda chiqadi.",
+      "carsAll": "Hammasini koʻrsatish: {n}",
+      "carsUnknown": "Markasi aniqlanmadi: {m} tadan {n} tasi"
     },
     "calc": {
       "title": "Nuqtaga nechta chek kerak",

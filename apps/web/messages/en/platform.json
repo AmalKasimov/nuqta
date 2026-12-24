@@ -188,7 +188,15 @@
       "precise": "Precise model",
       "preciseHint": "Finds more people but puts more load on the device.",
       "preciseSlow": "The device is struggling, so the fast model is running.",
-      "parties": "Groups that passed: {n}, people in them: {m}"
+      "parties": "Groups that passed: {n}, people in them: {m}",
+      "cars": "Car models",
+      "carsOn": "Recognise car models",
+      "carsHint": "Downloads another 22 MB. Runs on this device.",
+      "carsLoading": "Getting car recognition ready",
+      "carsFailed": "Car models did not load. People and vehicles are still counted.",
+      "carsNone": "Models appear once cars cross the line.",
+      "carsAll": "Show all: {n}",
+      "carsUnknown": "Model unclear: {n} of {m}"
     },
     "calc": {
       "title": "How many receipts an outlet needs",

@@ -67,6 +67,7 @@ export function Viewer({ source, measurementId, onDevice }: { source: Source; me
       </div>
       <aside className="flex min-w-0 flex-col gap-4">
         <Counts r={r} />
+        {r.carState !== "off" && <Cars r={r} />}
         {r.isLiveSource && measurementId && <MeasurementSync id={measurementId} r={r} />}
         {r.isLiveSource && r.logs.length > 0 && <Quarters r={r} />}
         <Flow r={r} isFile={isFile} />
@@ -172,6 +173,33 @@ function Counts({ r }: { r: Recognition }) {
   );
 }
 
+const TOP = 6;
+/** Кто проехал, по маркам. Неузнанных называем вслух: иначе доли марок выглядят точнее, чем есть. */
+function Cars({ r }: { r: Recognition }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const { total, known } = r.stats.cars;
+  const unknown = total - known.reduce((a, x) => a + x.n, 0);
+  return (
+    <Panel title={t("platform.cam.cars")}>
+      {r.carState !== "on" && <p role="status" className="mb-2 text-[15px] leading-snug text-ink-2">{t(r.carState === "failed" ? "platform.cam.carsFailed" : "platform.cam.carsLoading")}</p>}
+      {r.carState === "on" && !total && <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.carsNone")}</p>}
+      {known.length > 0 && (
+        <ul data-cars className="divide-y divide-line text-[15px]">
+          {known.slice(0, all ? undefined : TOP).map((x) => (
+            <li key={x.name} className="flex items-baseline gap-3 py-2">
+              <span className="min-w-0 flex-1">{x.name}</span>
+              <span className="font-medium tabular-nums">{x.n}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!all && known.length > TOP && <button type="button" onClick={() => setAll(true)} className="block h-11 text-[15px] font-medium text-accent-ink">{t("platform.cam.carsAll", { n: known.length })}</button>}
+      {unknown > 0 && <p className="mt-2 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.carsUnknown", { n: unknown, m: total })}</p>}
+    </Panel>
+  );
+}
+
 function download(log: CamLog) {
   const url = URL.createObjectURL(new Blob([logCsv(log)], { type: "text/csv" }));
   const a = document.createElement("a");
@@ -257,7 +285,7 @@ function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
         {events.slice(-5).reverse().map((e) => (
           <li key={`${e.id}-${e.t}`} className="flex items-center gap-2.5 py-2">
             <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[e.group])} />
-            <span className="min-w-0 flex-1">{t(e.group === "person" ? "platform.cam.kind.person" : "platform.cam.vehicles")} {e.id}</span>
+            <span className="min-w-0 flex-1">{r.stats.names[e.id] ?? `${t(e.group === "person" ? "platform.cam.kind.person" : "platform.cam.vehicles")} ${e.id}`}</span>
             <span className="text-ink-2">{t(r.line.door ? (e.dir === "in" ? "platform.cam.doorIn" : "platform.cam.doorOut") : `platform.cam.${e.dir}`)}</span>
             <span className="w-12 text-right tabular-nums text-ink-2">{at(e.t)}</span>
           </li>
@@ -287,6 +315,15 @@ function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onD
             <span className="block text-[14px] leading-snug text-ink-2">{t(r.quality === "precise" && r.info?.quality === "fast" ? "platform.cam.preciseSlow" : "platform.cam.preciseHint")}</span>
           </span>
           <input type="checkbox" checked={r.quality === "precise"} onChange={(e) => r.setQuality(e.target.checked ? "precise" : "fast")} className="size-5 shrink-0 accent-accent" />
+        </label>
+      )}
+      {source.kind !== "link" && !r.line.door && (
+        <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-[15px]">
+          <span>
+            {t("platform.cam.carsOn")}
+            <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.carsHint")}</span>
+          </span>
+          <input type="checkbox" checked={r.carsOn} onChange={(e) => r.setCarsOn(e.target.checked)} className="size-5 shrink-0 accent-accent" />
         </label>
       )}
       {source.kind === "device" && r.devices.length > 1 && (

@@ -4,6 +4,8 @@
 // Файлы остаются в хранилище браузера (STORE), поэтому новая модель — всегда новое имя.
 // bytes — размер на диске: сервер сжимает ответ, и по его заголовку долю загрузки не узнать (files.test.ts сверяет).
 // w и h — вход для кадра 16:9; под другой кадр меняем форму, а не размер (shape).
+import { CARS, NetError, STORE, engineUrl, load } from "./files.mjs";
+
 const MODELS = {
   precise: { file: "yolo11s-v3.onnx", bytes: 19224667, w: 960, h: 544 },
   fast: { file: "yolo11n-v3.onnx", bytes: 5569158, w: 960, h: 544 },
@@ -16,62 +18,6 @@ const RUNTIME = {
 let W, H, area, ctx, input;
 let ort, session, provider;
 
-/** Связь пропала: модель легче не поможет, об этом надо сказать, а не менять точность молча. */
-class NetError extends Error {}
-/** Обрываем не по общему времени, а когда столько не пришло ни байта: медленная сеть может честно качать минуты. */
-const SILENT_MS = 20_000;
-async function download(url, onBytes) {
-  const stop = new AbortController();
-  let timer;
-  const heard = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => stop.abort(), SILENT_MS);
-  };
-  heard();
-  try {
-    const res = await fetch(url, { signal: stop.signal });
-    if (!res.ok) throw new Error(`model ${res.status}`);
-    const parts = [];
-    let size = 0;
-    for (const reader = res.body.getReader(); ; ) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      heard();
-      parts.push(value);
-      size += value.length;
-      onBytes(size);
-    }
-    const all = new Uint8Array(size);
-    let at = 0;
-    for (const x of parts) {
-      all.set(x, at);
-      at += x.length;
-    }
-    return all;
-  } catch (e) {
-    if (e instanceof TypeError || stop.signal.aborted) throw new NetError("network");
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-/** Своё хранилище, а не кеш страниц: файл в 28 МБ браузер туда не берёт и качает при каждом запуске. */
-const STORE = "nuqta-cv";
-async function load(url, size, onBytes) {
-  // Хранилища может не быть (приватное окно) или в нём нет места: тогда просто качаем.
-  const store = await self.caches?.open(STORE).catch(() => null);
-  const kept = await store?.match(url).then((x) => x?.arrayBuffer()).catch(() => null);
-  if (kept?.byteLength === size) {
-    onBytes(size);
-    return new Uint8Array(kept);
-  }
-  const bytes = await download(url, onBytes).catch((e) => {
-    if (e instanceof NetError) return download(url, onBytes);
-    throw e;
-  });
-  if (bytes.length === size) await store?.put(url, new Response(bytes)).catch(() => undefined);
-  return bytes;
-}
 /** Файлы прошлых версий больше не понадобятся. */
 async function sweep(urls) {
   const store = await self.caches?.open(STORE);
@@ -124,13 +70,12 @@ async function open(kind, model) {
   // Движок и модель качаем вместе: сам движок начал бы загрузку только после модели.
   const started = ort === before; // вторая модель на том же движке: он уже запущен
   const part = progress(model.bytes + (started ? 0 : runtime.bytes));
-  const engineUrl = (x) => `/ort/${x.file}?v=${ort.env.versions.web}`;
   const [bytes, wasm] = await Promise.all([
     load(`/models/${model.file}`, model.bytes, part("model")),
-    started ? null : load(engineUrl(runtime), runtime.bytes, part("runtime")),
+    started ? null : load(engineUrl(ort, runtime.file), runtime.bytes, part("runtime")),
   ]);
   if (wasm) ort.env.wasm.wasmBinary = wasm;
-  void sweep([...Object.values(MODELS).map((x) => `/models/${x.file}`), ...Object.values(RUNTIME).map(engineUrl)]).catch(() => undefined);
+  void sweep([...[...Object.values(MODELS), CARS].map((x) => `/models/${x.file}`), ...Object.values(RUNTIME).map((x) => engineUrl(ort, x.file))]).catch(() => undefined);
   const s = await ort.InferenceSession.create(bytes, { executionProviders: [kind], graphOptimizationLevel: "all", logSeverityLevel: 3 });
   // Прогрев: первый проход компилирует шейдеры; если видеокарта не справилась — узнаем здесь, а не на живом кадре.
   await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, H, W]) });

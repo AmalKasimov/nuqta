@@ -7,14 +7,16 @@ import { GroupFinder, type Parties } from "@/lib/vision/groups";
 import { drawFrame, type Palette } from "@/lib/vision/draw";
 import { LOG_KEY, keepLog, logFrame, parseLogs, startLog, type CamLog } from "@/lib/vision/log";
 import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
+import { CarReader, type CarState } from "@/lib/vision/carReader";
+import { CarBook, emptyCars, type CarTally } from "@/lib/vision/cars";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
 
 /** passed — прохожие через вторую линию, только в режиме двери. */
-export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; from: number; t: number; fps: number };
+export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; cars: CarTally; /** Марка по номеру машины — для последних проходов. */ names: Record<number, string>; from: number; t: number; fps: number };
 /** again — камера прервалась, подключаемся снова сами. */
 export type Phase = { state: "loading"; again?: boolean } | { state: "on" } | { state: "error"; code: string };
-const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], from: 0, t: 0, fps: 0 };
+const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], cars: emptyCars(), names: {}, from: 0, t: 0, fps: 0 };
 const SAVE_MS = 10_000;
 const HOT_S = 0.6;
 /** Живая камера молчит дольше — перезапускаем: у двери за день некому нажать «Повторить». */
@@ -54,6 +56,23 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   // На телефоне начинаем с лёгкой модели (5 МБ вместо 19), точную можно включить в настройках.
   const [quality, setQuality] = useState<Quality>(() => (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "fast" : "precise"));
   const [info, setInfo] = useState<EngineInfo | null>(null);
+  // Марки — ещё 22 МБ и нагрузка: на телефоне включают сами. С уличной камеры кадр приходит уже со скрытыми машинами.
+  const [carsOn, setCarsOn] = useState(() => typeof window !== "undefined" && !window.matchMedia("(pointer: coarse)").matches);
+  const [carState, setCarState] = useState<CarState>("off");
+  const book = useRef<CarBook>(null as unknown as CarBook);
+  book.current ??= new CarBook();
+  const reader = useRef<CarReader | null>(null);
+  // Грузим после детектора: сначала счёт. info остаётся и при обрыве камеры, поэтому модель не перезапускается.
+  const carsRun = carsOn && source.kind !== "link" && !line.door && info !== null;
+  useEffect(() => {
+    if (!carsRun) return;
+    const r = (reader.current = new CarReader(setCarState));
+    return () => {
+      r.stop();
+      reader.current = null;
+      setCarState("off");
+    };
+  }, [carsRun]);
 
   const engine = useRef<Engine | null>(null);
   const counter = useRef<LineCounter>(null as unknown as LineCounter);
@@ -94,6 +113,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     setLogId(log.current?.id ?? null);
     passers.current.reset(pass);
     groups.current.resetPasses();
+    book.current.reset();
     events.current = [];
     from.current = null;
     setStats((s) => ({ ...EMPTY, now: s.now, fps: s.fps, from: s.t, t: s.t }));
@@ -151,6 +171,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       if (f.t < last - 0.05) {
         counter.current.reset();
         passers.current.reset();
+        book.current.reset();
         events.current = [];
         from.current = null;
         hot.clear();
@@ -159,6 +180,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       from.current ??= f.t;
       const crossed = counter.current.update(f.tracks, f.t);
       const passed = passers.current.update(f.tracks, f.t);
+      for (const x of crossed) if (f.tracks.some((c) => c.id === x.id && c.kind === "car")) book.current.pass(x.id);
+      reader.current?.look(f, book.current);
       if (log.current) {
         const people = (l: Crossing[]) => l.filter((x) => x.group === "person");
         const own = people(crossed), entered = own.filter((x) => x.dir === "in").length;
@@ -173,7 +196,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       for (const x of crossed) hot.set(x.id, f.t);
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
       if (crossed.length) events.current = [...events.current, ...crossed];
-      drawFrame(ctx, f, { together, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
+      drawFrame(ctx, f, { together, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => (reader.current && book.current.name(x.id)) || `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
       const wall = performance.now();
       if (prevWall) fps = fps ? fps * 0.9 + (1000 / (wall - prevWall)) * 0.1 : 1000 / (wall - prevWall);
       prevWall = wall;
@@ -186,7 +209,12 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         shownAt = wall;
         const person = f.tracks.filter((x) => groupOf(x.kind) === "person").length;
         const { person: p, vehicle: v } = counter.current.tally;
-        setStats({ tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
+        const names: Record<number, string> = {};
+        for (const x of events.current.slice(-5)) {
+          const name = book.current.name(x.id);
+          if (name) names[x.id] = name;
+        }
+        setStats({ cars: book.current.tally(), names, tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
     };
 
@@ -299,6 +327,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     info,
     quality,
     setQuality,
+    carsOn,
+    setCarsOn,
+    carState,
     setBoxes,
     setConf: useCallback((v: number) => {
       setConfState(v);
