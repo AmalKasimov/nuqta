@@ -40,6 +40,7 @@
     "perHour": "soatiga {n} · {h}",
     "hourlyAria": "Soatlar boʻyicha odamlar, {segment}",
     "noData": "Maʻlumot yoʻq",
+    "partialDay": "Kunlik jami deyarli butun kun oʻlchanganda chiqadi. Hozircha soatlar: {all} dan {n} tasi.",
     "women": "{n}% ayollar",
     "womenShort": "ayollar",
     "menShort": "erkaklar",
@@ -119,6 +120,9 @@
       "error": "Kamera yozuvini yuklab boʻlmadi"
     },
     "camera": {
+      "hereTitle": "Shu qurilma bilan sanash",
+      "hereText": "Telefon yoki noutbukni deraza yoki eshik oldiga qoʻying. Odamlar brauzerning oʻzida sanaladi, saytga faqat sonlar ketadi.",
+      "hereGo": "Kamerani yoqish",
       "last": "Oxirgi ma'lumot: {time}",
       "title": "Kamera o'rnatuvchi uchun",
       "text": "Bu buyruqni kamera yonidagi kompyuterda ishga tushiring. Kamera manzili va kadr belgilari faylini qo'ying. Hisob 15–30 daqiqadan keyin shu yerda chiqadi.",

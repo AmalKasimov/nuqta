@@ -69,6 +69,20 @@
       "tryCamera": "Kamera qanday ishlaydi"
     },
     "cam": {
+      "sync": {
+        "title": "Hisob oʻlchovga ketmoqda",
+        "lead": "Shu qurilma kamerasini yoqing: odamlar hisobi oʻlchovingizga tushadi.",
+        "connecting": "Oʻlchovga ulanmoqda…",
+        "wait": "Birinchi maʼlumot joriy chorak soat tugagach ketadi.",
+        "sent": "{time} gacha hammasi yuborildi.",
+        "rule": "Kamera bir soatda kamida 45 daqiqa ishlasa, shu soat oʻlchovda chiqadi. Sahifani yopmang va ekranni oʻchirmang.",
+        "early": "Oʻlchov {date} kuni boshlanadi. Undan oldingi hisob oʻlchovga tushmaydi.",
+        "over": "Oʻlchov muddati tugagan, yangi hisob unga tushmaydi.",
+        "offline": "Hozir yuborilmayapti. Hisob qurilmada saqlandi, oʻzimiz qayta yuboramiz.",
+        "notFound": "Oʻlchov topilmadi. Kamerani oʻlchovga buyurtma bergan qurilmangizda, oʻlchov sahifasidan oching.",
+        "taken": "Sayt hisobni qabul qilmadi. Bu oʻlchovga boshqa kamera ulangan boʻlsa kerak.",
+        "open": "Oʻlchovni ochish"
+      },
       "lead": "Kamerani yoqing yoki yozuvni yuklang: tizim odamlar va mashinalarni qanday topib sanashini koʻring.",
       "device": "Telefon yoki noutbuk kamerasi",
       "file": "Kamera yozuvi",

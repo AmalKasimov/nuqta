@@ -10,14 +10,15 @@ import { lineDoubt } from "@/lib/vision/doubt";
 import { logCsv, logRows, type CamLog } from "@/lib/vision/log";
 import type { Group } from "@/lib/vision/types";
 import { CountLine } from "./CountLine";
+import { MeasurementSync } from "./MeasurementSync";
 import { clock, flow, type Source } from "./source";
 import { useRecognition, type Recognition } from "./useRecognition";
 
-export function Viewer({ source, onDevice }: { source: Source; onDevice: (deviceId: string) => void }) {
+export function Viewer({ source, measurementId, onDevice }: { source: Source; measurementId?: string; onDevice: (deviceId: string) => void }) {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const r = useRecognition(source, canvas, video);
+  const r = useRecognition(source, canvas, video, measurementId);
   const on = r.phase.state === "on";
   const isFile = source.kind === "file";
   return (
@@ -66,6 +67,7 @@ export function Viewer({ source, onDevice }: { source: Source; onDevice: (device
       </div>
       <aside className="flex min-w-0 flex-col gap-4">
         <Counts r={r} />
+        {r.isLiveSource && measurementId && <MeasurementSync id={measurementId} r={r} />}
         {r.isLiveSource && r.logs.length > 0 && <Quarters r={r} />}
         <Flow r={r} isFile={isFile} />
         <Settings r={r} source={source} onDevice={onDevice} />

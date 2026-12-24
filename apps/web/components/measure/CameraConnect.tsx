@@ -1,10 +1,12 @@
 "use client";
 // Подключение камеры к замеру: команда для установщика с ключом этого замера. Ключ запрашиваем только по нажатию.
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import type { MeasurementDetail } from "@nuqta/contracts";
 import { Button, Card, useLocale, useT, useToast } from "@nuqta/ui-kit";
 import { NuqtaApiError } from "@/lib/api";
 import { useApi } from "@/lib/app/ApiProvider";
+import { routes } from "@/lib/app/routes";
 
 /** «23 декабря, 14:15» по Ташкенту: замер идёт там, где бы ни открыли страницу. */
 export function useTashkentTime() {
@@ -45,6 +47,9 @@ export function CameraConnect({ m }: { m: MeasurementDetail }) {
   };
   return (
     <Card data-block="ms-camera">
+      <h2 className="text-[17px] font-bold leading-6">{t("measure.camera.hereTitle")}</h2>
+      <p className="mt-1 text-[14px] leading-snug text-ink-2">{t("measure.camera.hereText")}</p>
+      <Link href={routes.cameras(m.measurementId)} className="mb-6 mt-3 inline-flex h-11 items-center rounded-pill bg-ink px-5 text-[15px] font-medium text-bg">{t("measure.camera.hereGo")}</Link>
       <h2 className="text-[17px] font-bold leading-6">{t("measure.camera.title")}</h2>
       <p className="mt-1 text-[14px] leading-snug text-ink-2">{t("measure.camera.text")}</p>
       {command ? (

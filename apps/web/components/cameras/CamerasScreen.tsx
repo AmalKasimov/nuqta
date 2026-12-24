@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button, Input, cx, useT } from "@nuqta/ui-kit";
 import { CameraIcon, CloseIcon, FilmIcon, LinkIcon, PlusIcon } from "@/components/icons";
 import { CardEnter } from "@/components/motion";
@@ -11,6 +12,7 @@ const ICON = { device: CameraIcon, file: FilmIcon, link: LinkIcon };
 
 export function CamerasScreen() {
   const t = useT();
+  const measurementId = useSearchParams().get("measurement") ?? undefined;
   const [list, setList] = useState<Source[]>([]);
   const [activeId, setActive] = useState<string | null>(null);
   const [links, setLinks] = useState<{ enabled: boolean; items: LinkItem[] }>({ enabled: false, items: [] });
@@ -45,7 +47,7 @@ export function CamerasScreen() {
       onDrop={drop}
       className={cx("min-h-[calc(100dvh-var(--tab-h))]", over && "bg-accent-soft/50")}
     >
-      <Page title={t("platform.nav.cameras")} lead={active ? undefined : t("platform.cam.lead")}>
+      <Page title={t("platform.nav.cameras")} lead={active ? undefined : t(measurementId ? "platform.cam.sync.lead" : "platform.cam.lead")}>
         {list.length > 0 && (
           <ul aria-label={t("platform.cam.sources")} className="nq-hscroll -mx-4 mb-4 flex gap-2 px-4 sm:mx-0 sm:px-0">
             {list.map((s) => {
@@ -82,6 +84,7 @@ export function CamerasScreen() {
           <Viewer
             key={active.id}
             source={active}
+            measurementId={measurementId}
             onDevice={(deviceId) => setList((l) => l.map((s) => (s.id === active.id ? { kind: "device", id: s.id, deviceId } : s)))}
           />
         ) : (

@@ -122,7 +122,10 @@ function Result({ m }: { m: MeasurementDetail }) {
               )}
             </>
           ) : (
-            <p className="text-[15px] text-ink-2">{t("measure.noData")}</p>
+            <p className="text-[15px] leading-snug text-ink-2">
+              {/* Часы уже есть, а итога за день ещё нет: он считается только по почти полному дню. */}
+              {hi === null ? t("measure.noData") : t("measure.partialDay", { n: series.filter((v) => v !== null).length, all: series.length })}
+            </p>
           )}
           <div className="pt-6">
             <Bars

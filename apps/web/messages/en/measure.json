@@ -40,6 +40,7 @@
     "perHour": "{n} per hour · {h}",
     "hourlyAria": "People by hour, {segment}",
     "noData": "No data",
+    "partialDay": "The daily total appears once almost the whole day is measured. Hours so far: {n} of {all}.",
     "women": "{n}% women",
     "womenShort": "women",
     "menShort": "men",
@@ -119,6 +120,9 @@
       "error": "Could not load the camera recording"
     },
     "camera": {
+      "hereTitle": "Count with this device",
+      "hereText": "Place a phone or laptop by the window or door. People are counted in the browser and only numbers are sent to the site.",
+      "hereGo": "Turn on the camera",
       "last": "Latest data: {time}",
       "title": "For the camera installer",
       "text": "Run this command on the computer next to the camera. Fill in the camera address and the frame layout file. Counts appear here in 15–30 minutes.",
