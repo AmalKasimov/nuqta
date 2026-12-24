@@ -167,6 +167,7 @@ function Head({ kind }: { kind: keyof typeof ICON }): ReactNode {
       <I width={28} height={28} className={kind === "device" ? undefined : "text-accent"} />
       <h2 className="mt-3 text-[20px] font-medium leading-snug">{t(`platform.cam.${kind}`)}</h2>
       <p className={cx("mt-1 text-[15px] leading-snug", kind !== "device" && "text-ink-2")}>{t(`platform.cam.${kind}Text`)}
+        {kind === "device" && ` ${t("platform.cam.placeHint")}`}
         {kind === "file" && <span className="hidden lg:inline"> {t("platform.cam.fileDrop")}</span>}
       </p>
     </div>
