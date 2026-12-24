@@ -85,7 +85,7 @@
       "add": "Add",
       "sources": "Cameras and recordings",
       "remove": "Remove",
-      "privacy": "Faces and number plates are always hidden. Video from your camera and your files never leave the device.",
+      "privacy": "We hide faces and number plates automatically. Very close to the camera they may still be visible. Video from your camera and your files never leave the device.",
       "how1": "Detects",
       "how1Text": "Marks people and vehicles with boxes in every frame.",
       "how2": "Tracks",
