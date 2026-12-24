@@ -88,6 +88,7 @@
       "file": "Camera recording",
       "link": "Street camera by link",
       "deviceText": "Point it at a street or an entrance.",
+      "placeHint": "People should be visible from head to toe. If the camera looks down from above, it will miss some of them.",
       "fileText": "MP4, MOV or WebM file.",
       "fileDrop": "You can drag it here.",
       "linkText": "YouTube, a camera page, m3u8 or rtsp.",

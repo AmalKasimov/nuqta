@@ -70,7 +70,7 @@ export function Viewer({ source, measurementId, onDevice }: { source: Source; me
         {r.carState !== "off" && <Cars r={r} />}
         {r.isLiveSource && measurementId && <MeasurementSync id={measurementId} r={r} />}
         {r.isLiveSource && r.logs.length > 0 && <Quarters r={r} />}
-        <Flow r={r} isFile={isFile} />
+        <Flow r={r} isFile={isFile} isDevice={source.kind === "device"} />
         <Settings r={r} source={source} onDevice={onDevice} />
       </aside>
     </div>
@@ -260,7 +260,7 @@ function Quarters({ r }: { r: Recognition }) {
   );
 }
 
-function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
+function Flow({ r, isFile, isDevice }: { r: Recognition; isFile: boolean; isDevice: boolean }) {
   const t = useT();
   const { events, from, t: now } = r.stats;
   // Запись — время ролика; живая камера — сколько прошло с начала счёта.
@@ -269,6 +269,7 @@ function Flow({ r, isFile }: { r: Recognition; isFile: boolean }) {
     return (
       <Panel title={t("platform.cam.events")}>
         <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.noEvents")}</p>
+        {isDevice && <p className="mt-2 text-[15px] leading-snug text-ink-2">{t("platform.cam.placeHint")}</p>}
       </Panel>
     );
   const f = flow(events, from, now);
