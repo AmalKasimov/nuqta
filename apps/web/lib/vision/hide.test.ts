@@ -24,16 +24,29 @@ describe("toHide", () => {
     expect(toHide([], [[near], []])).toEqual([near]);
     expect(toHide([], [[], [near]])).toEqual([near]);
   });
+  it("a person too close for the main look is hidden by either extra look", () => {
+    const near = box("person", 0.2, 0.9, 1);
+    expect(toHide([], [[near], []])).toEqual([near]);
+    expect(toHide([], [[], [near]])).toEqual([near]);
+  });
   it("the extra looks do not add small vehicles or people", () => {
-    expect(toHide([], [[box("car", 0.9, 0.2, 0.2), box("person", 0.9, 0.5, 0.9)], [box("car", 0.9, 0.3, 0.3)]])).toEqual([]);
+    expect(toHide([], [[box("car", 0.9, 0.2, 0.2), box("person", 0.9, 0.2, 0.9)], [box("car", 0.9, 0.3, 0.3), box("person", 0.9, 0.3, 0.9)]])).toEqual([]);
   });
 });
 
 describe("hiddenArea", () => {
   it("covers a plate anywhere from the bonnet to the bottom of the vehicle", () => {
-    const a = hiddenArea({ ...box("car", 0.9, 0.4, 0.5), x: 0.1, y: 0.2 })!;
+    const a = hiddenArea({ ...box("car", 0.9, 0.4, 0.5), x: 0.1, y: 0.2 }, 4 / 3)!;
     expect(a.y).toBeLessThan(0.2 + 0.5 * 0.39);
     expect(a.y + a.h).toBeCloseTo(0.7);
     expect([a.x, a.w]).toEqual([0.1, 0.4]);
+  });
+  it("the closer the person, the more is covered", () => {
+    const share = (w: number, y: number, h: number, ratio = 4 / 3) => hiddenArea({ ...box("person", 0.9, w, h), y }, ratio)!.h / h;
+    expect(share(0.2, 0.1, 0.8)).toBeCloseTo(0.24); // целиком в кадре
+    expect(share(0.2, 0.2, 0.8)).toBeCloseTo(0.5); // видно по пояс
+    expect(share(0.4, 0.1, 0.9)).toBeCloseTo(0.7); // по грудь
+    expect(share(0.8, 0, 1)).toBeCloseTo(1); // одно лицо
+    expect(share(0.7, 0, 1, 9 / 16)).toBeCloseTo(0.5); // вертикальный кадр телефона: та же доля ширины — человек дальше
   });
 });

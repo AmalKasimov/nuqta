@@ -20,7 +20,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOption
   const { width: W, height: H } = f;
   ctx.drawImage(f.image, 0, 0, W, H);
   for (const t of [...f.found, ...f.tracks]) {
-    const a = hiddenArea(t);
+    const a = hiddenArea(t, W / H);
     if (a) mosaic(ctx, f, a.x * W, a.y * H, a.w * W, a.h * H);
   }
   const u = Math.max(W, H) / 960; // толщина и шрифт не зависят от размера кадра
