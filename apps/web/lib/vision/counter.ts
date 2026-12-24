@@ -3,6 +3,8 @@
 //    Проход — только из-за полосы с одной стороны за полосу с другой.
 // 2) Один человек — один проход: пошёл обратно или ходит туда-сюда — это «повтор», в поток не идёт.
 //    У двери иначе: зашёл и вышел — два разных события, выход считаем. А вышел и вернулся — не новый покупатель.
+// 3) Чей номер оборвался у самой линии, тех досчитывает broken.ts. У двери нет: там пропасть у порога и значит войти.
+import { Broken, type Half } from "./broken";
 import { groupOf, type Group, type Line, type Point, type Track } from "./types";
 
 export type Crossing = { id: number; group: Group; dir: "in" | "out"; t: number };
@@ -44,6 +46,7 @@ type State = { p: Point; side: 1 | -1 | 0; through: boolean; counted: { in: bool
 
 export class LineCounter {
   private seen = new Map<number, State>();
+  private broken = new Broken();
   private raw!: Line;
   private line!: Line;
   tally = emptyTally();
@@ -65,6 +68,7 @@ export class LineCounter {
     this.raw = line;
     this.line = this.place(line);
     this.seen.clear();
+    this.broken.clear();
     this.tally = emptyTally();
     this.repeats = 0;
   }
@@ -74,42 +78,66 @@ export class LineCounter {
     this.ratio = ratio;
     this.line = this.place(this.raw);
     this.seen.clear();
+    this.broken.clear();
   }
 
   update(tracks: Track[], t: number): Crossing[] {
     const out: Crossing[] = [];
+    const add = (c: Crossing) => {
+      this.tally[c.group][c.dir]++;
+      out.push(c);
+    };
+    const half = (h: Half | null) => {
+      if (!h) return;
+      const dir = h.to < 0 ? "in" : "out", s = this.seen.get(h.id);
+      if (s) s.counted[dir] = true;
+      add({ id: h.id, group: "person", dir, t: h.t });
+    };
+    this.broken.gone(t).forEach(half);
     for (const [id, s] of this.seen) if (t - s.t > FORGET_S || t < s.t) this.seen.delete(id);
     for (const tr of tracks) {
-      const group = groupOf(tr.kind);
+      const group = groupOf(tr.kind), before = out.length + this.repeats;
       const p = this.at({ x: tr.x + tr.w / 2, y: tr.y + tr.h });
-      const d = signedDistance(this.line, p);
-      const band = Math.max(MIN_BAND, (this.raw.door && group === "person" ? DOOR_BAND : BAND[group]) * tr.h);
-      const clear = Math.abs(d) >= band;
-      const now = d > 0 ? 1 : -1;
-      const s = this.seen.get(tr.id);
-      if (!s) {
-        this.seen.set(tr.id, { p, side: clear ? now : 0, through: false, counted: { in: false, out: false }, t });
-        continue;
-      }
-      if (cross(this.line.a, this.line.b, s.p) * cross(this.line.a, this.line.b, p) <= 0) s.through = segmentsMeet(this.line, s.p, p);
-      // Машина за кадр проскакивает полосу целиком и может пропасть сразу за линией: её засчитываем сразу.
-      const leap = group === "vehicle" && Math.abs(d - signedDistance(this.line, s.p)) >= band;
-      s.p = p;
-      s.t = t;
-      if (!clear && !leap) continue;
-      if (s.side && s.side !== now && s.through) {
-        const dir = now < 0 ? "in" : "out";
-        if (s.counted.out || (this.raw.door && group === "person" ? s.counted[dir] : s.counted.in)) this.repeats++;
-        else {
-          s.counted[dir] = true;
-          const c: Crossing = { id: tr.id, group, dir, t };
-          this.tally[group][c.dir]++;
-          out.push(c);
-        }
-      }
-      s.side = now;
-      s.through = false;
+      this.pass(tr, group, p, t, add);
+      if (group !== "person" || this.raw.door) continue;
+      const k = this.beside(p) ? signedDistance(this.line, p) / tr.h : null;
+      half(this.broken.see(tr.id, k, out.length + this.repeats > before, t));
     }
     return out;
+  }
+
+  /** Напротив самого отрезка, а не его продолжения: мимо конца линии проходов нет. */
+  private beside(p: Point): boolean {
+    const { a, b } = this.line, x = b.x - a.x, y = b.y - a.y;
+    const k = ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1);
+    return k >= 0 && k <= 1;
+  }
+
+  private pass(tr: Track, group: Group, p: Point, t: number, add: (c: Crossing) => void) {
+    const d = signedDistance(this.line, p);
+    const band = Math.max(MIN_BAND, (this.raw.door && group === "person" ? DOOR_BAND : BAND[group]) * tr.h);
+    const clear = Math.abs(d) >= band;
+    const now = d > 0 ? 1 : -1;
+    const s = this.seen.get(tr.id);
+    if (!s) {
+      this.seen.set(tr.id, { p, side: clear ? now : 0, through: false, counted: { in: false, out: false }, t });
+      return;
+    }
+    if (cross(this.line.a, this.line.b, s.p) * cross(this.line.a, this.line.b, p) <= 0) s.through = segmentsMeet(this.line, s.p, p);
+    // Машина за кадр проскакивает полосу целиком и может пропасть сразу за линией: её засчитываем сразу.
+    const leap = group === "vehicle" && Math.abs(d - signedDistance(this.line, s.p)) >= band;
+    s.p = p;
+    s.t = t;
+    if (!clear && !leap) return;
+    if (s.side && s.side !== now && s.through) {
+      const dir = now < 0 ? "in" : "out";
+      if (s.counted.out || (this.raw.door && group === "person" ? s.counted[dir] : s.counted.in)) this.repeats++;
+      else {
+        s.counted[dir] = true;
+        add({ id: tr.id, group, dir, t });
+      }
+    }
+    s.side = now;
+    s.through = false;
   }
 }
