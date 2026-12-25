@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { LocaleProvider } from "@/lib/i18n";
-import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n-locale";
+import { LOCALE_COOKIE, pickLocale } from "@/lib/i18n-locale";
 import "./globals.css";
 
 const onest = Onest({
@@ -13,8 +13,9 @@ const onest = Onest({
 });
 
 const DESCRIPTION = { ru: "Проверка места до аренды", uz: "Ijaradan oldin joyni tekshirish", en: "Check a location before you rent it" };
+const requestLocale = async () => pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get("accept-language"));
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: "Nuqta", description: DESCRIPTION[parseLocale((await cookies()).get(LOCALE_COOKIE)?.value)] };
+  return { title: "Nuqta", description: DESCRIPTION[await requestLocale()] };
 }
 export const viewport: Viewport = {
   width: "device-width",
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const locale = await requestLocale();
   return (
     <html lang={locale} className={onest.variable}>
       <body>
