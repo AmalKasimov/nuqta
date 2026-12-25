@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { LocaleProvider } from "@/lib/i18n";
 import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n-locale";
+import { GUIDE_LOCALE_HEADER, isGuideLocale } from "@/lib/guides/slugs";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const onest = Onest({
@@ -12,9 +14,20 @@ const onest = Onest({
   variable: "--font-onest",
 });
 
-const DESCRIPTION = { ru: "Проверка места до аренды", uz: "Ijaradan oldin joyni tekshirish", en: "Check a location before you rent it" };
+const TITLE = { ru: "Nuqta: проверка места для бизнеса до аренды в Ташкенте", uz: "Nuqta: Toshkentda biznes uchun joyni ijaradan oldin tekshirish", en: "Nuqta: check a business location in Tashkent before you rent" };
+const DESCRIPTION = {
+  ru: "Подберите место для кофейни, фастфуда, аптеки или минимаркета в Ташкенте: оценка по открытым данным, аренда рядом, окупаемость и подсчёт прохожих.",
+  uz: "Toshkentda qahvaxona, fastfud, dorixona yoki minimarket uchun joy tanlang: ochiq maʼlumotlar boʻyicha baho, yaqin atrofdagi ijara, xarajat qoplanishi va oʻtkinchilar hisobi.",
+  en: "Find a location for a coffee shop, fast food place, pharmacy or minimarket in Tashkent: a score from open data, nearby rent, break-even and foot traffic.",
+};
+/** Статьи: язык из адреса (proxy.ts). Остальное: выбор пользователя в cookie. */
+async function requestLocale() {
+  const fromGuide = (await headers()).get(GUIDE_LOCALE_HEADER);
+  return isGuideLocale(fromGuide) ? fromGuide : parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+}
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: "Nuqta", description: DESCRIPTION[parseLocale((await cookies()).get(LOCALE_COOKIE)?.value)] };
+  const l = await requestLocale();
+  return { metadataBase: new URL(SITE_URL), title: TITLE[l], description: DESCRIPTION[l] };
 }
 export const viewport: Viewport = {
   width: "device-width",
@@ -25,7 +38,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const locale = await requestLocale();
   return (
     <html lang={locale} className={onest.variable}>
       <body>

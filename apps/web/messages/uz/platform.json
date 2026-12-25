@@ -24,7 +24,10 @@
       "all": "Barchasi",
       "camTitle": "Kamera odamlarni qanday sanashini koʻring",
       "camText": "Kamerani yoqing yoki yozuvni yuklang. Ramkalar va hisob darhol chiqadi.",
-      "camOpen": "Kameralarni ochish"
+      "camOpen": "Kameralarni ochish",
+      "guidesTitle": "Birinchi marta biznes ochyapsizmi?",
+      "guidesText": "Qisqa maqolalar: ishlar tartibi, tumanlar boʻyicha ijara, binoni tekshirish.",
+      "guidesGo": "Oʻqish"
     },
     "find": {
       "lead": "Format va tumanni tanlang, eng yaxshi joylarni baholari bilan koʻrsatamiz.",

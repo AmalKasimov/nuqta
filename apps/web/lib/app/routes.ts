@@ -46,6 +46,8 @@ export const routes = {
   passportNew: () => "/passports/new",
   passport: (id: string) => `/passports/${encodeURIComponent(id)}`,
   publicPassport: (token: string) => `/p/${encodeURIComponent(token)}`,
+  /** Статьи для поиска: язык и статья в адресе. Без статьи — список. */
+  guides: (lang: string, slug?: string) => `/guides/${lang}${slug ? `/${slug}` : ""}`,
   /** Профиль: имя, занятие, желаемый формат, язык, очистка истории. */
   profile: () => "/profile",
 } as const;

@@ -1,0 +1,195 @@
+{
+  "ui": {
+    "index": "How to open a business and choose the right place",
+    "indexText": "Short answers for people opening a coffee shop, fast food place, pharmacy or minimarket in Tashkent.",
+    "about": "Nuqta helps you check a location in Tashkent before you rent it. It compares districts and addresses using open data, works out whether the rent pays off, and shows how many people pass the door.",
+    "all": "All guides", "open": "Open Nuqta", "answer": "In short", "faq": "Common questions", "sources": "Sources", "more": "Read next",
+    "updated": "Updated {date}", "author": "Nuqta team",
+    "note": "This is a reference article, not legal or tax advice. Rules change, so check the official source before you file anything.",
+    "rent": { "district": "District", "median": "Median, $ per m²", "range": "Usual range, $", "n": "Listings", "city": "All of Tashkent", "caption": "Asking prices for commercial property on OLX, {date}. Districts with fewer than {min} listings are not shown." },
+    "calc": { "row": "Item", "value": "Example", "check": "Average bill", "cost": "Cost of goods", "tax": "Turnover tax", "rent": "Monthly rent", "staff": "Monthly wages", "other": "Other monthly costs", "days": "Days open", "per": "Left from each sale", "need": "Sales needed per day", "sum": "{n} UZS", "caption": "Made-up example. Put your own numbers into the calculator." }
+  },
+  "sources": {
+    "law": "Law ZRU-701 on licensing, permits and notifications, lex.uz",
+    "turnover": "Tax Committee: who pays turnover tax, 16 November 2026",
+    "ip": "Tax Committee: individual entrepreneurs",
+    "ijara": "Buxgalter.uz: registering a lease in E-ijara",
+    "premises": "Buxgalter.uz: renting from an individual and the status of the premises",
+    "olx": "OLX: commercial property for rent in Tashkent, collected by Nuqta on {rentDate}"
+  },
+  "guides": {
+    "open-business-uzbekistan": {
+      "title": "How to open a business in Uzbekistan safely: 7 steps",
+      "short": "How to open a business in Uzbekistan safely",
+      "description": "The order that protects a small business: check the location, work out break-even, register, find out about licences, and only then sign a lease.",
+      "answer": "The safest approach is to spend money last. Check the location and work out your break-even first, then register the business and find out whether you need a licence. Sign the lease after that, and start renovation once the lease is registered.",
+      "sections": [
+        { "h": "What to do, in order", "steps": [
+          "Describe the format: what you sell, to whom, and the average bill you expect.",
+          "Pick 3–4 locations and compare the people nearby, competitors and rent.",
+          "Work out how many sales a day you need to break even.",
+          "Count passers-by at the door on weekdays and at the weekend.",
+          "Register as an individual entrepreneur or a company.",
+          "Check whether your activity needs a licence or a notification.",
+          "Check the documents for the premises, sign the lease and register it in E-ijara." ] },
+        { "h": "How to register as an individual entrepreneur", "p": [
+          "You can apply at a Public Services Centre or online at new.birdarcha.uz. According to the Tax Committee, the fee is 1 BRV in person and 0.9 BRV online. BRV is the base calculation value used for fees. In November 2026 the Tax Committee gave it as 440,000 UZS.",
+          "An individual entrepreneur can hire up to five employees. If you have partners or need a larger team, a limited liability company is the usual choice." ] },
+        { "h": "What tax a small business pays", "p": [
+          "Turnover tax applies to companies and entrepreneurs earning up to 12,000 BRV a year, which is 5.28 billion UZS. The main rate is 4%, and individual entrepreneurs and the self-employed pay 1%. Retail pays from 1% to 4% depending on where the shop is. Reports are due every month by the 15th." ] },
+        { "h": "Who needs a licence or a notification", "list": [
+          "A pharmacy needs a licence, because retail sale of medicines counts as pharmaceutical activity.",
+          "A café that works between 23:00 and 06:00 must file a notification about night work.",
+          "Selling alcohol in a shop or café also requires a notification." ] },
+        { "h": "Where new owners lose the most money", "p": [
+          "Rent and renovation are the largest early costs, and they are almost impossible to get back. That is why the location should be checked before the lease: moving after renovation costs far more than a week of counting." ] }
+      ],
+      "faq": [
+        { "q": "Should I register first or find premises first?", "a": "Find and check the premises first, but do not sign anything. Then register the business and sign the lease in its name." },
+        { "q": "Can I register as an individual entrepreneur online?", "a": "Yes, at new.birdarcha.uz. The online fee is lower than the fee in person." },
+        { "q": "Do I need a licence to open a coffee shop?", "a": "An ordinary coffee shop is not in the list of licences in Law ZRU-701. You need a notification if you work at night or sell alcohol. Check sanitary and fire safety requirements separately." }
+      ],
+      "sources": ["ip", "turnover", "law", "ijara"], "cta": "find"
+    },
+    "check-premises-before-rent": {
+      "title": "How to check premises before renting in Tashkent: a checklist",
+      "short": "How to check premises before renting",
+      "description": "What to check before signing: foot traffic, competitors, price, documents, status of the premises and registering the lease in E-ijara.",
+      "answer": "Before you sign, find out four things: how many people pass the door, whether the rent will pay off, whether the price is fair for the district, and whether the documents allow a business there. If any answer is missing, do not pay a deposit.",
+      "sections": [
+        { "h": "Location", "list": [
+          "Count passers-by right at the door in the morning, afternoon and evening, on weekdays and at the weekend.",
+          "Notice who walks by: residents, students or office workers.",
+          "Walk around the block and mark competitors within 5–7 minutes on foot.",
+          "Check whether the sign can be seen from the pavement and the road.",
+          "Ask the neighbours who was there before and why they closed." ] },
+        { "h": "Money", "list": [
+          "Compare the price per square metre with other listings in the district.",
+          "Work out how many sales a day this rent requires.",
+          "Check that the numbers still work if the rent rises by half.",
+          "Ask who pays for utilities, security and repairs." ] },
+        { "h": "Documents", "list": [
+          "Ask for proof of ownership and the owner's passport or power of attorney.",
+          "Check that the premises are non-residential. A business lease for a residential unit cannot be registered in E-ijara until the unit is converted.",
+          "Agree on registration: property leases are entered at ijara.soliq.uz. The owner fills in the details and the tenant confirms them." ] },
+        { "h": "What to put in the lease", "list": [
+          "The term and the conditions for renewal.",
+          "How often the rent can rise, and by how much.",
+          "How many days' notice each side gives to end the lease.",
+          "Who keeps the renovation, and whether there is a rent-free period.",
+          "When and how the deposit is returned." ] }
+      ],
+      "faq": [
+        { "q": "How long does it take to check premises?", "a": "A week is usually enough to count people on weekdays and at the weekend, compare prices and look through the documents." },
+        { "q": "Do I have to register the lease?", "a": "Yes. Property leases are registered in the E-ijara system at ijara.soliq.uz." },
+        { "q": "Can I open a shop in a ground-floor flat?", "a": "The flat must first be converted to non-residential use. Apply at a Public Services Centre or at my.gov.uz." }
+      ],
+      "sources": ["premises", "ijara", "olx"], "cta": "address"
+    },
+    "choose-location-tashkent": {
+      "title": "How to choose a location for a coffee shop, pharmacy or store in Tashkent",
+      "short": "How to choose a business location in Tashkent",
+      "description": "What makes a good location for a coffee shop, fast food place, pharmacy or minimarket, and how to compare several addresses before renting.",
+      "answer": "A good location depends on the format. A coffee shop needs offices, universities and malls nearby, a pharmacy needs residents and clinics, and a minimarket needs homes and few similar shops. Compare 3–4 places on the same points, then count passers-by at the best one.",
+      "sections": [
+        { "h": "What matters for each format", "list": [
+          "Coffee shop: offices, universities and malls within walking distance. A few other coffee shops nearby are more of a plus, because people already come there.",
+          "Fast food: universities, schools, markets and stations. Other food places also help, as long as there are not too many.",
+          "Pharmacy: many residents, hospitals and clinics nearby, and few other pharmacies.",
+          "Minimarket: dense housing and few grocery shops within a few minutes' walk." ] },
+        { "h": "How to compare several places", "steps": [
+          "Choose the format and the highest rent you can pay.",
+          "Pick 3–4 places in different districts.",
+          "Compare residents, daytime traffic, competitors and rent.",
+          "Drop the places where the rent does not pay off even on paper.",
+          "Count passers-by at the best two." ] },
+        { "h": "How Nuqta scores places", "p": [
+          "Nuqta divides Tashkent into squares of about 500 by 500 metres and gives each one a score from 0 to 100 for the format you choose. The score covers residents, daytime traffic, places nearby, income, district growth and competitors.",
+          "The score narrows the search but does not guarantee sales. Data on existing businesses is incomplete, so check competitors on the spot." ] }
+      ],
+      "faq": [
+        { "q": "Which district of Tashkent is best for a coffee shop?", "a": "There is no single best district, because each one has strong and weak blocks. Look at the exact address, the offices and universities nearby, and whether the rent pays off." },
+        { "q": "Is it bad to open next to competitors?", "a": "It depends on the format. Neighbours often help coffee shops and fast food, but usually hurt pharmacies and minimarkets." },
+        { "q": "How much does it cost to find a location with Nuqta?", "a": "Searching by open data is free and needs no sign-up." }
+      ],
+      "sources": ["olx"], "cta": "find"
+    },
+    "commercial-rent-tashkent": {
+      "title": "Commercial rent in Tashkent by district",
+      "short": "Commercial rent in Tashkent by district",
+      "description": "Median price per square metre by district of Tashkent, from {cityN} listings on {rentDate}.",
+      "answer": "The median asking price in Tashkent is ${cityMedian} per m² a month, and half of the listings fall between ${p25} and ${p75}. At that price, 60 m² costs about ${rent60} a month. The data comes from {cityN} listings collected on {rentDate}.",
+      "sections": [
+        { "h": "Prices by district", "table": "rent" },
+        { "h": "How to read the table", "p": [
+          "The median means half of the listings are cheaper and half are more expensive. These are the prices owners ask for, not the amounts in signed leases, so the final price may be lower.",
+          "The sample includes shops, offices and other commercial property. A street-front unit with a window usually costs more than an office in a courtyard in the same district." ] },
+        { "h": "How to tell if a price is too high", "steps": [
+          "Divide the monthly rent by the area to get the price per m².",
+          "Compare it with the median for the district.",
+          "Find 3–5 similar units nearby, with the same area, floor and street access.",
+          "If the price is higher, ask the owner what you are paying extra for, and start negotiating from the similar listings." ] }
+      ],
+      "faq": [
+        { "q": "How much does it cost to rent a space for a café in Tashkent?", "a": "At the city median, 60 m² costs about ${rent60} a month. The price of a specific place can be quite different." },
+        { "q": "Can I negotiate the rent?", "a": "Yes. The strongest argument is a few similar units nearby at a lower price." }
+      ],
+      "sources": ["olx"], "cta": "address"
+    },
+    "count-foot-traffic": {
+      "title": "How to measure foot traffic before opening a shop or café",
+      "short": "How to measure foot traffic",
+      "description": "How to count passers-by by hand or with a camera, which hours to choose, and how to turn foot traffic into expected sales.",
+      "answer": "Stand at the door and count everyone who walks past for 15 minutes in the morning, afternoon and evening. Repeat on two weekdays and one weekend day. Multiply each count by four to get the number of people per hour.",
+      "sections": [
+        { "h": "How to count by hand", "steps": [
+          "Stand where your entrance will be, not at the nearest crossroads.",
+          "Choose a line on the pavement and count everyone who crosses it.",
+          "Count for 15 minutes between 8 and 10, 12 and 14, and 18 and 20.",
+          "Count people who look like your customers separately.",
+          "Repeat on Tuesday, Thursday and Saturday.",
+          "Write down the weather and holidays, because they change the numbers a lot." ] },
+        { "h": "When a camera is better", "p": [
+          "Use a camera when you need the whole day rather than separate 15-minute samples. Place it so that people are visible from head to toe, and compare the first hour with a manual count, because a camera misses some people.",
+          "In Nuqta you can use a phone or laptop camera right in the browser. Its video does not leave the device." ] },
+        { "h": "How to turn passers-by into sales", "p": [
+          "Divide the sales you need by the number of passers-by. If you need {need} sales and 1,000 people pass each day, about one in {everyNth} has to buy.",
+          "The best way to see whether that is realistic is a similar place that already works: count how many people walk past it and how many leave with a purchase." ] }
+      ],
+      "faq": [
+        { "q": "How many days should I count passers-by?", "a": "At least three: two weekdays and one weekend day. A full week is more reliable because it shows every day." },
+        { "q": "Does high foot traffic mean a good location?", "a": "Not always. People may be hurrying to the metro and never stop. Look at who walks by and whether they go into the places next door." }
+      ],
+      "sources": [], "cta": "count"
+    },
+    "rent-break-even": {
+      "title": "Will the rent pay off? How many sales a day you need",
+      "short": "How many sales you need to cover the rent",
+      "description": "A simple break-even formula for a coffee shop, store or fast food place, with an example in UZS.",
+      "answer": "Add up monthly rent, wages and other costs. Divide the total by what is left from each sale after the cost of goods and tax, and then by the number of days you are open. The result is the number of sales a day at which you break even.",
+      "sections": [
+        { "h": "Worked example", "table": "calc", "p": [
+          "In this example the business needs {need} sales a day. If the rent rises by half it needs {need15}, and if the rent doubles it needs {need2}." ] },
+        { "h": "What people often forget", "list": [
+          "Turnover tax: 1% for individual entrepreneurs, with a main rate of 4%.",
+          "Delivery and card payment fees.",
+          "Waste: some of the food and goods will not sell.",
+          "The first months, when sales are lower than planned.",
+          "Money for renovation and equipment, which this formula leaves out." ] },
+        { "h": "When to walk away", "p": [
+          "Be careful if you need more sales than similar places nearby are making, or if a small rent increase breaks the numbers. A location with no margin is risky even when many people walk by." ] }
+      ],
+      "faq": [
+        { "q": "What share of revenue can go to rent?", "a": "There is no single norm, because it depends on the cost of goods and wages. It is safer to work out the sales you need and compare them with the traffic at the door." },
+        { "q": "Is renovation part of break-even?", "a": "Usually not in the monthly calculation. Work out separately how many months of profit will return the investment." }
+      ],
+      "sources": ["turnover"], "cta": "calc"
+    }
+  },
+  "cta": {
+    "find": { "text": "Choose a format and a district, and Nuqta will show up to four places with scores.", "go": "Find a place" },
+    "address": { "text": "Enter an address, and Nuqta will show the people, competitors and rent around it.", "go": "Check an address" },
+    "count": { "text": "Count passers-by on your phone, and Nuqta will save the result.", "go": "Start counting" },
+    "calc": { "text": "Enter your own numbers and see how many sales your place needs.", "go": "Calculate" }
+  }
+}
