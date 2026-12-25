@@ -3,7 +3,7 @@ import { hiddenArea } from "./hide";
 import { groupOf, type Frame, type Track } from "./types";
 
 export type Palette = { person: string; vehicle: string; onColor: string };
-export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
+export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; /** Эти треки без рамки; мозаика на них остаётся. */ still?: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
 
 let tiny: HTMLCanvasElement | null = null;
 /** Мозаика: участок ужимается до нескольких пикселей и растягивается обратно. */
@@ -32,6 +32,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOption
   ctx.strokeStyle = o.palette.person;
   ctx.lineWidth = 4 * u;
   for (const [i, j] of o.together) {
+    if (o.still?.has(i) || o.still?.has(j)) continue;
     const a = byId.get(i), b = byId.get(j);
     if (!a || !b) continue;
     ctx.beginPath();
@@ -40,6 +41,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOption
     ctx.stroke();
   }
   for (const t of f.tracks) {
+    if (o.still?.has(t.id)) continue;
     const color = groupOf(t.kind) === "person" ? o.palette.person : o.palette.vehicle;
     const x = t.x * W, y = t.y * H, w = t.w * W, h = t.h * H;
     ctx.strokeStyle = color;
