@@ -92,7 +92,7 @@
       "file": "Kamera yozuvi",
       "link": "Havola orqali koʻcha kamerasi",
       "deviceText": "Koʻchaga yoki kirish joyiga qarating.",
-      "placeHint": "Odamlar boshdan-oyoq koʻrinib tursin. Kamera tepadan qarasa, ayrim odamlarni payqamaydi.",
+      "placeHint": "Odamlar boshdan-oyoq koʻrinib tursin. Kamera balandda osilgan boʻlsa, sozlamalarda «Kamera tepadan qaraydi»ni yoqing. Shunda ham ayrim odamlarni payqamaydi.",
       "fileText": "MP4, MOV yoki WebM fayl.",
       "fileDrop": "Shu yerga sudrab tashlash mumkin.",
       "linkText": "YouTube, kamera sahifasi, m3u8 yoki rtsp.",

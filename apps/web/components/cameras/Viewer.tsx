@@ -270,7 +270,7 @@ function Flow({ r, isFile, isDevice }: { r: Recognition; isFile: boolean; isDevi
     return (
       <Panel title={t("platform.cam.events")}>
         <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.noEvents")}</p>
-        {isDevice && <p className="mt-2 text-[15px] leading-snug text-ink-2">{t("platform.cam.placeHint")}</p>}
+        {isDevice && r.quality !== "top" && <p className="mt-2 text-[15px] leading-snug text-ink-2">{t("platform.cam.placeHint")}</p>}
       </Panel>
     );
   const f = flow(events, from, now);
