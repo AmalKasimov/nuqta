@@ -90,6 +90,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const [unsaved, setUnsaved] = useState(false);
   const saveLog = useCallback(() => {
     if (!log.current) return;
+    // Марка уточняется, пока машина в кадре, поэтому берём весь счёт заново, а не прибавляем.
+    if (!log.current.door) log.current.cars = book.current.windows();
     const next = keepLog(readLogs(), log.current);
     setLogs(structuredClone(next));
     try {
@@ -180,7 +182,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       from.current ??= f.t;
       const crossed = counter.current.update(f.tracks, f.t);
       const passed = passers.current.update(f.tracks, f.t);
-      for (const x of crossed) if (f.tracks.some((c) => c.id === x.id && c.kind === "car")) book.current.pass(x.id);
+      for (const x of crossed) if (f.tracks.some((c) => c.id === x.id && c.kind === "car")) book.current.pass(x.id, Date.now());
       reader.current?.look(f, book.current);
       if (log.current) {
         const people = (l: Crossing[]) => l.filter((x) => x.group === "person");

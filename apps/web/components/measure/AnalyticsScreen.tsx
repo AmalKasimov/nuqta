@@ -10,6 +10,7 @@ import { CardEnter } from "@/components/motion";
 import { Glow } from "@/components/shell";
 import { routes } from "@/lib/app/routes";
 import { Bars } from "./Bars";
+import { CarModels } from "./CarModels";
 import { LineChart } from "./LineChart";
 import { MeasureHeader } from "./MeasureHeader";
 import { usePlaceLabels } from "@/components/place/usePlaceLabels";
@@ -180,11 +181,9 @@ function TabBody({ tab, m }: { tab: Tab; m: MeasurementDetail }) {
     if (shown.length) {
       chart = (
         <div className="pt-7">
-          <Bars
-            values={shown.map((c) => c.share)}
+          <CarModels
+            cars={shown}
             highlight={top ? shown.indexOf(top) : null}
-            topLabels={shown.map((c) => `${pct(c.share)}%`)}
-            labels={shown.map((c) => c.model)}
             height={CHART_H - 10}
             gap={6}
             ariaLabel={chartLabel}
