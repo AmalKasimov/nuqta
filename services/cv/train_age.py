@@ -2,13 +2,15 @@
 
 python train_age.py данные папка_TinyCLIP age.pt [эпох]
 
-В папке данных people.json [{f, img, age, face: [x0, y0, x1, y1]}] и crops/ с вырезками людей. Экзамен — 20 % фото,
-в обучении их нет. Модель отвечает пятилетками, группы складывает export_age.py."""
+В папке данных people.json [{f, img, age, face: [x0, y0, x1, y1]}] и crops/ с вырезками людей. Экзамен — фото из
+exam.json (нет файла — случайные 20 %), в обучении их нет. Модель отвечает пятилетками, группы складывает export_age.py."""
 from __future__ import annotations
 
 import json
 import random
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -40,7 +42,7 @@ def prepare(f, face, h=None, hide=False, aug=False):
     x0, y0, x1, y1 = face
     big = f.shape[0]
     if aug:
-        h, hide, w = int(np.exp(np.random.uniform(np.log(90), np.log(400)))), np.random.rand() < .35, f.shape[1]
+        h, hide, w = int(np.exp(np.random.uniform(np.log(70), np.log(400)))), np.random.rand() < .35, f.shape[1]
         cut = np.random.uniform(0, .3) if np.random.rand() < .3 else 0
         a, b, c, d = int(np.random.uniform(0, .06) * w), int(np.random.uniform(0, .03) * big), int(w * (1 - np.random.uniform(0, .06))), int(big * (1 - cut))
         f = f[b:d, a:c]
@@ -74,8 +76,10 @@ def main(data: str, base: str, dst: str, epochs: str = "12") -> None:
     random.seed(3), np.random.seed(3), torch.manual_seed(3)
     photos = sorted({p["img"] for p in people})
     random.shuffle(photos)
-    held = set(photos[: len(photos) // 5])
-    crops = [cv2.imread(f"{data}/crops/{p['f']}") for p in people]
+    fixed = Path(data, "exam.json")
+    held = set(json.loads(fixed.read_text()) if fixed.exists() else photos[: len(photos) // 5])
+    pool = ThreadPoolExecutor(6)
+    one = lambda i, kw: prepare(cv2.imread(f"{data}/crops/{people[i]['f']}"), people[i]["face"], **kw)  # noqa: E731
     train = [i for i, p in enumerate(people) if p["img"] not in held]
     exam = [i for i, p in enumerate(people) if p["img"] in held]
     group = np.digitize([p["age"] for p in people], [15, 25, 45, 65])
@@ -83,14 +87,16 @@ def main(data: str, base: str, dst: str, epochs: str = "12") -> None:
     soft = torch.tensor(soft / soft.sum(1, keepdims=True), dtype=torch.float32)
     weight = 1 / np.bincount(group[train], minlength=5)[group[train]]
     mean, std = (torch.tensor(v, device=dev).view(1, 3, 1, 1) for v in (MEAN, STD))
-    batch = lambda ix, **kw: (torch.from_numpy(np.stack([prepare(crops[i], people[i]["face"], **kw) for i in ix])).to(dev).permute(0, 3, 1, 2).float() / 255 - mean) / std  # noqa: E731
+    batch = lambda ix, **kw: (torch.from_numpy(np.stack(list(pool.map(lambda i: one(i, kw), ix)))).to(dev).permute(0, 3, 1, 2).float() / 255 - mean) / std  # noqa: E731
 
     net, size = Net(base).to(dev), 48
     steps = int(epochs) * len(train) // size
     opt = torch.optim.AdamW([{"params": net.v.parameters(), "lr": 3e-5}, {"params": net.h.parameters(), "lr": 1e-3}], weight_decay=.05)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, [3e-5, 1e-3], total_steps=steps, pct_start=.1)
     net.train()
-    for _ in range(steps):
+    for step in range(steps):
+        if step % 200 == 0:
+            print(step, "из", steps, flush=True)
         ix = np.random.choice(train, size, p=weight / weight.sum())
         loss = -(soft[ix].to(dev) * net(batch(ix, aug=True)).log_softmax(-1)).sum(1).mean()
         opt.zero_grad()
