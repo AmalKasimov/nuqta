@@ -9,6 +9,7 @@ import { LOG_KEY, keepLog, logFrame, parseLogs, startLog, type CamLog } from "@/
 import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
 import { CarReader, type CarState } from "@/lib/vision/carReader";
 import { CarBook, emptyCars, type CarTally } from "@/lib/vision/cars";
+import { Movers } from "@/lib/vision/moved";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
 
@@ -129,6 +130,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     let last = -Infinity, shownAt = 0, prevWall = 0, fps = 0, drawn = false, savedAt = Date.now(), failed = false, retryTimer = 0, frameAt = Date.now();
     const began = Date.now();
     const hot = new Map<number, number>();
+    const movers = quality === "top" && source.kind !== "link" ? new Movers() : null;
     const el = video.current!;
     const fail = (code: string) => {
       if (!alive || failed) return;
@@ -168,6 +170,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         counter.current.resize(f.width / f.height);
         passers.current.resize(f.width / f.height);
         groups.current.resize(f.width / f.height);
+        if (movers) movers.ratio = f.width / f.height;
       }
       // Запись отмотали назад: считаем заново, иначе одни и те же люди посчитаются дважды.
       if (f.t < last - 0.05) {
@@ -198,7 +201,8 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       for (const x of crossed) hot.set(x.id, f.t);
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
       if (crossed.length) events.current = [...events.current, ...crossed];
-      drawFrame(ctx, f, { together, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => (reader.current && book.current.name(x.id)) || `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
+      const still = movers?.still(f.tracks, crossed.map((x) => x.id), f.t);
+      drawFrame(ctx, f, { together, still, top: movers !== null, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => (reader.current && book.current.name(x.id)) || `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
       const wall = performance.now();
       if (prevWall) fps = fps ? fps * 0.9 + (1000 / (wall - prevWall)) * 0.1 : 1000 / (wall - prevWall);
       prevWall = wall;
@@ -209,14 +213,14 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       }
       if (crossed.length || wall - shownAt > UI_MS) {
         shownAt = wall;
-        const person = f.tracks.filter((x) => groupOf(x.kind) === "person").length;
+        const person = f.tracks.filter((x) => groupOf(x.kind) === "person").length - (still?.size ?? 0);
         const { person: p, vehicle: v } = counter.current.tally;
         const names: Record<number, string> = {};
         for (const x of events.current.slice(-5)) {
           const name = book.current.name(x.id);
           if (name) names[x.id] = name;
         }
-        setStats({ cars: book.current.tally(), names, tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.length - person }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
+        setStats({ cars: book.current.tally(), names, tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.filter((x) => groupOf(x.kind) === "vehicle").length }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
     };
 

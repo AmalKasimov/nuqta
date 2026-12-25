@@ -8,8 +8,8 @@ import type { Detection, Frame } from "./types";
 
 export type EngineInfo = { provider: "webgpu" | "wasm" | "server"; quality: Quality };
 export type EngineEvents = { /** Сколько процентов распознавания скачано; 100 — осталось запустить. */ onProgress?: (pct: number) => void; onReady?: (i: EngineInfo) => void; onFrame: (f: Frame) => void; onError: (message: string) => void };
-/** precise — YOLO11s, находит вдвое больше людей; fast — YOLO11n для слабых устройств. */
-export type Quality = "precise" | "fast";
+/** precise — YOLO11s, находит вдвое больше людей; fast — YOLO11n для слабых устройств; top — она же для камеры, которая смотрит сверху. */
+export type Quality = "precise" | "fast" | "top";
 export interface Engine {
   stop(): void;
   setMinConf(v: number): void;

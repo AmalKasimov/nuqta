@@ -41,6 +41,18 @@ describe("hiddenArea", () => {
     expect(a.y + a.h).toBeCloseTo(0.7);
     expect([a.x, a.w]).toEqual([0.1, 0.4]);
   });
+  it("from above the whole person is covered, with a margin and inside the frame", () => {
+    const a = hiddenArea({ ...box("person", 0.9, 0.2, 0.1), x: 0.3, y: 0.4 }, 4 / 3, true)!;
+    expect(a.x).toBeLessThan(0.3);
+    expect(a.y).toBeLessThan(0.4);
+    expect(a.x + a.w).toBeGreaterThan(0.5);
+    expect(a.y + a.h).toBeGreaterThan(0.5);
+    expect(hiddenArea(box("person", 0.9, 1, 1), 4 / 3, true)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+  });
+  it("from above vehicles are covered as usual", () => {
+    const car = box("car", 0.9, 0.4, 0.5);
+    expect(hiddenArea(car, 4 / 3, true)).toEqual(hiddenArea(car, 4 / 3));
+  });
   it("the closer the person, the more is covered", () => {
     const share = (w: number, y: number, h: number, ratio = 4 / 3) => hiddenArea({ ...box("person", 0.9, w, h), y }, ratio)!.h / h;
     expect(share(0.2, 0.1, 0.8)).toBeCloseTo(0.24); // целиком в кадре
