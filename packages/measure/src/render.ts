@@ -1,3 +1,4 @@
+import { incomeIndexOf } from "./carPrices";
 import type { Fact, Lang, MeasureOption, MeasureSummary, MeasurementDetail, SourceRef } from "@nuqta/contracts";
 import { DICT } from "./i18n";
 import { CHAIN_TARIFF, FINALISTS_TARIFF, MEASURE_TARIFFS, MIN_DAYS, PRICING_AS_OF, USD_RATE_UZS, type TariffId } from "./pricing";
@@ -53,7 +54,9 @@ export function renderMeasurement(m: MeasurementData, lang: Lang = "ru"): Measur
   const verdict = peak && weekdaySum
     ? d.verdict(peak, weekendSum ? Math.round((1 - weekendSum / weekdaySum) * 100) : null)
     : undefined;
-  const incomeText = m.incomeIndex === null ? undefined : d.income(m.incomeIndex < 0.95 ? "low" : m.incomeIndex > 1.1 ? "high" : "mid");
+  // Не из записи: у старых замеров там индекс по прежним ценам.
+  const incomeIndex = incomeIndexOf(m.cars);
+  const incomeText = incomeIndex === null ? undefined : d.income(incomeIndex < 0.95 ? "low" : incomeIndex > 1.1 ? "high" : "mid");
   const nullHours = [...m.hourly.weekday, ...m.hourly.weekend].filter((v) => v === null).length;
   const cal = m.calibration;
   return {
@@ -73,7 +76,7 @@ export function renderMeasurement(m: MeasurementData, lang: Lang = "ru"): Measur
     hourly: { weekday: [...m.hourly.weekday], weekend: [...m.hourly.weekend] },
     kpis: KPI_KEYS.map((k) => kpi[k]),
     cars: m.cars.map((c) => ({ model: c.model === "other" ? d.other : c.model, share: c.share })),
-    incomeIndex: fact(d.incomeIndex, m.incomeIndex, undefined, true),
+    incomeIndex: fact(d.incomeIndex, incomeIndex, undefined, true),
     audience: m.audience.map((a) => ({ ...a })),
     womenShare: m.womenShare,
     zones: ZONES.map((id) => ({ id, label: d.zones[id], kind: ZONE_KIND[id] })),
@@ -125,6 +128,6 @@ export function scheduledMeasurement(p: { measurementId: string; placeTitle: str
   return {
     ...p, status: "scheduled", demo: false, calibration: null,
     hourly: { weekday: Array(HOURS).fill(null), weekend: Array(HOURS).fill(null) },
-    foodClusterPct: null, carsPerDay: null, cars: [], incomeIndex: null, audience: [], womenShare: null, cameraOkPct: 0,
+    foodClusterPct: null, carsPerDay: null, cars: [], audience: [], womenShare: null, cameraOkPct: 0,
   };
 }

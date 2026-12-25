@@ -20,7 +20,6 @@ export type MeasurementData = {
   foodClusterPct: number | null;
   carsPerDay: number | null;
   cars: { model: string; share: number }[];
-  incomeIndex: number | null;
   audience: { ageBand: AgeBand; share: number }[];
   womenShare: number | null;
   cameraOkPct: number;

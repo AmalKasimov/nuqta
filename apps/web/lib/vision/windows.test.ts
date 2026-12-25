@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CameraUpload } from "@nuqta/contracts";
-import { measurementFromWindows, scheduledMeasurement } from "@nuqta/measure";
+import { incomeIndexOf, measurementFromWindows, scheduledMeasurement } from "@nuqta/measure";
 import { WINDOW_MS, type CamLog } from "./log";
 import { closedWindows } from "./windows";
 
@@ -28,7 +28,7 @@ describe("camera log to measurement windows", () => {
     const base = scheduledMeasurement({ measurementId: "ms", placeTitle: "x", days: 3, from: "2026-12-23", to: "2026-12-25", asOf: "2026-12-23" });
     const m = measurementFromWindows(base, windows, false);
     expect(m.cars).toEqual([{ model: "Cobalt", share: 0.75 }, { model: "BYD Song Plus DM-i", share: 0.25 }]);
-    expect(m.incomeIndex).toBeNull(); // цены BYD в справочнике нет
+    expect(incomeIndexOf(m.cars)).toBe(1.28);
   });
   it("at the door only passers make the flow, entrants are not added", () => {
     const rows = Object.fromEntries([0, 1, 2].map((i) => [T + i * WINDOW_MS, [40, 6, 4, WINDOW_MS]])) as CamLog["rows"];

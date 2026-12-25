@@ -68,7 +68,8 @@ describe("вывод замера и место", () => {
     expect(r.placeId).toBe("evos-chilanzar");
     // будни 9 840, выходные 7 120 → на 28% меньше; пик 18–19
     expect(r.verdict).toBe("Пик с 18 до 19, в выходные людей на 28% меньше, чем в будни");
-    expect(r.incomeText).toMatch(/эконом/); // 0.92 < 0.95
+    expect(r.incomeIndex.value).toBe(0.89);
+    expect(r.incomeText).toMatch(/эконом/); // 0.89 < 0.95
     expect(renderMeasurement(EVOS_DEMO, "uz").verdict).toMatch(/18–19.*28%/);
   });
   it("заказанный замер без данных — без вердикта и вывода по доходу", () => {

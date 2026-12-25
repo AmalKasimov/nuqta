@@ -17,7 +17,6 @@ export const EVOS_DEMO: MeasurementData = {
   foodClusterPct: 14,
   carsPerDay: 4300,
   cars: [{"model": "Cobalt", "share": 0.24}, {"model": "Spark", "share": 0.21}, {"model": "Nexia 3", "share": 0.14}, {"model": "Gentra", "share": 0.11}, {"model": "Damas", "share": 0.08}, {"model": "Matiz", "share": 0.08}, {"model": "Malibu", "share": 0.05}, {"model": "Tracker", "share": 0.04}, {"model": "other", "share": 0.05}],
-  incomeIndex: 0.92,
   audience: [{ ageBand: "15-24", share: 0.26 }, { ageBand: "25-44", share: 0.44 }, { ageBand: "45-64", share: 0.22 }, { ageBand: "65+", share: 0.08 }],
   womenShare: 0.48,
   cameraOkPct: 98,
