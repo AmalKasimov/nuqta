@@ -43,6 +43,11 @@ describe("AgeBook", () => {
     b.next([], W, H, 60);
     expect(b.tally()).toEqual({ total: 2, known: [{ age: "65+", n: 1 }] });
     expect(b.windows()).toEqual({ 0: { "65+": 1, unknown: 1 } });
+    b.reset();
+    ask(b, 4, 61, [1, 0, 0, 0, 0]);
+    b.pass(4, 0);
+    expect(b.age(4)).toBe("0-14");
+    expect(b.tally()).toEqual({ total: 1, known: [] }); // ребёнок в показе — среди неузнанных
   });
 });
 

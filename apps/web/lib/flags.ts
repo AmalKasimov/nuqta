@@ -9,7 +9,7 @@ export function salesBotOn(env: Record<string, string | undefined> = process.env
 /** Для клиентских компонентов: обращение должно быть буквальным, иначе Next не подставит значение. */
 export const SALES_BOT_CLIENT = process.env.NEXT_PUBLIC_SALES_BOT === "1";
 
-/** Возраст прохожих с камеры. Выключен до ответа юриста (kb/product.md, ЗРУ-547): без флага модель даже не скачивается. */
+/** Возраст прохожих с камеры (kb/product.md, решение 26.12). Без флага модель даже не скачивается. */
 export const AGE_CLIENT = process.env.NEXT_PUBLIC_AGE === "1";
 
 /** amal-patch-02 A3: демо-замер на 3 дня — только будни (выходных в данных нет). Флаг выключен — как было. */

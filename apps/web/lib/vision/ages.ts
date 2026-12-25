@@ -102,12 +102,13 @@ export class AgeBook {
     return out;
   }
 
+  /** Для показа. Детей на улице модель почти не узнаёт (services/cv/README.md): их числа не показываем, они среди неузнанных, как и в замере. */
   tally(): AgeTally {
     const by = new Map<Age, number>();
     for (const id of this.passed.keys()) {
       const age = this.age(id);
       if (age) by.set(age, (by.get(age) ?? 0) + 1);
     }
-    return { total: this.passed.size, known: AGES.flatMap((age) => (by.has(age) ? [{ age, n: by.get(age)! }] : [])) };
+    return { total: this.passed.size, known: AGES.flatMap((age) => (age !== "0-14" && by.has(age) ? [{ age, n: by.get(age)! }] : [])) };
   }
 }

@@ -1,0 +1,7 @@
+age-v2.onnx
+
+Fine-tuned from TinyCLIP-ViT-8M-16.
+Copyright (c) Microsoft Corporation. MIT License: https://github.com/microsoft/Cream/blob/main/LICENSE
+
+Trained on the LAGENDA dataset by LayerTeam, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/).
+https://wildchlamydia.github.io/lagenda/ Images come from Open Images. Photos were cropped to single people and resized.
