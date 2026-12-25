@@ -1,6 +1,8 @@
 // Общее для воркеров распознавания (detector.mjs, cars.mjs): загрузка файлов и их хранилище в браузере.
 /** Модель марок (cars.mjs). Новая модель — всегда новое имя. */
 export const CARS = { file: "cars-v1.onnx", bytes: 22318263 };
+/** Возраст (cars.mjs, флаг NEXT_PUBLIC_AGE). */
+export const AGE = { file: "age-v1.onnx", bytes: 8622162 };
 export const engineUrl = (ort, file) => `/ort/${file}?v=${ort.env.versions.web}`;
 
 /** Связь пропала: модель легче не поможет, об этом надо сказать, а не менять точность молча. */

@@ -10,7 +10,7 @@ const code = ["detector.mjs", "files.mjs"].map((f) => readFileSync(join(web, "pu
 const found = [...code.matchAll(/file: "([^"]+)", bytes: (\d+)/g)];
 
 describe("detector files", () => {
-  it("lists the models and runtimes", () => expect(found).toHaveLength(8));
+  it("lists the models and runtimes", () => expect(found).toHaveLength(9));
   it.each(found.map((m) => [m[1]!, Number(m[2])]))("%s has the size used for progress", (file, bytes) => {
     expect(statSync(join(file.endsWith(".onnx") ? join(web, "public/models") : ort, file)).size).toBe(bytes);
   });

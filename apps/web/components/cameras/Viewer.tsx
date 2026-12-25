@@ -6,6 +6,7 @@ import { Button, IconButton, SegmentedControl, Spinner, cx, useLocale, useT } fr
 import { PauseIcon, PlayIcon } from "@/components/icons";
 import { LineChart } from "@/components/measure/LineChart";
 import { Panel } from "@/components/platform/Page";
+import { AGE_CLIENT } from "@/lib/flags";
 import { DEFAULT_LINE, DOOR_LINE } from "@/lib/vision/counter";
 import { lineDoubt } from "@/lib/vision/doubt";
 import { logCsv, logRows, type CamLog } from "@/lib/vision/log";
@@ -69,6 +70,7 @@ export function Viewer({ source, measurementId, onDevice }: { source: Source; me
       <aside className="flex min-w-0 flex-col gap-4">
         <Counts r={r} />
         {r.carState !== "off" && <Cars r={r} />}
+        {r.ageState !== "off" && <Ages r={r} />}
         {r.isLiveSource && measurementId && <MeasurementSync id={measurementId} r={r} />}
         {r.isLiveSource && r.logs.length > 0 && <Quarters r={r} />}
         <Flow r={r} isFile={isFile} isDevice={source.kind === "device"} />
@@ -197,6 +199,30 @@ function Cars({ r }: { r: Recognition }) {
       )}
       {!all && known.length > TOP && <button type="button" onClick={() => setAll(true)} className="block h-11 text-[15px] font-medium text-accent-ink">{t("platform.cam.carsAll", { n: known.length })}</button>}
       {unknown > 0 && <p className="mt-2 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.carsUnknown", { n: unknown, m: total })}</p>}
+    </Panel>
+  );
+}
+
+/** Грубый возраст прошедших. Неузнанных тоже называем вслух. */
+function Ages({ r }: { r: Recognition }) {
+  const t = useT();
+  const { total, known } = r.stats.ages;
+  const unknown = total - known.reduce((a, x) => a + x.n, 0);
+  return (
+    <Panel title={t("platform.cam.ages")}>
+      {r.ageState !== "on" && <p role="status" className="mb-2 text-[15px] leading-snug text-ink-2">{t(r.ageState === "failed" ? "platform.cam.agesFailed" : "platform.cam.agesLoading")}</p>}
+      {r.ageState === "on" && !total && <p className="text-[15px] leading-snug text-ink-2">{t("platform.cam.agesNone")}</p>}
+      {known.length > 0 && (
+        <ul data-ages className="divide-y divide-line text-[15px]">
+          {known.map((x) => (
+            <li key={x.age} className="flex items-baseline gap-3 py-2">
+              <span className="min-w-0 flex-1 tabular-nums">{t("measure.ageBand", { band: x.age.replace("-", "–") })}</span>
+              <span className="font-medium tabular-nums">{x.n}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {unknown > 0 && <p className="mt-2 text-[14px] leading-snug tabular-nums text-ink-2">{t("platform.cam.agesUnknown", { n: unknown, m: total })}</p>}
     </Panel>
   );
 }
@@ -345,6 +371,15 @@ function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onD
             <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.carsHint")}</span>
           </span>
           <input type="checkbox" checked={r.carsOn} onChange={(e) => r.setCarsOn(e.target.checked)} className="size-5 shrink-0 accent-accent" />
+        </label>
+      )}
+      {AGE_CLIENT && source.kind !== "link" && (
+        <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-[15px]">
+          <span>
+            {t("platform.cam.agesOn")}
+            <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.agesHint")}</span>
+          </span>
+          <input type="checkbox" checked={r.agesOn} onChange={(e) => r.setAgesOn(e.target.checked)} className="size-5 shrink-0 accent-accent" />
         </label>
       )}
       {source.kind === "device" && r.devices.length > 1 && (

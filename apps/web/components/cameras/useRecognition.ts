@@ -7,17 +7,19 @@ import { GroupFinder, type Parties } from "@/lib/vision/groups";
 import { drawFrame, type Palette } from "@/lib/vision/draw";
 import { LOG_KEY, keepLog, logFrame, parseLogs, startLog, type CamLog } from "@/lib/vision/log";
 import { startLocal, startRemote, type Engine, type EngineInfo, type Quality } from "@/lib/vision/engine";
-import { CarReader, type CarState } from "@/lib/vision/carReader";
+import { AGE_CLIENT } from "@/lib/flags";
+import { AgeBook, emptyAges, type AgeTally } from "@/lib/vision/ages";
+import { CropReader, type CarState } from "@/lib/vision/carReader";
 import { CarBook, emptyCars, type CarTally } from "@/lib/vision/cars";
 import { Movers } from "@/lib/vision/moved";
 import { groupOf, type Frame, type Line } from "@/lib/vision/types";
 import { cameraError, linkError, type Source } from "./source";
 
 /** passed — прохожие через вторую линию, только в режиме двери. */
-export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; cars: CarTally; /** Марка по номеру машины — для последних проходов. */ names: Record<number, string>; from: number; t: number; fps: number };
+export type Stats = { tally: Tally; passed: number; now: { person: number; vehicle: number }; repeats: number; parties: Parties; events: Crossing[]; cars: CarTally; ages: AgeTally; /** Марка по номеру машины — для последних проходов. */ names: Record<number, string>; from: number; t: number; fps: number };
 /** again — камера прервалась, подключаемся снова сами. */
 export type Phase = { state: "loading"; again?: boolean } | { state: "on" } | { state: "error"; code: string };
-const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], cars: emptyCars(), names: {}, from: 0, t: 0, fps: 0 };
+const EMPTY: Stats = { tally: emptyTally(), passed: 0, now: { person: 0, vehicle: 0 }, repeats: 0, parties: { groups: 0, people: 0 }, events: [], cars: emptyCars(), ages: emptyAges(), names: {}, from: 0, t: 0, fps: 0 };
 const SAVE_MS = 10_000;
 const HOT_S = 0.6;
 /** Живая камера молчит дольше — перезапускаем: у двери за день некому нажать «Повторить». */
@@ -62,18 +64,35 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
   const [carState, setCarState] = useState<CarState>("off");
   const book = useRef<CarBook>(null as unknown as CarBook);
   book.current ??= new CarBook();
-  const reader = useRef<CarReader | null>(null);
+  const reader = useRef<CropReader<CarBook> | null>(null);
   // Грузим после детектора: сначала счёт. info остаётся и при обрыве камеры, поэтому модель не перезапускается.
   const carsRun = carsOn && source.kind !== "link" && !line.door && info !== null;
   useEffect(() => {
     if (!carsRun) return;
-    const r = (reader.current = new CarReader(setCarState));
+    const r = (reader.current = new CropReader<CarBook>("cars", setCarState, (b, id, a, h) => b.answer(id, a.best, a.conf, h)));
     return () => {
       r.stop();
       reader.current = null;
       setCarState("off");
     };
   }, [carsRun]);
+
+  // Возраст — только под флагом и только если включили сами. С уличной камеры люди приходят уже со скрытыми лицами.
+  const [agesOn, setAgesOn] = useState(false);
+  const [ageState, setAgeState] = useState<CarState>("off");
+  const ages = useRef<AgeBook>(null as unknown as AgeBook);
+  ages.current ??= new AgeBook();
+  const ageReader = useRef<CropReader<AgeBook> | null>(null);
+  const agesRun = AGE_CLIENT && agesOn && source.kind !== "link" && info !== null;
+  useEffect(() => {
+    if (!agesRun) return;
+    const r = (ageReader.current = new CropReader<AgeBook>("age", setAgeState, (b, id, a, h) => b.answer(id, a.share, h)));
+    return () => {
+      r.stop();
+      ageReader.current = null;
+      setAgeState("off");
+    };
+  }, [agesRun]);
 
   const engine = useRef<Engine | null>(null);
   const counter = useRef<LineCounter>(null as unknown as LineCounter);
@@ -93,6 +112,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     if (!log.current) return;
     // Марка уточняется, пока машина в кадре, поэтому берём весь счёт заново, а не прибавляем.
     if (!log.current.door) log.current.cars = book.current.windows();
+    if (AGE_CLIENT) log.current.ages = ages.current.windows();
     const next = keepLog(readLogs(), log.current);
     setLogs(structuredClone(next));
     try {
@@ -117,6 +137,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     passers.current.reset(pass);
     groups.current.resetPasses();
     book.current.reset();
+    ages.current.reset();
     events.current = [];
     from.current = null;
     setStats((s) => ({ ...EMPTY, now: s.now, fps: s.fps, from: s.t, t: s.t }));
@@ -177,6 +198,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
         counter.current.reset();
         passers.current.reset();
         book.current.reset();
+        ages.current.reset();
         events.current = [];
         from.current = null;
         hot.clear();
@@ -187,6 +209,11 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       const passed = passers.current.update(f.tracks, f.t);
       for (const x of crossed) if (f.tracks.some((c) => c.id === x.id && c.kind === "car")) book.current.pass(x.id, Date.now());
       reader.current?.look(f, book.current);
+      if (ageReader.current) {
+        // У двери замер считает прохожих, значит, и возраст — по их линии.
+        for (const x of counter.current.door ? passed : crossed) if (x.group === "person") ages.current.pass(x.id, Date.now());
+        ageReader.current.look(f, ages.current);
+      }
       if (log.current) {
         const people = (l: Crossing[]) => l.filter((x) => x.group === "person");
         const own = people(crossed), entered = own.filter((x) => x.dir === "in").length;
@@ -220,7 +247,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
           const name = book.current.name(x.id);
           if (name) names[x.id] = name;
         }
-        setStats({ cars: book.current.tally(), names, tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.filter((x) => groupOf(x.kind) === "vehicle").length }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
+        setStats({ cars: book.current.tally(), ages: ages.current.tally(), names, tally: { person: { ...p }, vehicle: { ...v } }, passed: passers.current.tally.person.in + passers.current.tally.person.out, now: { person, vehicle: f.tracks.filter((x) => groupOf(x.kind) === "vehicle").length }, repeats: counter.current.repeats, parties: groups.current.passes, events: events.current, from: from.current, t: f.t, fps });
       }
     };
 
@@ -336,6 +363,9 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
     carsOn,
     setCarsOn,
     carState,
+    agesOn,
+    setAgesOn,
+    ageState,
     setBoxes,
     setConf: useCallback((v: number) => {
       setConfState(v);

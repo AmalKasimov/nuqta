@@ -203,7 +203,14 @@
       "carsFailed": "Markalar yuklanmadi. Odamlar va mashinalar odatdagidek sanaladi.",
       "carsNone": "Mashinalar chiziqdan oʻtganda markalar shu yerda chiqadi.",
       "carsAll": "Hammasini koʻrsatish: {n}",
-      "carsUnknown": "Markasi aniqlanmadi: {m} tadan {n} tasi"
+      "carsUnknown": "Markasi aniqlanmadi: {m} tadan {n} tasi",
+      "ages": "Oʻtkinchilar yoshi",
+      "agesOn": "Yoshni taxminlash",
+      "agesHint": "Taxminan, guruhlar boʻyicha. Yana 9 MB yuklanadi. Shu qurilmada hisoblanadi, suratlar saqlanmaydi.",
+      "agesLoading": "Yoshni taxminlash tayyorlanmoqda",
+      "agesFailed": "Yoshni taxminlash yuklanmadi. Odamlar odatdagidek sanaladi.",
+      "agesNone": "Odamlar chiziqdan oʻtganda yosh koʻrinadi.",
+      "agesUnknown": "Yoshi aniqlanmadi: {m} tadan {n} tasi"
     },
     "calc": {
       "title": "Nuqtaga nechta chek kerak",
