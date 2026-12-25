@@ -1,6 +1,7 @@
 // Воркер детектора: кадр → YOLO (ONNX Runtime Web) → сырой выход. Работает на устройстве, кадры никуда не отправляются.
 // Файл лежит в public и грузится как есть: Turbopack ломает воркеры, которые сами подгружают .wasm (как у MapLibre).
 // Точная (YOLO11s) на живых уличных камерах находит вдвое больше людей, чем быстрая на входе 640 (services/cv/README.md).
+// Вид сверху (top) — YOLO11n, дообученная на камерах под потолком. На обычном виде она хуже, поэтому включают её сами.
 // Файлы остаются в хранилище браузера (STORE), поэтому новая модель — всегда новое имя.
 // bytes — размер на диске: сервер сжимает ответ, и по его заголовку долю загрузки не узнать (files.test.ts сверяет).
 // w и h — вход для кадра 16:9; под другой кадр меняем форму, а не размер (shape).
@@ -10,6 +11,8 @@ const MODELS = {
   precise: { file: "yolo11s-v3.onnx", bytes: 19224667, w: 960, h: 544 },
   fast: { file: "yolo11n-v3.onnx", bytes: 5569158, w: 960, h: 544 },
   cpu: { file: "yolo11n-v3.onnx", bytes: 5569158, w: 640, h: 384 },
+  top: { file: "yolo11n-top-v1.onnx", bytes: 5569092, w: 960, h: 544 },
+  topCpu: { file: "yolo11n-top-v1.onnx", bytes: 5569092, w: 640, h: 384 },
 };
 const RUNTIME = {
   webgpu: { script: "ort.webgpu.min.mjs", file: "ort-wasm-simd-threaded.asyncify.wasm", bytes: 28747738 },
@@ -98,11 +101,11 @@ async function speed() {
 async function init(want) {
   const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
   if (gpu) {
-    for (const quality of want === "precise" ? ["precise", "fast"] : ["fast"]) {
+    for (const quality of want === "precise" ? ["precise", "fast"] : [want]) {
       try {
         session = await open("webgpu", MODELS[quality]);
         provider = "webgpu";
-        if (quality === "fast" || (await speed()) <= SLOW_MS) return quality;
+        if (quality !== "precise" || (await speed()) <= SLOW_MS) return quality;
         await session.release();
       } catch (e) {
         if (e instanceof NetError) throw e;
@@ -110,9 +113,9 @@ async function init(want) {
       }
     }
   }
-  session = await open("wasm", MODELS.cpu);
+  session = await open("wasm", want === "top" ? MODELS.topCpu : MODELS.cpu);
   provider = "wasm";
-  return "fast";
+  return want === "top" ? "top" : "fast";
 }
 
 /** scale — во сколько раз мельче обычного входа смотрим. */
@@ -146,7 +149,7 @@ async function run(bitmap, scales) {
 self.onmessage = async (e) => {
   try {
     if (e.data.type === "init") {
-      const quality = await init(e.data.quality === "precise" ? "precise" : "fast");
+      const quality = await init(["precise", "top"].includes(e.data.quality) ? e.data.quality : "fast");
       self.postMessage({ type: "ready", provider, quality });
     } else {
       const t0 = performance.now();

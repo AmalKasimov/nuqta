@@ -190,6 +190,8 @@
         "other": "Something went wrong. Try again."
       },
       "repeats": "Repeat crossings not counted: {n}",
+      "top": "Camera looks down from above",
+      "topHint": "Turn this on if it hangs high and points down. It counts worse from an ordinary view.",
       "precise": "Precise model",
       "preciseHint": "Finds more people but puts more load on the device.",
       "preciseSlow": "The device is struggling, so the fast model is running.",

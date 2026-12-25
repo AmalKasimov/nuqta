@@ -134,6 +134,13 @@ Built with TypeScript, React 19, Next.js 16, Tailwind CSS 4, Supabase (Postgres 
 
 The YOLO11 weights are by [Ultralytics](https://github.com/ultralytics/ultralytics) and are licensed under AGPL-3.0.
 
+`yolo11n-top-v1.onnx`, the model for cameras that look down from above, is YOLO11n fine-tuned by us (AGPL-3.0) on:
+
+- [NVIDIA Physical AI Smart Spaces](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces), © NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): 2,000 frames of synthetic scenes
+- [Open Images V7](https://storage.googleapis.com/openimages/web/index.html): 2,500 photos, listed as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), with boxes by Google LLC under CC BY 4.0. Photo authors: [`services/cv/topview-credits.csv`](services/cv/topview-credits.csv)
+
+Frames and photos were resized and partly degraded for training.
+
 ## Developer
 
 Amal Kasimov. Internal project documentation is in [`docs`](docs) and [`kb`](kb) (in Russian).

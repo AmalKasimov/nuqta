@@ -1,6 +1,7 @@
 "use client";
 // Просмотр источника: кадр с рамками слева, счёт и настройки справа (на телефоне — под кадром).
 import { useEffect, useRef, useState } from "react";
+import type { Quality } from "@/lib/vision/engine";
 import { Button, IconButton, SegmentedControl, Spinner, cx, useLocale, useT } from "@nuqta/ui-kit";
 import { PauseIcon, PlayIcon } from "@/components/icons";
 import { LineChart } from "@/components/measure/LineChart";
@@ -298,6 +299,8 @@ function Flow({ r, isFile, isDevice }: { r: Recognition; isFile: boolean; isDevi
 
 function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onDevice: (id: string) => void }) {
   const t = useT();
+  const usual = useRef<Quality>(r.quality === "top" ? "fast" : r.quality);
+  const top = r.quality === "top";
   return (
     <Panel title={t("platform.cam.settings")}>
       <label className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
@@ -309,7 +312,24 @@ function Settings({ r, source, onDevice }: { r: Recognition; source: Source; onD
         <input type="range" min={0.25} max={0.8} step={0.05} value={r.conf} onChange={(e) => r.setConf(Number(e.target.value))} className="mt-1 h-9 w-full accent-accent" />
         <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.confHint")}</span>
       </label>
-      {source.kind !== "link" && r.info?.provider !== "wasm" && (
+      {source.kind !== "link" && (
+        <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-[15px]">
+          <span>
+            {t("platform.cam.top")}
+            <span className="block text-[14px] leading-snug text-ink-2">{t("platform.cam.topHint")}</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={top}
+            onChange={(e) => {
+              if (e.target.checked) usual.current = r.quality;
+              r.setQuality(e.target.checked ? "top" : usual.current);
+            }}
+            className="size-5 shrink-0 accent-accent"
+          />
+        </label>
+      )}
+      {source.kind !== "link" && !top && r.info?.provider !== "wasm" && (
         <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-[15px]">
           <span>
             {t("platform.cam.precise")}
