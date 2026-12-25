@@ -52,6 +52,16 @@ describe("CarBook", () => {
     b.reset();
     expect(b.tally()).toEqual({ total: 0, known: [] });
   });
+  it("splits cars by quarter hour for the measurement", () => {
+    const b = new CarBook(), Q = 900_000;
+    ask(b, car(1), 1, COBALT, 0.9);
+    b.pass(1, Q - 1);
+    b.pass(2, Q);
+    expect(b.windows()).toEqual({ 0: { "Chevrolet Cobalt": 1 }, [Q]: { other: 1 } });
+    ask(b, car(2), 2, SPARK, 0.9); // узнали уже после линии
+    b.next([], W, H, 100);
+    expect(b.windows()[Q]).toEqual({ "Chevrolet Spark": 1 });
+  });
   it("asks everyone in turn and leaves a parked car alone", () => {
     const b = new CarBook();
     const both = [car(1, 0.1), car(2, 0.6)];

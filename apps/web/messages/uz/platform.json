@@ -79,6 +79,7 @@
         "wait": "Birinchi maʼlumot joriy chorak soat tugagach ketadi.",
         "sent": "{time} gacha hammasi yuborildi.",
         "rule": "Kamera bir soatda kamida 45 daqiqa ishlasa, shu soat oʻlchovda chiqadi. Sahifani yopmang va ekranni oʻchirmang.",
+        "cars": "Mashina markalari kamida 100 ta mashina aniqlangach oʻlchovda chiqadi.",
         "early": "Oʻlchov {date} kuni boshlanadi. Undan oldingi hisob oʻlchovga tushmaydi.",
         "over": "Oʻlchov muddati tugagan, yangi hisob unga tushmaydi.",
         "offline": "Hozir yuborilmayapti. Hisob qurilmada saqlandi, oʻzimiz qayta yuboramiz.",

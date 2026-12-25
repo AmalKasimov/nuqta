@@ -79,6 +79,7 @@
         "wait": "The first data is sent when the current quarter hour ends.",
         "sent": "Everything up to {time} is sent.",
         "rule": "An hour appears in the measurement once the camera has worked at least 45 minutes of it. Keep this page open and the screen on.",
+        "cars": "Car models appear in the measurement once at least 100 cars are recognised.",
         "early": "The measurement starts on {date}. Counts before that day are not included.",
         "over": "The measurement period is over, new counts are not included.",
         "offline": "Not sending right now. The count is saved on this device and we will retry.",

@@ -37,6 +37,9 @@ describe("camera log", () => {
     const list = keepLog(keepLog([], scrap), real);
     expect(parseLogs(JSON.stringify(list))).toEqual([real]);
     expect(keepLog(list, real)).toHaveLength(1);
+    const withCars = { ...real, cars: { [T]: { "Chevrolet Cobalt": 2, other: 1 } } };
+    expect(parseLogs(JSON.stringify([withCars]))).toEqual([withCars]);
+    expect(parseLogs(JSON.stringify([{ ...real, cars: { [T]: { Cobalt: "2" } } }]))).toEqual([]);
     expect(parseLogs("{broken")).toEqual([]);
     expect(parseLogs('[{"id":"x","rows":{"1":[1]}}]')).toEqual([]);
   });

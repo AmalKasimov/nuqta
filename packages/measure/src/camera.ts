@@ -1,6 +1,6 @@
 // 15-минутные окна камеры → замер. Чистый TS: одинаково для памяти (fixtures) и базы (supabase).
 import type { CameraWindow } from "@nuqta/contracts";
-import { incomeIndexOf } from "./synthetic";
+import { measuredIncomeIndex } from "./synthetic";
 import { HOURS, type AgeBand, type MeasurementData } from "./types";
 
 const TASHKENT_MS = 5 * 3_600_000; // UTC+5, без летнего времени
@@ -60,6 +60,9 @@ function hourly(hours: readonly Hour[], value: (w: CameraWindow) => number): (nu
   });
 }
 
+/** Местные марки в Ташкенте зовут без «Chevrolet»; services/cv так и шлёт, страница камеры — полным именем. «Niva» оставляем: есть ещё Lada Niva. */
+const carName = (model: string) => model.replace(/^(Chevrolet|Daewoo) (?!Niva)/, "");
+
 const share = (n: number, total: number) => Math.round((n / total) * 100) / 100;
 
 /** Замер из всех принятых окон. base — заказ (место, даты, сверка); числа берутся только из окон. */
@@ -89,7 +92,7 @@ export function measurementFromWindows(base: MeasurementData, windows: readonly 
   const cars = hourly(hours, (w) => w.cars.reduce((a, c) => a + (c.state === "passing" ? c.count : 0), 0));
   const sawCars = good.some((w) => w.cars.length > 0);
   const models = new Map<string, number>();
-  for (const w of good) for (const c of w.cars) if (c.model !== "other") models.set(c.model, (models.get(c.model) ?? 0) + c.count);
+  for (const w of good) for (const c of w.cars) if (c.model !== "other") models.set(carName(c.model), (models.get(carName(c.model)) ?? 0) + c.count);
   const knownCars = [...models.values()].reduce((a, b) => a + b, 0);
   const carShares = knownCars >= MIN_KNOWN ? [...models].map(([model, n]) => ({ model, share: share(n, knownCars) })).sort((a, b) => b.share - a.share) : [];
 
@@ -121,7 +124,7 @@ export function measurementFromWindows(base: MeasurementData, windows: readonly 
     foodClusterPct: hasFoodZone && people >= MIN_KNOWN ? Math.min(100, Math.round((total(entered("food_cluster")) / people) * 100)) : null,
     carsPerDay: sawCars && cars.filter((v) => v !== null).length >= MIN_DAY_HOURS ? cars.reduce<number>((a, b) => a + (b ?? 0), 0) : null,
     cars: carShares,
-    incomeIndex: carShares.length ? incomeIndexOf(carShares) : null,
+    incomeIndex: measuredIncomeIndex(carShares),
     audience: knownAge >= MIN_KNOWN ? AGE_BANDS.map((b) => ({ ageBand: b, share: share(age.get(b) ?? 0, knownAge) })) : [],
     womenShare: knownGender >= MIN_KNOWN ? share(women, knownGender) : null,
     cameraOkPct: expected ? Math.round((ok / expected) * 100) : 0,

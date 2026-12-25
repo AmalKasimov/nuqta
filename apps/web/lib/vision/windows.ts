@@ -4,26 +4,26 @@ import { WINDOW_MS, type CamLog } from "./log";
 
 /** Законченные окна всех счётов этого замера. Идущее окно ждёт своего конца. */
 export function closedWindows(logs: readonly CamLog[], measurementId: string, now: number, fps: number): CameraWindow[] {
-  const best = new Map<number, { door: boolean; row: CamLog["rows"][string] }>();
+  const best = new Map<number, { door: boolean; row: CamLog["rows"][string]; cars: Record<string, number> }>();
   for (const log of logs) {
     if (log.m !== measurementId) continue;
     for (const [key, row] of Object.entries(log.rows)) {
       const ts = Number(key);
       if (ts + WINDOW_MS > now) continue;
       // Линию сдвинули посреди окна: у счётов разные линии, складывать нельзя, берём тот, что смотрел дольше.
-      if ((best.get(ts)?.row[3] ?? -1) < row[3]) best.set(ts, { door: log.door, row });
+      if ((best.get(ts)?.row[3] ?? -1) < row[3]) best.set(ts, { door: log.door, row, cars: log.cars?.[key] ?? {} });
     }
   }
   return [...best]
     .sort(([a], [b]) => a - b)
-    .map(([ts, { door, row: [people, entered, left, ms] }]) => {
+    .map(([ts, { door, cars, row: [people, entered, left, ms] }]) => {
       const pct = Math.min(100, Math.round((ms / WINDOW_MS) * 1000) / 10);
       const line = (id: string, direction: string, count: number) => ({ id, class: "person" as const, direction, count, dwellP50: null, dwellP90: null });
       return {
         ts: new Date(ts).toISOString().replace(".000Z", "Z"),
         cameraOk: true, coveredPct: pct, framesPct: pct, fps: Math.round(fps * 10) / 10,
         counts: [line("sidewalk", "both", people), ...(door ? [line("door", "enter", entered), line("door", "leave", left)] : [])],
-        people: [], cars: [],
+        people: [], cars: Object.entries(cars).map(([model, count]) => ({ model, state: "passing" as const, count })),
       };
     });
 }

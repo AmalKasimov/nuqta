@@ -53,6 +53,10 @@ describe("окна камеры → замер", () => {
       people: [{ ageBand: "25-44", gender: "f", count: 60 }, { ageBand: "15-24", gender: "m", count: 40 }, { ageBand: "unknown", gender: "unknown", count: 500 }],
     })], false);
     expect(many.cars[0]).toEqual({ model: "Cobalt", share: 0.75 });
+    expect(many.incomeIndex).toBe(0.9);
+    const mixed = measurementFromWindows(base, [win("2026-12-21", 9, 0, 10, { cars: [{ model: "Chevrolet Cobalt", state: "passing", count: 60 }, { model: "Cobalt", state: "passing", count: 35 }, { model: "Kia K5", state: "passing", count: 5 }] })], false);
+    expect(mixed.cars).toEqual([{ model: "Cobalt", share: 0.95 }, { model: "Kia K5", share: 0.05 }]);
+    expect(mixed.incomeIndex).toBe(1);
     expect(many.womenShare).toBe(0.6);
     expect(many.audience.find((a) => a.ageBand === "25-44")!.share).toBe(0.6);
   });

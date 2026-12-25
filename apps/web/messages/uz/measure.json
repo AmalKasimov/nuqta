@@ -89,7 +89,7 @@
       },
       "cars": {
         "headline": "Kuniga {cars} mashina, koʻpincha {model}",
-        "chart": "Mashina modellari",
+        "chart": "Mashina modellari, aniqlanganlar orasidagi ulush",
         "topModel": "Eng koʻp",
         "top3": "Uchta asosiy model"
       },

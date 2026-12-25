@@ -20,6 +20,16 @@ describe("camera log to measurement windows", () => {
     expect(closedWindows([log(), short], "ms", T + WINDOW_MS, 9)[0]!.counts[0]!.count).toBe(12);
     expect(closedWindows([short, log()], "ms", T + WINDOW_MS, 9)[0]!.counts[0]!.count).toBe(12);
   });
+  it("car models reach the report, cars of a losing count do not", () => {
+    const mine = log({ cars: { [T]: { "Chevrolet Cobalt": 90, "BYD Song Plus DM-i": 30, other: 40 } } });
+    const short = log({ id: "b", rows: { [T]: [5, 0, 0, 60_000] }, cars: { [T]: { "Kia K5": 500 } } });
+    const windows = closedWindows([mine, short], "ms", T + WINDOW_MS, 9);
+    expect(CameraUpload.safeParse({ cameraId: "web-1", demo: false, windows }).success).toBe(true);
+    const base = scheduledMeasurement({ measurementId: "ms", placeTitle: "x", days: 3, from: "2026-12-23", to: "2026-12-25", asOf: "2026-12-23" });
+    const m = measurementFromWindows(base, windows, false);
+    expect(m.cars).toEqual([{ model: "Cobalt", share: 0.75 }, { model: "BYD Song Plus DM-i", share: 0.25 }]);
+    expect(m.incomeIndex).toBeNull(); // цены BYD в справочнике нет
+  });
   it("at the door only passers make the flow, entrants are not added", () => {
     const rows = Object.fromEntries([0, 1, 2].map((i) => [T + i * WINDOW_MS, [40, 6, 4, WINDOW_MS]])) as CamLog["rows"];
     const windows = closedWindows([log({ door: true, rows })], "ms", T + 3 * WINDOW_MS, 9);

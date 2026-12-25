@@ -89,7 +89,7 @@
       },
       "cars": {
         "headline": "{cars} cars a day, most often {model}",
-        "chart": "Car models",
+        "chart": "Car models, share of recognised cars",
         "topModel": "Most common",
         "top3": "Top three models"
       },

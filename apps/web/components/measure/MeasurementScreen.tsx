@@ -12,6 +12,7 @@ import { useApi } from "@/lib/app/ApiProvider";
 import { routes } from "@/lib/app/routes";
 import { SALES_BOT_CLIENT } from "@/lib/flags";
 import { Bars } from "./Bars";
+import { CarModels } from "./CarModels";
 import { MeasureHeader } from "./MeasureHeader";
 import { usePlaceLabels } from "@/components/place/usePlaceLabels";
 import { KPI, factMissing, factText, factUnit, factValue, formatNumber, hasData, hourOf, hourRange, measurementDay, peakIndex, pct, topBy } from "./stats";
@@ -172,10 +173,9 @@ function Result({ m }: { m: MeasurementDetail }) {
             )}
             {topCars.length > 0 && (
               <div className="pt-4">
-                <Bars
-                  values={topCars.map((c) => c.share)}
-                  topLabels={topCars.map((c) => `${pct(c.share)}%`)}
-                  labels={topCars.map((c) => c.model)}
+                {m.camera && <p className="-mt-4 mb-6 text-[14px] leading-5 text-ink-2">{t("measure.analytics.cars.chart")}</p>}
+                <CarModels
+                  cars={topCars}
                   height={CARS_CHART_H}
                   gap={12}
                   compact

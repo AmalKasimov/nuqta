@@ -30,7 +30,7 @@ export function MeasurementSync({ id, r }: { id: string; r: Recognition }) {
     <Panel title={t("platform.cam.sync.title")}>
       {m && <p className="text-[15px] font-medium leading-snug">{m.placeTitle}</p>}
       <p role={problem ? "alert" : "status"} className={problem ? "mt-1 text-[15px] leading-snug text-danger" : "mt-1 text-[15px] leading-snug text-ink-2"}>{text}</p>
-      {!problem && m && <p className="mt-2 text-[14px] leading-snug text-ink-2">{t("platform.cam.sync.rule")}</p>}
+      {!problem && m && <p className="mt-2 text-[14px] leading-snug text-ink-2">{t("platform.cam.sync.rule")}{!r.line.door && r.carState === "on" && ` ${t("platform.cam.sync.cars")}`}</p>}
       {problem !== "notFound" && <Link href={routes.measurement(id)} className="mt-1 inline-flex h-11 items-center text-[15px] font-medium text-accent-ink">{t("platform.cam.sync.open")}</Link>}
     </Panel>
   );

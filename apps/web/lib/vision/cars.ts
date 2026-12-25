@@ -1,6 +1,7 @@
 // Марки машин: кого и когда спросить у модели и что ответить. Правила те же, что в services/cv (crops.py usable,
 // aggregate.py): марка — среднее за весь проезд, а не лучший кадр, и только если модель уверена хотя бы наполовину.
 import NAMES from "./car-names.json";
+import { WINDOW_MS, type CamLog } from "./log";
 import type { Track } from "./types";
 
 /** Ниже половины модель гадает: на экзамене с 0,5 ошибок не было (services/cv/README.md). */
@@ -25,22 +26,25 @@ export function readable(c: Track, all: Track[], W: number, H: number): boolean 
   return all.every((o) => o.id === c.id || (o.kind !== "person" && o.conf < 0.3) || cover(c, o) <= MAX_COVER);
 }
 
+/** Марку не разглядели — так же её зовёт services/cv (sync.py). */
+export const OTHER_CAR = "other";
+
 type Votes = { by: Map<number, number>; weight: number; n: number; asked: number; tall: number; seen: number };
 export type CarTally = { /** Сколько машин прошло линию. */ total: number; known: { name: string; n: number }[] };
 export const emptyCars = (): CarTally => ({ total: 0, known: [] });
 
 export class CarBook {
   private votes = new Map<number, Votes>();
-  /** Прошли линию: марка пишется сюда, когда машина уехала. */
-  private passed = new Map<number, string | null>();
+  /** Прошли линию: во сколько и какая марка. Марка пишется сюда, когда машина уехала. */
+  private passed = new Map<number, { at: number; name: string | null }>();
 
   /** Счёт с нуля; кто сейчас в кадре, того уже узнали. */
   reset() {
     this.passed.clear();
   }
 
-  pass(id: number) {
-    if (!this.passed.has(id)) this.passed.set(id, null);
+  pass(id: number, at = 0) {
+    if (!this.passed.has(id)) this.passed.set(id, { at, name: null });
   }
 
   /** Кого спросить на этом кадре. Сначала тех, кого спрашивали реже, из них — кто ближе. */
@@ -51,7 +55,8 @@ export class CarBook {
     }
     for (const [id, v] of this.votes) {
       if (t - v.seen <= FORGET_S && t >= v.seen) continue;
-      if (this.passed.has(id)) this.passed.set(id, this.name(id));
+      const p = this.passed.get(id);
+      if (p) p.name = this.name(id);
       this.votes.delete(id);
     }
     let best: Track | null = null, least = Infinity;
@@ -84,10 +89,20 @@ export class CarBook {
   /** null — не узнали или это модель не из списка. */
   name(id: number): string | null {
     const v = this.votes.get(id);
-    if (!v) return this.passed.get(id) ?? null;
+    if (!v) return this.passed.get(id)?.name ?? null;
     let model = -1, sum = 0;
     for (const [m, s] of v.by) if (s > sum) [model, sum] = [m, s];
     return sum / v.weight >= SURE ? NAMES[model] || null : null;
+  }
+
+  /** То же по 15-минутным окнам, для замера. */
+  windows(): NonNullable<CamLog["cars"]> {
+    const out: NonNullable<CamLog["cars"]> = {};
+    for (const [id, { at }] of this.passed) {
+      const row = (out[Math.floor(at / WINDOW_MS) * WINDOW_MS] ??= {}), name = this.name(id) ?? OTHER_CAR;
+      row[name] = (row[name] ?? 0) + 1;
+    }
+    return out;
   }
 
   tally(): CarTally {
