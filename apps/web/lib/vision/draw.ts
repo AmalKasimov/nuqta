@@ -3,7 +3,7 @@ import { hiddenArea } from "./hide";
 import { groupOf, type Frame, type Track } from "./types";
 
 export type Palette = { person: string; vehicle: string; onColor: string };
-export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; /** Эти треки без рамки; мозаика на них остаётся. */ still?: ReadonlySet<number>; label: (t: Track) => string; palette: Palette };
+export type DrawOptions = { together: readonly [number, number][]; boxes: boolean; hot: ReadonlySet<number>; /** Эти треки без рамки; мозаика на них остаётся. */ still?: ReadonlySet<number>; /** Камера смотрит сверху: людей скрываем целиком. */ top?: boolean; label: (t: Track) => string; palette: Palette };
 
 let tiny: HTMLCanvasElement | null = null;
 /** Мозаика: участок ужимается до нескольких пикселей и растягивается обратно. */
@@ -20,7 +20,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, o: DrawOption
   const { width: W, height: H } = f;
   ctx.drawImage(f.image, 0, 0, W, H);
   for (const t of [...f.found, ...f.tracks]) {
-    const a = hiddenArea(t, W / H);
+    const a = hiddenArea(t, W / H, o.top);
     if (a) mosaic(ctx, f, a.x * W, a.y * H, a.w * W, a.h * H);
   }
   const u = Math.max(W, H) / 960; // толщина и шрифт не зависят от размера кадра

@@ -191,7 +191,7 @@
       },
       "repeats": "Repeat crossings not counted: {n}",
       "top": "Camera looks down from above",
-      "topHint": "Turn this on if it hangs high and points down. People who do not move are not shown. It counts worse from an ordinary view.",
+      "topHint": "Turn this on if it hangs high and points down. People are blurred completely and get a box once they move. It counts worse from an ordinary view.",
       "precise": "Precise model",
       "preciseHint": "Finds more people but puts more load on the device.",
       "preciseSlow": "The device is struggling, so the fast model is running.",

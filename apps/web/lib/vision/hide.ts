@@ -25,6 +25,9 @@ export function toHide(dets: Detection[], looks: (Detection[] | null)[]): Detect
   return [...found, ...LOOKS.flatMap((l, i) => (["vehicle", "person"] as const).flatMap((g) => big(looks[i] ?? [], g, l[g])))];
 }
 
+/** Рамка бывает чуть уже человека: запас с каждой стороны. */
+const MARGIN = 0.05;
+
 /** Какую часть рамки человека сверху закрыть. Обрезан снизу кадром — стоит близко: чем шире рамка к высоте, тем больше в ней голова. */
 function headShare(t: Detection, ratio: number) {
   if (t.y + t.h <= 0.97) return 0.24;
@@ -32,8 +35,13 @@ function headShare(t: Detection, ratio: number) {
   return wide < 0.45 ? 0.5 : wide < 0.7 ? 0.7 : 1;
 }
 
-/** Области, где бывает лицо (верх рамки человека) и номер (рамка машины ниже капота), в долях кадра. ratio — ширина кадра к высоте. */
-export function hiddenArea(t: Detection, ratio: number) {
+/** Области, где бывает лицо (верх рамки человека) и номер (рамка машины ниже капота), в долях кадра. ratio — ширина кадра к высоте.
+ * top — камера смотрит сверху: человек лежит в кадре наискось, голова бывает у любого края рамки, поэтому скрываем его целиком и с запасом. */
+export function hiddenArea(t: Detection, ratio: number, top = false) {
+  if (top && t.kind === "person") {
+    const x = Math.max(0, t.x - t.w * MARGIN), y = Math.max(0, t.y - t.h * MARGIN);
+    return { x, y, w: Math.min(1, t.x + t.w * (1 + MARGIN)) - x, h: Math.min(1, t.y + t.h * (1 + MARGIN)) - y };
+  }
   if (t.kind === "person") {
     const share = headShare(t, ratio);
     return { x: t.x, y: Math.max(0, t.y - t.h * 0.02), w: t.w, h: t.h * share };

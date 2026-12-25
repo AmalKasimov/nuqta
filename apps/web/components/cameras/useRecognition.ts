@@ -202,7 +202,7 @@ export function useRecognition(source: Source, canvas: RefObject<HTMLCanvasEleme
       for (const [id, at] of hot) if (f.t - at > HOT_S) hot.delete(id);
       if (crossed.length) events.current = [...events.current, ...crossed];
       const still = movers?.still(f.tracks, crossed.map((x) => x.id), f.t);
-      drawFrame(ctx, f, { together, still, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => (reader.current && book.current.name(x.id)) || `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
+      drawFrame(ctx, f, { together, still, top: movers !== null, boxes: live.current.boxes, hot: new Set(hot.keys()), label: (x) => (reader.current && book.current.name(x.id)) || `${live.current.t(`platform.cam.kind.${x.kind}`)} ${x.id}`, palette: (colors ??= palette(c)) });
       const wall = performance.now();
       if (prevWall) fps = fps ? fps * 0.9 + (1000 / (wall - prevWall)) * 0.1 : 1000 / (wall - prevWall);
       prevWall = wall;
