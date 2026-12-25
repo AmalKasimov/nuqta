@@ -55,6 +55,6 @@ const config: NextConfig = {
     // /_ds: папка с «_» в App Router приватная, поэтому страница лежит в app/ds.
     return [{ source: "/_ds", destination: "/ds" }];
   },
-  outputFileTracingIncludes: { "/api/**": DATA_FILES },
+  outputFileTracingIncludes: { "/api/**": DATA_FILES, "/guides/**": ["../../data/rent_snapshot_2026-12-19.json", "../../data/grid_500m_tashkent.csv"] },
 };
 export default config;

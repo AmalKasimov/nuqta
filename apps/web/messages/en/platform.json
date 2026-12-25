@@ -24,7 +24,10 @@
       "all": "All",
       "camTitle": "See how the camera counts people",
       "camText": "Turn on a camera or upload a recording. Boxes and counts appear right away.",
-      "camOpen": "Open cameras"
+      "camOpen": "Open cameras",
+      "guidesTitle": "Opening your first business?",
+      "guidesText": "Short guides: what to do in order, rent by district, checking the premises.",
+      "guidesGo": "Read"
     },
     "find": {
       "lead": "Choose a format and a district, and we will show the best places with scores.",

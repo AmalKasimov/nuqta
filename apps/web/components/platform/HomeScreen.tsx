@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useT } from "@nuqta/ui-kit";
+import { useLocale, useT } from "@nuqta/ui-kit";
 import { ArrowRightIcon, CameraIcon, FilmIcon } from "@/components/icons";
 import { CardEnter } from "@/components/motion";
 import { routes } from "@/lib/app/routes";
@@ -11,6 +11,7 @@ import { useMyPlaces } from "./useMyPlaces";
 
 export function HomeScreen() {
   const t = useT();
+  const locale = useLocale();
   const places = useMyPlaces();
   const all = (href: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-medium text-accent-ink">
@@ -55,6 +56,18 @@ export function HomeScreen() {
           <Panel title={t("platform.nav.my")} action={places.state === "ready" && places.rows.length > 0 ? all(routes.my()) : undefined}>
             <PlaceRows data={places} limit={4} empty={<p className="pb-1 text-[15px] text-ink-2">{t("platform.my.empty")}</p>} />
           </Panel>
+        </CardEnter>
+        <CardEnter index={4} className="min-w-0 lg:col-span-2">
+          {/* Обычная ссылка: у статей язык документа задаёт адрес. */}
+          <a href={routes.guides(locale)} className="nq-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 lg:p-5">
+            <span className="min-w-0">
+              <span className="block text-[18px] font-bold">{t("platform.home.guidesTitle")}</span>
+              <span className="mt-1 block text-[15px] leading-snug text-ink-2">{t("platform.home.guidesText")}</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-medium text-accent-ink">
+              {t("platform.home.guidesGo")} <ArrowRightIcon width={17} height={17} />
+            </span>
+          </a>
         </CardEnter>
       </div>
     </Page>

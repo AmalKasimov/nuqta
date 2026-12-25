@@ -1,0 +1,195 @@
+{
+  "ui": {
+    "index": "Biznesni qanday ochish va joy tanlashda adashmaslik",
+    "indexText": "Toshkentda qahvaxona, fastfud, dorixona yoki minimarket ochayotganlar uchun qisqa javoblar.",
+    "about": "Nuqta Toshkentda joyni ijaraga olishdan oldin tekshirishga yordam beradi. Xizmat tuman va manzillarni ochiq maʼlumotlar asosida solishtiradi, ijara oʻzini oqlashini hisoblaydi va eshik oldidan qancha odam oʻtishini koʻrsatadi.",
+    "all": "Barcha maqolalar", "open": "Nuqtani ochish", "answer": "Qisqacha", "faq": "Koʻp beriladigan savollar", "sources": "Manbalar", "more": "Yana oʻqing",
+    "updated": "Yangilangan: {date}", "author": "Nuqta jamoasi",
+    "note": "Bu maʼlumot uchun maqola, yuridik yoki soliq maslahati emas. Qoidalar oʻzgarib turadi, shuning uchun hujjat topshirishdan oldin rasmiy manbani tekshiring.",
+    "rent": { "district": "Tuman", "median": "Mediana, 1 m² uchun $", "range": "Odatiy oraliq, $", "n": "Eʼlonlar", "city": "Butun Toshkent", "caption": "OLXdagi tijorat koʻchmas mulki ijarasi eʼlonlaridagi narxlar, {date}. Eʼlonlari {min} tadan kam tumanlar koʻrsatilmagan." },
+    "calc": { "row": "Koʻrsatkich", "value": "Misol", "check": "Oʻrtacha chek", "cost": "Tannarx", "tax": "Aylanmadan olinadigan soliq", "rent": "Oylik ijara", "staff": "Oylik ish haqi", "other": "Boshqa oylik xarajatlar", "days": "Ish kunlari", "per": "Har chekdan qoladi", "need": "Kuniga kerakli cheklar", "sum": "{n} soʻm", "caption": "Shartli misol. Kalkulyatorga oʻz raqamlaringizni kiriting." }
+  },
+  "sources": {
+    "law": "Litsenziyalash, ruxsat berish va xabardor qilish tartib-taomillari toʻgʻrisidagi OʻRQ-701-son Qonun, lex.uz",
+    "turnover": "Soliq qoʻmitasi: aylanmadan olinadigan soliqni kim toʻlaydi, 16.11.2026",
+    "ip": "Soliq qoʻmitasi: yakka tartibdagi tadbirkor",
+    "ijara": "Buxgalter.uz: ijara shartnomasini E-ijarada roʻyxatdan oʻtkazish",
+    "premises": "Buxgalter.uz: jismoniy shaxsdan ijara va binoning maqomi",
+    "olx": "OLX: Toshkentda tijorat koʻchmas mulki ijarasi, Nuqta {rentDate} kuni yigʻgan"
+  },
+  "guides": {
+    "open-business-uzbekistan": {
+      "title": "Oʻzbekistonda biznesni qanday xavfsiz ochish mumkin: 7 qadam",
+      "short": "Oʻzbekistonda biznesni qanday xavfsiz ochish",
+      "description": "Kichik biznes uchun tartib: joyni tekshirish, oʻzini oqlashini hisoblash, roʻyxatdan oʻtish, litsenziyani aniqlash va shundan keyingina ijara shartnomasini imzolash.",
+      "answer": "Eng xavfsiz yoʻl – pulni oxirida sarflash. Avval joyni tekshiring va xarajat qoplanishini hisoblang, keyin biznesni roʻyxatdan oʻtkazing va litsenziya kerakmi, aniqlang. Ijara shartnomasini shundan keyin imzolang, taʼmirni esa shartnoma roʻyxatdan oʻtgach boshlang.",
+      "sections": [
+        { "h": "Nimani qaysi tartibda qilish kerak", "steps": [
+          "Formatni yozib chiqing: nima sotasiz, kimga va oʻrtacha chek qancha boʻladi.",
+          "3–4 ta joy tanlang va atrofdagi odamlar, raqobatchilar hamda ijara boʻyicha solishtiring.",
+          "Zarar koʻrmaslik uchun kuniga nechta chek kerakligini hisoblang.",
+          "Ish kunlari va dam olish kunida eshik oldidan oʻtganlarni sanang.",
+          "Yakka tartibdagi tadbirkor yoki kompaniya sifatida roʻyxatdan oʻting.",
+          "Faoliyatingizga litsenziya yoki xabarnoma kerakmi, tekshiring.",
+          "Bino hujjatlarini tekshiring, ijara shartnomasini imzolang va E-ijarada roʻyxatdan oʻtkazing." ] },
+        { "h": "Yakka tartibdagi tadbirkor sifatida qanday roʻyxatdan oʻtiladi", "p": [
+          "Arizani Davlat xizmatlari markazida yoki new.birdarcha.uz saytida topshirish mumkin. Soliq qoʻmitasi maʼlumotiga koʻra, shaxsan murojaat qilganda boj 1 BHM, internet orqali esa 0,9 BHM. BHM – bazaviy hisoblash miqdori. 2026-yil noyabrda Soliq qoʻmitasi uni 440 000 soʻm deb koʻrsatgan.",
+          "Yakka tartibdagi tadbirkor besh nafargacha xodim yollashi mumkin. Sheriklar yoki kattaroq jamoa kerak boʻlsa, odatda MChJ tanlanadi." ] },
+        { "h": "Kichik biznes qanday soliq toʻlaydi", "p": [
+          "Yillik daromadi 12 000 BHMgacha, yaʼni 5,28 mlrd soʻmgacha boʻlgan kompaniya va tadbirkorlar aylanmadan olinadigan soliq toʻlaydi. Asosiy stavka 4%, yakka tartibdagi tadbirkorlar va oʻzini oʻzi band qilganlar uchun 1%. Chakana savdoda stavka savdo joyiga qarab 1% dan 4% gacha. Hisobot har oy 15-sanagacha topshiriladi." ] },
+        { "h": "Kimga litsenziya yoki xabarnoma kerak", "list": [
+          "Dorixonaga litsenziya kerak: dorilarni chakana sotish farmatsevtika faoliyatiga kiradi.",
+          "23:00 dan 06:00 gacha ishlaydigan kafe tungi ish haqida xabarnoma beradi.",
+          "Doʻkon yoki kafeda alkogol sotish uchun ham xabarnoma kerak." ] },
+        { "h": "Pul koʻpincha nimada yoʻqotiladi", "p": [
+          "Boshlanishdagi eng katta xarajatlar – ijara va taʼmir, ularni qaytarib olish deyarli imkonsiz. Shuning uchun joyni shartnomadan oldin tekshirish kerak: taʼmirdan keyin koʻchish bir hafta sanashdan ancha qimmatga tushadi." ] }
+      ],
+      "faq": [
+        { "q": "Avval roʻyxatdan oʻtish kerakmi yoki bino topishmi?", "a": "Avval binoni toping va tekshiring, lekin shartnoma imzolamang. Keyin biznesni roʻyxatdan oʻtkazib, ijarani uning nomiga rasmiylashtiring." },
+        { "q": "Internet orqali yakka tartibdagi tadbirkor boʻlib roʻyxatdan oʻtsa boʻladimi?", "a": "Ha, new.birdarcha.uz saytida. Internet orqali boj shaxsan murojaat qilgandagidan arzonroq." },
+        { "q": "Qahvaxona ochish uchun litsenziya kerakmi?", "a": "OʻRQ-701-son Qonundagi litsenziyalar roʻyxatida oddiy qahvaxona yoʻq. Tunda ishlasangiz yoki alkogol sotsangiz, xabarnoma kerak boʻladi. Sanitariya va yongʻin xavfsizligi talablarini alohida aniqlang." }
+      ],
+      "sources": ["ip", "turnover", "law", "ijara"], "cta": "find"
+    },
+    "check-premises-before-rent": {
+      "title": "Toshkentda binoni ijaraga olishdan oldin qanday tekshirish kerak",
+      "short": "Ijaradan oldin binoni qanday tekshirish",
+      "description": "Shartnomadan oldin nimani tekshirish kerak: odamlar oqimi, raqobatchilar, narx, hujjatlar, bino maqomi va E-ijarada roʻyxatdan oʻtkazish.",
+      "answer": "Imzolashdan oldin toʻrt narsani aniqlang: eshik oldidan qancha odam oʻtadi, ijara oʻzini oqlaydimi, narx tuman uchun qimmat emasmi va hujjatlar bu yerda biznes yuritishga ruxsat beradimi. Bittasiga ham javob boʻlmasa, oldindan pul bermang.",
+      "sections": [
+        { "h": "Joy", "list": [
+          "Oʻtkinchilarni aynan eshik oldida ertalab, tushda va kechqurun, ish kunlari va dam olish kunida sanang.",
+          "Kim oʻtayotganiga qarang: aholi, talabalar yoki ofis xodimlari.",
+          "Kvartalni aylanib, 5–7 daqiqalik masofadagi raqobatchilarni belgilang.",
+          "Peshlavha yoʻlak va yoʻldan koʻrinadimi, tekshiring.",
+          "Qoʻshnilardan bu yerda avval kim boʻlganini va nega yopilganini soʻrang." ] },
+        { "h": "Pul", "list": [
+          "Bir kvadrat metr narxini tumandagi boshqa eʼlonlar bilan solishtiring.",
+          "Shu ijara bilan kuniga nechta chek kerakligini hisoblang.",
+          "Ijara bir yarim baravar oshsa ham hisob toʻgʻri chiqadimi, tekshiring.",
+          "Kommunal xizmatlar, qoʻriqlash va taʼmirni kim toʻlashini aniqlang." ] },
+        { "h": "Hujjatlar", "list": [
+          "Mulk huquqi hujjatlarini va egasining pasportini yoki ishonchnomani soʻrang.",
+          "Bino noturar ekanini tekshiring. Turar joy noturarga oʻtkazilmaguncha, biznes uchun ijara shartnomasini E-ijarada roʻyxatdan oʻtkazib boʻlmaydi.",
+          "Roʻyxatdan oʻtkazishni kelishib oling: koʻchmas mulk ijarasi shartnomalari ijara.soliq.uz tizimiga kiritiladi. Maʼlumotni egasi kiritadi, ijarachi tasdiqlaydi." ] },
+        { "h": "Shartnomaga nimalarni yozish kerak", "list": [
+          "Ijara muddati va uzaytirish shartlari.",
+          "Narx qanchalik tez-tez va qanchaga oshishi mumkin.",
+          "Shartnomani bekor qilish haqida necha kun oldin xabar beriladi.",
+          "Taʼmir kimga qoladi va ijara taʼtili bormi.",
+          "Depozit qachon va qanday qaytariladi." ] }
+      ],
+      "faq": [
+        { "q": "Binoni tekshirishga qancha vaqt ketadi?", "a": "Odatda bir hafta yetadi: shu vaqtda ish kunlari va dam olish kunlari odam sanash, narxlarni solishtirish va hujjatlarni koʻrish mumkin." },
+        { "q": "Ijara shartnomasini roʻyxatdan oʻtkazish shartmi?", "a": "Ha, koʻchmas mulk ijarasi shartnomalari ijara.soliq.uz saytidagi E-ijara tizimida roʻyxatdan oʻtkaziladi." },
+        { "q": "Birinchi qavatdagi kvartirada doʻkon ochsa boʻladimi?", "a": "Avval uni noturar joyga oʻtkazish kerak. Ariza Davlat xizmatlari markaziga yoki my.gov.uz orqali topshiriladi." }
+      ],
+      "sources": ["premises", "ijara", "olx"], "cta": "address"
+    },
+    "choose-location-tashkent": {
+      "title": "Toshkentda qahvaxona, dorixona yoki doʻkon uchun joy qanday tanlanadi",
+      "short": "Toshkentda biznes uchun joy tanlash",
+      "description": "Qahvaxona, fastfud, dorixona va minimarket uchun yaxshi joy nimasi bilan farq qiladi va ijaradan oldin bir nechta manzilni qanday solishtirish kerak.",
+      "answer": "Yaxshi joy formatga bogʻliq. Qahvaxonaga yaqin atrofdagi ofislar, universitetlar va savdo markazlari, dorixonaga aholi va klinikalar, minimarketga esa turar joylar va oʻxshash doʻkonlar kamligi muhim. 3–4 ta joyni bir xil belgilar boʻyicha solishtiring, eng yaxshisida oʻtkinchilarni sanang.",
+      "sections": [
+        { "h": "Har bir format uchun nima muhim", "list": [
+          "Qahvaxona: piyoda yetsa boʻladigan ofislar, universitetlar va savdo markazlari. Yaqinda bir nechta qahvaxona boʻlsa, bu koʻproq foyda: odamlar bu yerga kelishga oʻrgangan.",
+          "Fastfud: universitetlar, maktablar, bozorlar va vokzallar. Qoʻshni ovqatlanish joylari ham yordam beradi, faqat juda koʻp boʻlmasa.",
+          "Dorixona: atrofda aholi koʻp, shifoxona va klinikalar yaqin, boshqa dorixonalar kam.",
+          "Minimarket: turar joylar zich va bir necha daqiqalik masofada oziq-ovqat doʻkonlari kam." ] },
+        { "h": "Bir nechta joyni qanday solishtirish kerak", "steps": [
+          "Format va eng yuqori ijara narxini belgilang.",
+          "Turli tumanlardan 3–4 ta joy tanlang.",
+          "Aholi, kunduzgi oqim, raqobatchilar va ijara narxini solishtiring.",
+          "Ijarasi hisob-kitobda ham qoplanmaydigan joylarni olib tashlang.",
+          "Eng yaxshi ikkitasida oʻtkinchilarni sanang." ] },
+        { "h": "Nuqta joylarni qanday baholaydi", "p": [
+          "Nuqta Toshkentni taxminan 500 ga 500 metrli kvadratlarga boʻladi va har biriga tanlangan format uchun 0 dan 100 gacha baho beradi. Bahoda aholi, kunduzgi oqim, yaqin atrofdagi muassasalar, daromad, tuman oʻsishi va raqobatchilar hisobga olinadi.",
+          "Baho qidiruvni toraytiradi, lekin tushumni kafolatlamaydi. Muassasalar haqidagi maʼlumot toʻliq emas, shuning uchun raqobatchilarni joyida tekshiring." ] }
+      ],
+      "faq": [
+        { "q": "Qahvaxona uchun Toshkentning qaysi tumani eng yaxshi?", "a": "Bitta eng yaxshi tuman yoʻq: har birida kuchli va kuchsiz kvartallar bor. Aniq manzilga, yaqin ofis va universitetlarga hamda ijara qoplanishiga qarang." },
+        { "q": "Raqobatchilar yonida ochish yomonmi?", "a": "Formatga bogʻliq. Qahvaxona va fastfudga qoʻshnilar koʻpincha yordam beradi, dorixona va minimarketga esa odatda xalaqit qiladi." },
+        { "q": "Nuqtada joy tanlash qancha turadi?", "a": "Ochiq maʼlumotlar boʻyicha tanlash bepul va roʻyxatdan oʻtish kerak emas." }
+      ],
+      "sources": ["olx"], "cta": "find"
+    },
+    "commercial-rent-tashkent": {
+      "title": "Toshkentda tijorat binolari ijarasi qancha: tumanlar boʻyicha narxlar",
+      "short": "Toshkentda bino ijarasi tumanlar boʻyicha",
+      "description": "Toshkent tumanlari boʻyicha bir kvadrat metrning mediana narxi: {cityN} ta eʼlon, {rentDate}.",
+      "answer": "Toshkentdagi eʼlonlarda mediana narx oyiga 1 m² uchun {cityMedian} $, takliflarning yarmi {p25}–{p75} $ oraligʻida. Shu narxda 60 m² bino oyiga taxminan {rent60} $ turadi. Maʼlumot {rentDate} kuni {cityN} ta eʼlondan yigʻilgan.",
+      "sections": [
+        { "h": "Tumanlar boʻyicha narxlar", "table": "rent" },
+        { "h": "Jadvalni qanday oʻqish kerak", "p": [
+          "Mediana eʼlonlarning yarmi arzonroq, yarmi qimmatroq ekanini bildiradi. Bular egalari soʻrayotgan narxlar, imzolangan shartnomalardagi summalar emas, shuning uchun yakuniy narx pastroq boʻlishi mumkin.",
+          "Tanlovga doʻkonlar, ofislar va boshqa tijorat binolari kirgan. Koʻcha boʻyidagi vitrinali bino odatda oʻsha tumandagi hovli ichidagi ofisdan qimmatroq." ] },
+        { "h": "Narx qimmatligini qanday bilish mumkin", "steps": [
+          "Oylik ijarani maydonga boʻling, 1 m² narxi chiqadi.",
+          "Uni tuman medianasi bilan solishtiring.",
+          "Yaqin atrofdan 3–5 ta oʻxshash bino toping: maydoni, qavati va koʻchaga chiqishi bir xil boʻlsin.",
+          "Narx yuqori boʻlsa, egasidan nima uchun qoʻshimcha toʻlashingizni soʻrang va savdolashishni oʻxshash eʼlonlardan boshlang." ] }
+      ],
+      "faq": [
+        { "q": "Toshkentda kafe uchun bino ijarasi qancha turadi?", "a": "Shahar medianasi boʻyicha 60 m² bino oyiga taxminan {rent60} $ turadi. Aniq joyning narxi ancha farq qilishi mumkin." },
+        { "q": "Ijara narxini savdolashsa boʻladimi?", "a": "Ha. Eng kuchli dalil – yaqin atrofdagi narxi pastroq boʻlgan bir nechta oʻxshash bino." }
+      ],
+      "sources": ["olx"], "cta": "address"
+    },
+    "count-foot-traffic": {
+      "title": "Doʻkon yoki kafe ochishdan oldin odamlar oqimini qanday oʻlchash kerak",
+      "short": "Odamlar oqimini qanday oʻlchash",
+      "description": "Eshik oldidan oʻtganlarni qoʻlda yoki kamera bilan qanday sanash, qaysi soatlarni tanlash va oqimdan savdoni qanday hisoblash.",
+      "answer": "Eshik oldida turing va ertalab, tushda hamda kechqurun 15 daqiqadan oʻtgan hammani sanang. Ikki ish kuni va bir dam olish kunida takrorlang. Bir soatlik oqimni bilish uchun har bir sanoqni toʻrtga koʻpaytiring.",
+      "sections": [
+        { "h": "Qoʻlda qanday sanaladi", "steps": [
+          "Eng yaqin chorrahada emas, kirish eshigi boʻladigan joyda turing.",
+          "Yoʻlakda chiziq tanlang va uni kesib oʻtgan hammani sanang.",
+          "Soat 8–10, 12–14 va 18–20 oraligʻida 15 daqiqadan sanang.",
+          "Xaridoringizga oʻxshaganlarni alohida yozib boring.",
+          "Seshanba, payshanba va shanba kunlari takrorlang.",
+          "Ob-havo va bayramlarni belgilab qoʻying: ular oqimni kuchli oʻzgartiradi." ] },
+        { "h": "Qachon kamera qulayroq", "p": [
+          "Alohida 15 daqiqa emas, butun kunni koʻrish kerak boʻlsa, kamera qoʻying. Odamlar boʻyi bilan toʻliq koʻrinsin, birinchi soatni esa qoʻlda sanoq bilan solishtiring: kamera hammani ham payqamaydi.",
+          "Nuqtada telefon yoki noutbuk kamerasini brauzerning oʻzida yoqish mumkin. Uning videosi qurilmadan chiqmaydi." ] },
+        { "h": "Oʻtkinchilardan savdoni qanday hisoblash mumkin", "p": [
+          "Kerakli cheklar sonini oʻtkinchilar soniga boʻling. {need} ta chek kerak boʻlib, kuniga 1 000 kishi oʻtsa, taxminan har {everyNth}-kishi xarid qilishi kerak.",
+          "Bu real yoki yoʻqligini ishlab turgan oʻxshash joyda koʻrgan maʼqul: uning oldidan qancha odam oʻtishini va qanchasi xarid bilan chiqishini sanang." ] }
+      ],
+      "faq": [
+        { "q": "Oʻtkinchilarni necha kun sanash kerak?", "a": "Kamida uch kun: ikki ish kuni va bir dam olish kuni. Bir hafta ishonchliroq, chunki hamma kunlar koʻrinadi." },
+        { "q": "Oʻtkinchi koʻp boʻlsa, joy yaxshimi?", "a": "Har doim ham emas. Odamlar metroga shoshib, toʻxtamasligi mumkin. Kim oʻtayotganiga va qoʻshni joylarga kirishiga qarang." }
+      ],
+      "sources": [], "cta": "count"
+    },
+    "rent-break-even": {
+      "title": "Ijara oʻzini oqlaydimi: kuniga nechta chek kerak",
+      "short": "Ijarani qoplash uchun nechta chek kerak",
+      "description": "Qahvaxona, doʻkon yoki fastfud uchun zararsizlik nuqtasining oddiy formulasi va soʻmdagi misol.",
+      "answer": "Oylik ijara, ish haqi va boshqa xarajatlarni qoʻshing. Yigʻindini tannarx va soliqdan keyin har chekdan qoladigan summaga, soʻng ish kunlari soniga boʻling. Zarar koʻrmaslik uchun kuniga kerak boʻladigan cheklar soni chiqadi.",
+      "sections": [
+        { "h": "Hisob misoli", "table": "calc", "p": [
+          "Bu misolda kuniga {need} ta chek kerak. Ijara bir yarim baravar oshsa, {need15} ta, ikki baravar oshsa, {need2} ta kerak boʻladi." ] },
+        { "h": "Koʻpincha nimalar unutiladi", "list": [
+          "Aylanmadan olinadigan soliq: yakka tartibdagi tadbirkor uchun 1%, asosiy stavka 4%.",
+          "Yetkazib berish va karta toʻlovlari komissiyasi.",
+          "Isrof: ovqat va tovarning bir qismi sotilmaydi.",
+          "Savdo hisobdagidan kam boʻladigan dastlabki oylar.",
+          "Taʼmir va jihozlar puli: ular bu formulaga kirmaydi." ] },
+        { "h": "Qachon joydan voz kechgan maʼqul", "p": [
+          "Kerakli cheklar soni yaqindagi oʻxshash joylarnikidan koʻp boʻlsa yoki ijara ozgina oshganda hisob buzilsa, ehtiyot boʻling. Zaxirasi yoʻq joy odam koʻp oʻtsa ham xavfli." ] }
+      ],
+      "faq": [
+        { "q": "Tushumning qancha qismini ijaraga berish mumkin?", "a": "Yagona meʼyor yoʻq: hammasi tannarx va ish haqiga bogʻliq. Kerakli cheklar sonini hisoblab, eshik oldidagi oqim bilan solishtirish ishonchliroq." },
+        { "q": "Taʼmir zararsizlik nuqtasiga kiradimi?", "a": "Oylik hisobga odatda kirmaydi. Foyda sarmoyani necha oyda qaytarishini alohida hisoblang." }
+      ],
+      "sources": ["turnover"], "cta": "calc"
+    }
+  },
+  "cta": {
+    "find": { "text": "Format va tumanni tanlang, Nuqta toʻrttagacha joyni bahosi bilan koʻrsatadi.", "go": "Joy tanlash" },
+    "address": { "text": "Manzilni kiriting, Nuqta atrofdagi odamlar, raqobatchilar va ijarani koʻrsatadi.", "go": "Manzilni tekshirish" },
+    "count": { "text": "Oʻtkinchilarni telefonda sanang, Nuqta natijani saqlaydi.", "go": "Sanashni boshlash" },
+    "calc": { "text": "Oʻz raqamlaringizni kiriting va joyingizga nechta chek kerakligini biling.", "go": "Hisoblash" }
+  }
+}
