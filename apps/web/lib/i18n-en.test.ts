@@ -4,7 +4,7 @@ import { extractNumbers } from "./chat/numbers";
 import { parseRequest } from "./chat/parse";
 import { STRINGS } from "./chat/prompts/strings";
 import { OFFER_LATER_RE, OFFER_YES_RE } from "./chat/sales";
-import { parseLocale } from "./i18n-locale";
+import { parseLocale, pickLocale } from "./i18n-locale";
 
 type Tree = { [k: string]: string | Tree };
 const load = (lang: string, f: string) => JSON.parse(readFileSync(new URL(`../messages/${lang}${f}.json`, import.meta.url), "utf8")) as Tree;
@@ -22,6 +22,18 @@ describe("english interface", () => {
   });
   it("bot strings have no Cyrillic", () => expect(JSON.stringify(STRINGS.en)).not.toMatch(/\p{Script=Cyrillic}/u));
   it("locale cookie", () => expect([parseLocale("en"), parseLocale("uz"), parseLocale("de")]).toEqual(["en", "uz", "ru"]));
+  it.each([
+    ["ru", "en-US,en;q=0.9", "ru"],
+    [undefined, "en-US,en;q=0.9", "en"],
+    [undefined, "ru-RU,ru;q=0.9,en;q=0.8", "ru"],
+    [undefined, "uz-Latn-UZ,uz;q=0.9,ru;q=0.8", "uz"],
+    [undefined, "hi-IN,hi;q=0.9", "en"],
+    [undefined, "de,ru;q=0.3,en;q=0.7", "en"],
+    [undefined, "en;q=0,ru", "ru"],
+    ["de", "en", "en"],
+    [undefined, null, "ru"],
+    [undefined, "*", "ru"],
+  ])("first visit: cookie %s, browser %s → %s", (cookie, accept, want) => expect(pickLocale(cookie, accept)).toBe(want));
   it("reads English requests", async () => {
     const r = JSON.stringify(await parseRequest("coffee shop to go in Chilanzar, budget $10,000, rent up to $700", "en"));
     for (const x of ["coffee", "Chilonzor", "10000", "700"]) expect(r).toContain(x);

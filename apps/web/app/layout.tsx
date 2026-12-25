@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import { LocaleProvider } from "@/lib/i18n";
-import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n-locale";
+import { LOCALE_COOKIE, pickLocale } from "@/lib/i18n-locale";
 import { GUIDE_LOCALE_HEADER, isGuideLocale } from "@/lib/guides/slugs";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -20,10 +20,11 @@ const DESCRIPTION = {
   uz: "Toshkentda qahvaxona, fastfud, dorixona yoki minimarket uchun joy tanlang: ochiq maʼlumotlar boʻyicha baho, yaqin atrofdagi ijara, xarajat qoplanishi va oʻtkinchilar hisobi.",
   en: "Find a location for a coffee shop, fast food place, pharmacy or minimarket in Tashkent: a score from open data, nearby rent, break-even and foot traffic.",
 };
-/** Статьи: язык из адреса (proxy.ts). Остальное: выбор пользователя в cookie. */
+/** Статьи: язык из адреса (proxy.ts). Остальное: выбор в cookie, иначе язык браузера. */
 async function requestLocale() {
-  const fromGuide = (await headers()).get(GUIDE_LOCALE_HEADER);
-  return isGuideLocale(fromGuide) ? fromGuide : parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const h = await headers();
+  const fromGuide = h.get(GUIDE_LOCALE_HEADER);
+  return isGuideLocale(fromGuide) ? fromGuide : pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, h.get("accept-language"));
 }
 export async function generateMetadata(): Promise<Metadata> {
   const l = await requestLocale();

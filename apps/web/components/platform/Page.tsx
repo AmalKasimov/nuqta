@@ -5,9 +5,11 @@ import { cx, useT } from "@nuqta/ui-kit";
 import { PersonIcon, SparkIcon } from "@/components/icons";
 import { profileInitial, useProfile } from "@/lib/app/profile";
 import { routes } from "@/lib/app/routes";
+import { useLocaleState } from "@/lib/i18n";
+import { LOCALE_ITEMS, parseLocale } from "@/lib/i18n-locale";
 import { Brand } from "./PlatformNav";
 
-/** Экран раздела: на телефоне сверху бренд, помощник и профиль, на десктопе они в сайдбаре. */
+/** Экран раздела: на телефоне сверху бренд, язык, помощник и профиль, на десктопе они в сайдбаре. */
 export function Page({ title, lead, actions, children, className }: { title: string; lead?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 sm:px-6 lg:px-9">
@@ -27,12 +29,21 @@ export function Page({ title, lead, actions, children, className }: { title: str
 function MobileTop() {
   const t = useT();
   const [profile] = useProfile();
+  const { locale, setLocale } = useLocaleState();
   return (
     <div className="flex h-14 items-center justify-between lg:hidden">
       <Brand />
-      <div className="flex items-center gap-2">
-        <Link href={routes.chat()} className="flex h-10 items-center gap-1.5 rounded-pill bg-accent-soft px-3.5 text-[14px] font-medium text-accent-ink">
-          <SparkIcon width={16} height={16} />
+      <div className="flex items-center gap-1.5 min-[375px]:gap-2">
+        <select
+          aria-label={t("profile.lang")}
+          value={locale}
+          onChange={(e) => setLocale(parseLocale(e.target.value))}
+          className="h-10 w-12 cursor-pointer appearance-none rounded-pill bg-sunken text-center text-[16px] font-medium [text-align-last:center]"
+        >
+          {LOCALE_ITEMS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+        </select>
+        <Link href={routes.chat()} className="flex h-10 items-center gap-1.5 rounded-pill bg-accent-soft px-2.5 text-[14px] min-[375px]:px-3.5 font-medium text-accent-ink">
+          <SparkIcon width={16} height={16} className="hidden min-[375px]:block" />
           {t("platform.nav.chatShort")}
         </Link>
         <Link href={routes.profile()} aria-label={t("shell.avatar")} className="flex size-10 items-center justify-center rounded-pill bg-sunken text-[15px] font-medium">
