@@ -1,6 +1,5 @@
 // 15-минутные окна камеры → замер. Чистый TS: одинаково для памяти (fixtures) и базы (supabase).
 import type { CameraWindow } from "@nuqta/contracts";
-import { measuredIncomeIndex } from "./synthetic";
 import { HOURS, type AgeBand, type MeasurementData } from "./types";
 
 const TASHKENT_MS = 5 * 3_600_000; // UTC+5, без летнего времени
@@ -124,7 +123,6 @@ export function measurementFromWindows(base: MeasurementData, windows: readonly 
     foodClusterPct: hasFoodZone && people >= MIN_KNOWN ? Math.min(100, Math.round((total(entered("food_cluster")) / people) * 100)) : null,
     carsPerDay: sawCars && cars.filter((v) => v !== null).length >= MIN_DAY_HOURS ? cars.reduce<number>((a, b) => a + (b ?? 0), 0) : null,
     cars: carShares,
-    incomeIndex: measuredIncomeIndex(carShares),
     audience: knownAge >= MIN_KNOWN ? AGE_BANDS.map((b) => ({ ageBand: b, share: share(age.get(b) ?? 0, knownAge) })) : [],
     womenShare: knownGender >= MIN_KNOWN ? share(women, knownGender) : null,
     cameraOkPct: expected ? Math.round((ok / expected) * 100) : 0,

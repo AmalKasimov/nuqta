@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CameraWindow, MeasurementDetail } from "@nuqta/contracts";
-import { liveStatus, measurementFromWindows, renderMeasurement, scheduledMeasurement, windowInOrder } from "./index";
+import { incomeIndexOf, liveStatus, measurementFromWindows, renderMeasurement, scheduledMeasurement, windowInOrder } from "./index";
 
 const base = scheduledMeasurement({ measurementId: "m", placeTitle: "P", placeId: "p", days: 7, from: "2026-12-21", to: "2026-12-27", asOf: "2026-12-20" });
 /** Окно по ташкентскому времени: дата, час, четверть. */
@@ -47,18 +47,25 @@ describe("окна камеры → замер", () => {
 
   it("марки, возраст и пол — только когда распознано достаточно; «неизвестно» в доли не идёт", () => {
     const few = measurementFromWindows(base, [win("2026-12-21", 9, 0, 10, { cars: [{ model: "other", state: "passing", count: 900 }], people: [{ ageBand: "unknown", gender: "unknown", count: 900 }] })], false);
-    expect(few).toMatchObject({ cars: [], incomeIndex: null, audience: [], womenShare: null });
+    expect(few).toMatchObject({ cars: [], audience: [], womenShare: null });
     const many = measurementFromWindows(base, [win("2026-12-21", 9, 0, 10, {
       cars: [{ model: "Cobalt", state: "passing", count: 75 }, { model: "Damas", state: "parked", count: 25 }, { model: "other", state: "passing", count: 50 }],
       people: [{ ageBand: "25-44", gender: "f", count: 60 }, { ageBand: "15-24", gender: "m", count: 40 }, { ageBand: "unknown", gender: "unknown", count: 500 }],
     })], false);
     expect(many.cars[0]).toEqual({ model: "Cobalt", share: 0.75 });
-    expect(many.incomeIndex).toBe(0.9);
+    expect(incomeIndexOf(many.cars)).toBe(0.91);
     const mixed = measurementFromWindows(base, [win("2026-12-21", 9, 0, 10, { cars: [{ model: "Chevrolet Cobalt", state: "passing", count: 60 }, { model: "Cobalt", state: "passing", count: 35 }, { model: "Kia K5", state: "passing", count: 5 }] })], false);
     expect(mixed.cars).toEqual([{ model: "Cobalt", share: 0.95 }, { model: "Kia K5", share: 0.05 }]);
-    expect(mixed.incomeIndex).toBe(1);
+    expect(incomeIndexOf(mixed.cars)).toBe(1.06);
     expect(many.womenShare).toBe(0.6);
     expect(many.audience.find((a) => a.ageBand === "25-44")!.share).toBe(0.6);
+  });
+
+  it("индекс дохода: дорогие машины не тяжелее трёх Cobalt, без цен у десятой части машин индекса нет", () => {
+    expect(incomeIndexOf([{ model: "Tahoe", share: 0.5 }, { model: "Cobalt", share: 0.5 }])).toBe(2);
+    expect(incomeIndexOf([{ model: "Cobalt", share: 0.95 }, { model: "BMW X5", share: 0.05 }])).toBe(1);
+    expect(incomeIndexOf([{ model: "Cobalt", share: 0.85 }, { model: "BMW X5", share: 0.15 }])).toBeNull();
+    expect(incomeIndexOf([])).toBeNull();
   });
 
   it("обрыв связи виден в доле рабочего времени камеры", () => {

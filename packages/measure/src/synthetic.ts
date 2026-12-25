@@ -6,13 +6,6 @@ export const HOURLY_SHAPE = [218, 445, 514, 475, 485, 574, 633, 583, 554, 603, 7
 export const CAR_SHARES: readonly [string, number][] = [
   ["Cobalt", 0.24], ["Spark", 0.21], ["Nexia 3", 0.14], ["Damas", 0.1], ["Gentra", 0.08], ["Matiz", 0.07], ["Malibu", 0.05], ["Tracker", 0.04], ["other", 0.07],
 ];
-/** Ценовой класс модели (справочник car_tiers, относительно Cobalt = 1). */
-export const CAR_TIERS: Record<string, number> = {
-  Cobalt: 1, Spark: 0.8, "Nexia 3": 0.9, Gentra: 1, Damas: 0.6, Matiz: 0.6, Malibu: 1.6, "Malibu 2": 1.6, Tracker: 1.5, other: 1,
-};
-
-/** Цена должна быть известна хотя бы у стольких узнанных машин. */
-const MIN_PRICED = 0.9;
 
 /** mulberry32 от хеша строки — одинаковый id даёт одинаковый замер. */
 function rng(seed: string): () => number {
@@ -36,18 +29,6 @@ export function addDays(date: string, n: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 }
 const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
-
-export function incomeIndexOf(cars: { model: string; share: number }[]): number {
-  return Math.round(cars.reduce((s, c) => s + c.share * (CAR_TIERS[c.model] ?? 1), 0) * 100) / 100;
-}
-
-/** Индекс по измеренным машинам. Цен большинства моделей в справочнике нет: считать их «как Cobalt» нельзя, поэтому без них индекса нет. */
-export function measuredIncomeIndex(cars: { model: string; share: number }[]): number | null {
-  const priced = cars.filter((c) => CAR_TIERS[c.model] !== undefined);
-  const sum = priced.reduce((s, c) => s + c.share, 0), all = cars.reduce((s, c) => s + c.share, 0);
-  if (!sum || sum < all * MIN_PRICED) return null;
-  return incomeIndexOf(priced.map((c) => ({ model: c.model, share: c.share / sum })));
-}
 
 /** Профиль, отмасштабированный к суточной сумме total, с шумом ±noise; сумма ровно total. */
 function profile(total: number, next: () => number, noise: number): number[] {
@@ -103,7 +84,6 @@ export function syntheticMeasurement(p: { measurementId: string; placeTitle: str
     foodClusterPct: Math.round(9 + next() * 9),
     carsPerDay: Math.round((3000 + next() * 2500) / 10) * 10,
     cars,
-    incomeIndex: incomeIndexOf(cars),
     audience: [
       { ageBand: "15-24", share: r2(young) }, { ageBand: "25-44", share: r2(mid) }, { ageBand: "45-64", share: r2(older) },
       { ageBand: "65+", share: r2(1 - r2(young) - r2(mid) - r2(older)) },
