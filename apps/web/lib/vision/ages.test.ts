@@ -28,6 +28,10 @@ describe("AgeBook", () => {
     expect(b.age(1)).toBe("25-44");
     ask(b, 2, 2, [0.1, 0.3, 0.35, 0.25, 0]);
     expect(b.age(2)).toBeNull();
+    ask(b, 3, 3, [0.55, 0.45, 0, 0, 0]);
+    expect(b.age(3)).toBeNull(); // «ребёнок» — только когда уверена больше обычного
+    ask(b, 4, 4, [0.65, 0.35, 0, 0, 0]);
+    expect(b.age(4)).toBe("0-14");
   });
   it("counts only those who crossed, once, and keeps the answer after they leave", () => {
     const b = new AgeBook();

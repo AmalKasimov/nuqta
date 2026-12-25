@@ -11,6 +11,8 @@ export const NO_AGE = "unknown";
 
 /** Выше нельзя: в средних группах модель уверена реже, при 0,5 они уходят в «не разглядели» и доля 65+ в замере завышена вдвое (services/cv/README.md). */
 const SURE = 0.4;
+/** Мелких взрослых на улице модель принимает за детей: с 0,6 таких втрое меньше. На доли в замере не влияет, дети там «неизвестно». */
+const SURE_CHILD = 0.6;
 const ASK_S = 0.4;
 const ENOUGH = 6;
 const FORGET_S = 10;
@@ -87,7 +89,7 @@ export class AgeBook {
     if (!v) return this.passed.get(id)?.age ?? null;
     if (!v.weight) return null;
     const top = v.sum.indexOf(Math.max(...v.sum));
-    return v.sum[top]! / v.weight >= SURE ? AGES[top]! : null;
+    return v.sum[top]! / v.weight >= (top === 0 ? SURE_CHILD : SURE) ? AGES[top]! : null;
   }
 
   /** По 15-минутным окнам, для замера. */
