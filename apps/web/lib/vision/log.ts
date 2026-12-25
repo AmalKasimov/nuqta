@@ -10,8 +10,8 @@ const KEEP = 12;
 const MIN_KEEP_MS = 60_000;
 
 /** rows: начало окна → [прошли, вошли, вышли, мс наблюдения]. */
-/** m — замер, в который идёт счёт. cars: начало окна → марка → сколько машин прошло линию; у двери машин нет. */
-export type CamLog = { id: string; m?: string; start: number; last: number; door: boolean; rows: Record<string, [number, number, number, number]>; cars?: Record<string, Record<string, number>> };
+/** m — замер, в который идёт счёт. cars: начало окна → марка → сколько машин прошло линию; у двери машин нет. ages — то же для возраста людей. */
+export type CamLog = { id: string; m?: string; start: number; last: number; door: boolean; rows: Record<string, [number, number, number, number]>; cars?: Record<string, Record<string, number>>; ages?: Record<string, Record<string, number>> };
 export type CamRow = { ts: number; people: number; entered: number; left: number; minutes: number };
 
 export const startLog = (id: string, now: number, door: boolean, m?: string): CamLog => ({ id, ...(m ? { m } : {}), start: now, last: now, door, rows: {} });
@@ -52,7 +52,7 @@ export function parseLogs(raw: string | null): CamLog[] {
     if (!Array.isArray(v)) return [];
     return v.filter((x): x is CamLog => {
       const o = x as Partial<CamLog> | null;
-      return !!o && typeof o.id === "string" && (o.m === undefined || typeof o.m === "string") && Number.isFinite(o.start) && Number.isFinite(o.last) && typeof o.door === "boolean" && !!o.rows && typeof o.rows === "object" && Object.entries(o.rows).every(([k, r]) => Number.isFinite(Number(k)) && isRow(r)) && isCars(o.cars);
+      return !!o && typeof o.id === "string" && (o.m === undefined || typeof o.m === "string") && Number.isFinite(o.start) && Number.isFinite(o.last) && typeof o.door === "boolean" && !!o.rows && typeof o.rows === "object" && Object.entries(o.rows).every(([k, r]) => Number.isFinite(Number(k)) && isRow(r)) && isCars(o.cars) && isCars(o.ages);
     });
   } catch {
     return [];

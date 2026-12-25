@@ -11,15 +11,12 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import onnx
 import torch
-from onnx import TensorProto, helper, numpy_helper
 from torch import nn
 
 from nuqta_cv.car_net import MEAN, SIDE, STD, Classifier
-
-BIG = 4096  # меньшие веса не сжимаем: выигрыша нет
+from nuqta_cv.onnx_pack import pack
 
 
 class Export(nn.Module):
@@ -32,28 +29,6 @@ class Export(nn.Module):
     def forward(self, x):
         x = (x - self.mean) / self.std
         return self.net(torch.cat([x, x.flip(3)])).softmax(1).mean(0, keepdim=True)
-
-
-def pack(model: onnx.ModelProto) -> None:
-    g = model.graph
-    kept, extra = [], []
-    for t in g.initializer:
-        a = numpy_helper.to_array(t)
-        if a.dtype != np.float32 or a.size < BIG or a.ndim < 2:
-            kept.append(t)
-            continue
-        # Множитель на каждую выходную величину: у матриц MatMul это столбцы, у свёртки и Gemm — первая ось.
-        users = [n.op_type for n in g.node if t.name in n.input]
-        axis = a.ndim - 1 if "MatMul" in users else 0
-        scale = np.abs(a).max(axis=tuple(i for i in range(a.ndim) if i != axis), keepdims=True) / 127
-        scale[scale == 0] = 1
-        kept += [numpy_helper.from_array(np.round(a / scale).astype(np.int8), t.name + "_q"), numpy_helper.from_array(scale.astype(np.float32), t.name + "_s")]
-        extra += [helper.make_node("Cast", [t.name + "_q"], [t.name + "_f"], to=TensorProto.FLOAT), helper.make_node("Mul", [t.name + "_f", t.name + "_s"], [t.name])]
-    del g.initializer[:]
-    g.initializer.extend(kept)
-    nodes = [*extra, *g.node]
-    del g.node[:]
-    g.node.extend(nodes)
 
 
 def main(src: str, dst: str) -> None:

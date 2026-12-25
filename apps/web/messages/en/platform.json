@@ -203,7 +203,14 @@
       "carsFailed": "Car models did not load. People and vehicles are still counted.",
       "carsNone": "Models appear once cars cross the line.",
       "carsAll": "Show all: {n}",
-      "carsUnknown": "Model unclear: {n} of {m}"
+      "carsUnknown": "Model unclear: {n} of {m}",
+      "ages": "Passers-by age",
+      "agesOn": "Estimate age",
+      "agesHint": "Approximate, by group. Downloads another 9 MB. Runs on this device, no images are saved.",
+      "agesLoading": "Preparing age estimation",
+      "agesFailed": "Age estimation did not load. People are counted as usual.",
+      "agesNone": "Ages appear once people cross the line.",
+      "agesUnknown": "Age not clear: {n} of {m}"
     },
     "calc": {
       "title": "How many receipts an outlet needs",
